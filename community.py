@@ -219,36 +219,137 @@ def download_candidates(c,routes,ep,stop_file=None):
     return dict(accepted=accepted,near_misses=near,**info)
 
 
+# Client-side sharing policy. These are publication similarity limits, not
+# physical feasibility limits. All locally solved candidates remain available.
+SHARE_WINDOW_DAYS=7.
+SHARE_SETTLE_SECONDS=2.
+_UPLOAD_HISTORY_LOCK=threading.Lock()
+
+
+def share_summary(record):
+    return {k:record[k] for k in ('id','sequence','body_ids','dates_jd_tdb','classification','metrics','dsm_controls','branches')}
+
+
+def share_family(record):
+    return (record['sequence'],tuple(map(str,record['body_ids'])),
+            tuple(d['leg_index'] for d in record.get('dsm_controls',[])),
+            tuple((int(b[0]),bool(b[2]) if len(b)>2 else True) for b in record.get('branches',[])))
+
+
+def similar_shared_route(a,b):
+    """A few shifted days alone do not merit another public trajectory."""
+    if share_family(a)!=share_family(b):return False
+    x,y=a['dates_jd_tdb'],b['dates_jd_tdb']
+    if len(x)!=len(y) or any(abs(i-j)>SHARE_WINDOW_DAYS for i,j in zip(x,y)):return False
+    ma,mb=a['metrics'],b['metrics']
+    if abs(ma['launch_c3_km2_s2']-mb['launch_c3_km2_s2'])>max(.5,.02*min(ma['launch_c3_km2_s2'],mb['launch_c3_km2_s2'])):return False
+    for key,tolerance in [('total_dsm_kms',.05),('arrival_vinf_kms',.2),('max_vinf_mismatch_mps',1.)]:
+        va,vb=ma.get(key),mb.get(key)
+        # Missing velocity-gap information cannot establish equivalent quality.
+        if va is None or vb is None or not math.isfinite(va) or not math.isfinite(vb) or abs(va-vb)>tolerance:return False
+    # A major change in when a DSM occurs can represent different geometry.
+    if any(abs(x.get('fraction',0)-y.get('fraction',0))>.05 for x,y in zip(a.get('dsm_controls',[]),b.get('dsm_controls',[]))):return False
+    return True
+
+
+class SharedRouteIndex:
+    def __init__(self):self.slots={}
+    def add(self,record):
+        key=(share_family(record),math.floor(record['dates_jd_tdb'][0]/SHARE_WINDOW_DAYS))
+        self.slots.setdefault(key,{})[record['id']]=record
+    def remove(self,record):
+        key=(share_family(record),math.floor(record['dates_jd_tdb'][0]/SHARE_WINDOW_DAYS))
+        self.slots.get(key,{}).pop(record['id'],None)
+    def matches(self,record):
+        family=share_family(record);bucket=math.floor(record['dates_jd_tdb'][0]/SHARE_WINDOW_DAYS)
+        for offset in (-1,0,1):
+            for prior in self.slots.get((family,bucket+offset),{}).values():
+                if prior['id']==record['id'] or similar_shared_route(prior,record):yield prior
+
+
 class CommunitySync:
-    """Bounded background uploads cannot stall numerical workers or finalization."""
+    """Coalesce nearby solutions before sharing; remember successful uploads."""
     def __init__(self,c,routes):
-        self.c=c;self.routes={r['id']:r for r in routes};self.queue=queue.Queue(maxsize=1000);self.seen={};self.stop=threading.Event();self.last_error=0.
+        self.c=c;self.routes={r['id']:r for r in routes};self.queue=queue.Queue(maxsize=1000)
+        self.stop=threading.Event();self.last_error=0.;self.lock=threading.RLock()
+        self.pending={};self.pending_index=SharedRouteIndex();self.sent=SharedRouteIndex()
+        self.suppressed=0;self.coalesced=0
+        pref=settings();self.endpoint=pref['endpoint'];self.history=DATA_ROOT/'community_upload_history.json'
+        self.history_key=hashlib.sha256(self.endpoint.encode()).hexdigest()
+        try:
+            history=json.loads(self.history.read_text(encoding='utf-8'))
+            for record in history.get('endpoints',{}).get(self.history_key,[]):self.sent.add(record)
+        except (OSError,ValueError,KeyError,TypeError):pass
+        # Bundled shared routes already exist online; do not upload their near twins.
+        if self.endpoint:
+            try:
+                for record in json.loads((RESOURCE_ROOT/'community_seed_catalog.json').read_text(encoding='utf-8')).get('candidates',[]):
+                    if record.get('classification') in ('pass','yellow'):self.sent.add(share_summary(record))
+            except (OSError,ValueError,KeyError,TypeError):pass
         self.thread=threading.Thread(target=self._work,daemon=True);self.thread.start()
     def offer(self,q):
         if q.get('reused_from') or q.get('community_source') or q.get('launch_c3_km2_s2',0)>250:return
         pref=settings()
-        if not pref['share_candidates'] or not pref['endpoint']:return
+        if not pref['share_candidates'] or not self.endpoint or pref['endpoint']!=self.endpoint:return
         try:
             from trajectory_prefixes import public_records
             for record in public_records(q,self.c,self.routes[q['sequence']]):
-                key=encounter_key(record);rank=record_rank(record)
-                if key in self.seen and self.seen[key]<=rank:continue
-                self.queue.put_nowait(record);self.seen[key]=rank
+                with self.lock:
+                    # An actual pass upgrade may replace a previously shared yellow.
+                    if any(not(p['classification']=='yellow' and record['classification']=='pass') for p in self.sent.matches(record)):
+                        self.suppressed+=1;continue
+                    matches=list(self.pending_index.matches(record))
+                    if any(record_rank(p)<=record_rank(record) for p in matches):self.suppressed+=1;continue
+                    # Queue first: a full queue must not evict its existing winner.
+                    self.queue.put_nowait(record)
+                    for prior in matches:
+                        self.pending.pop(prior['id'],None);self.pending_index.remove(prior);self.coalesced+=1
+                    self.pending[record['id']]=record;self.pending_index.add(record)
         except (ValueError,KeyError,TypeError,queue.Full):pass
+    def _remember(self,batch):
+        with _UPLOAD_HISTORY_LOCK:
+            try:doc=json.loads(self.history.read_text(encoding='utf-8'))
+            except (OSError,ValueError):doc={}
+            endpoints=doc.setdefault('endpoints',{});saved={r['id']:r for r in endpoints.get(self.history_key,[])}
+            for record in batch:saved[record['id']]=share_summary(record)
+            endpoints[self.history_key]=list(saved.values())[-20000:]
+            atomic_json(self.history,dict(schema_version=1,endpoints=endpoints))
     def _work(self):
         while not self.stop.is_set() or not self.queue.empty():
-            try:first=self.queue.get(timeout=.3)
+            try:first=self.queue.get(timeout=.2)
             except queue.Empty:continue
+            # Allow rapid optimizer improvements to collapse into their best winner.
+            self.stop.wait(SHARE_SETTLE_SECONDS)
             batch=[first]
-            while len(batch)<10:
+            while len(batch)<1000:
                 try:batch.append(self.queue.get_nowait())
                 except queue.Empty:break
-            batch,_=unique_encounters(batch)
-            pref=settings()
-            if not pref['share_candidates'] or not pref['endpoint']:continue
-            try:exchange(pref['endpoint']+'/v1/candidates',dict(candidates=batch))
-            except Exception as exc:
-                if time.monotonic()-self.last_error>60:
-                    print(f'Community upload unavailable ({type(exc).__name__}); local search continues.',flush=True);self.last_error=time.monotonic()
+            with self.lock:
+                batch=[r for r in batch if self.pending.get(r['id']) is r]
+            for offset in range(0,len(batch),10):
+                part=batch[offset:offset+10];pref=settings()
+                if not pref['share_candidates'] or pref['endpoint']!=self.endpoint:continue
+                with self.lock:
+                    # Recheck immediately before sending; a prefix or earlier batch
+                    # may already have supplied a nearby public representative.
+                    part=[r for r in part if self.pending.get(r['id']) is r and not any(not(p['classification']=='yellow' and r['classification']=='pass') for p in self.sent.matches(r))]
+                if not part:continue
+                try:
+                    result=exchange(self.endpoint+'/v1/candidates',dict(candidates=part))
+                    # HTTP success with a server-side error is not an acknowledgement.
+                    if not isinstance(result,dict) or result.get('accepted')!=len(part) or set(result.get('ids',[]))!={r['id'] for r in part}:raise ValueError('Sharing not acknowledged')
+                    with self.lock:
+                        for record in part:self.sent.add(share_summary(record))
+                    try:self._remember(part)
+                    except (OSError,ValueError,TypeError):pass
+                except Exception as exc:
+                    if time.monotonic()-self.last_error>60:
+                        print(f'Community upload unavailable ({type(exc).__name__}); local search continues.',flush=True);self.last_error=time.monotonic()
+                finally:
+                    with self.lock:
+                        for record in part:
+                            if self.pending.get(record['id']) is record:self.pending.pop(record['id'],None);self.pending_index.remove(record)
     def close(self):
         self.stop.set();self.thread.join(timeout=1.)
+        if self.suppressed or self.coalesced:
+            print(f'Community sharing: {self.suppressed} nearby/repeated candidates skipped; {self.coalesced} queued improvements coalesced. Local results unchanged.',flush=True)

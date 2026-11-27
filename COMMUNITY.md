@@ -176,3 +176,23 @@ JPL request for this step. Previously released binaries do not gain this behavio
 until updated. Publication tools can call the same helper; the Jupiter batch
 uses it. The raw API still validates individual science records and cannot
 reconstruct missing planet velocities from older uploads alone.
+
+
+## Client upload coalescing (0.2.10-test4 preview)
+
+Local search/gallery/export results are unchanged. Before uploading, the client
+compares the ordered body IDs, assist sequence, DSM leg topology, revolution
+counts and transfer directions. A nearby public representative is reused when
+all encounter dates differ by at most seven days, C3 differs by at most 0.5
+km²/s² or 2% (whichever is larger), cruise delta-v by at most 50 m/s, arrival
+V-infinity by at most 0.2 km/s, and maximum velocity gap by at most 1 m/s.
+DSM fractions must also remain within 0.05. Meaningful changes remain eligible;
+a pass may upgrade a yellow representative.
+
+A short queue settling interval replaces near-identical queued records with the
+best balanced-cost representative. Successful server acknowledgements are saved
+in `community_upload_history.json` in the app data directory, scoped by endpoint.
+The history stores at most 20,000 public science summaries per endpoint. Bundled
+public records seed the same duplicate filter, including extracted prefixes.
+Failed/unacknowledged uploads are not marked successful, and disabling sharing
+still prevents queued uploads. Older executables retain their old behavior.

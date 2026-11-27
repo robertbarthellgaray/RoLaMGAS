@@ -125,3 +125,13 @@ body.observatory #download p { color: #e0e0e0; }
 @media (prefers-reduced-motion: reduce) {
   a[href], button, summary, [role=button], select { transition: none; }
 }
+
+/* Running is informational blue; red identifies a failed search. */
+.dot.running, .dot.preparing, .dot.starting { background: #67d5f0; box-shadow: 0 0 14px #67d5f055; }
+.dot.running + #stateText, .dot.preparing + #stateText, .dot.starting + #stateText { color: #67d5f0; }
+.status-panel:has(.dot.running) #progressBar,
+.status-panel:has(.dot.preparing) #progressBar,
+.status-panel:has(.dot.starting) #progressBar { background: #67d5f0; }
+.dot.failed { background: #fc6476; }
+.dot.failed + #stateText { color: #fc6476; }
+.status-panel:has(.dot.failed) #progressBar { background: #fc6476; }

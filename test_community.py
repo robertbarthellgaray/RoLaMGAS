@@ -10,6 +10,9 @@ from mission_search import normalize,routes_for
 from test_hard_c3_generation import CircularStates
 
 class CommunityTests(unittest.TestCase):
+    def setUp(self):
+        self.history_dir=tempfile.TemporaryDirectory();self.addCleanup(self.history_dir.cleanup)
+        self.history_patch=patch.object(lib,'DATA_ROOT',Path(self.history_dir.name));self.history_patch.start();self.addCleanup(self.history_patch.stop)
     def parent(self,sequence='EJ'):
         c=normalize(dict(target='Jupiter' if sequence=='EJ' else 'Mars',sequences=[sequence],launch_start='2030-01-01',launch_end='2031-01-01',max_c3=1e9,max_arrival_vinf_kms=1000,max_dsm_kms=1000,max_single_dsm_kms=1000,max_years=100))
         route=routes_for(c)[0];ep=CircularStates();model=Model(route,c,ep);x=[.4,.5] if sequence=='EJ' else [.5,.4,.5,.51,.49,.5]
