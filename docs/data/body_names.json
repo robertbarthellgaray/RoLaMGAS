@@ -1023,6 +1023,18 @@
       "orbit_class_code": "TNO",
       "classification_source": "https://ssd-api.jpl.nasa.gov/sbdb.api?spk=54679437",
       "resolved_at": "2026-11-28T07:53:08Z"
+    },
+    "20007066": {
+      "name": "7066 Nessus",
+      "full_name": "7066 Nessus (1993 HA2)",
+      "horizons_id": "20007066",
+      "designation": "7066",
+      "object_type": "asteroid",
+      "lookup_url": "https://ssd-api.jpl.nasa.gov/sbdb.api?spk=20007066",
+      "orbit_class": "Centaur",
+      "orbit_class_code": "CEN",
+      "classification_source": "https://ssd-api.jpl.nasa.gov/sbdb.api?spk=20007066",
+      "resolved_at": "2026-11-28T20:08:17Z"
     }
   },
   "live_checked_through": "2026-11-18T18:32:35.802Z"
