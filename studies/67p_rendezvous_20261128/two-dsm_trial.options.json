@@ -1,0 +1,331 @@
+{
+  "format": "rolamgas-search-options",
+  "schema_version": 1,
+  "app_version": "0.2.10-test4",
+  "settings": {
+    "target": "67P/Churyumov-Gerasimenko",
+    "launch_start": "2031-03-29T02:15:11.773624",
+    "launch_end": "2031-03-29T02:15:11.773624",
+    "max_years": 20.0,
+    "vinf_tolerance_mps": 20.0,
+    "min_c3": 6.25,
+    "max_c3": 25.0,
+    "max_arrival_vinf_kms": 5.0,
+    "max_dsm_kms": 1.5,
+    "max_single_dsm_kms": 0.7,
+    "max_powered_flyby_kms": 0.2,
+    "dsm_velocity_box_kms": 6.0,
+    "minimum_altitude_km": {
+      "Mercury": 200.0,
+      "Venus": 300.0,
+      "Earth": 200.0,
+      "Mars": 200.0,
+      "Jupiter": 10000.0,
+      "Saturn": 10000.0,
+      "Uranus": 1000.0,
+      "Neptune": 1000.0
+    },
+    "samples_per_sequence": 25000,
+    "refinements_per_sequence": 240,
+    "max_nfev": 500,
+    "branch_families": 16,
+    "batches": 1,
+    "seed": 504,
+    "keep": 100,
+    "max_ephemeris_step_days": 1.0,
+    "sequences": [
+      "EVEdvEdvX"
+    ],
+    "route_overrides": {
+      "EVEdvEdvX": {
+        "leg_days": [
+          [
+            45,
+            500
+          ],
+          [
+            45,
+            500
+          ],
+          [
+            300,
+            1200
+          ],
+          [
+            30,
+            18262.5
+          ]
+        ],
+        "branch_options": [
+          [
+            [
+              0,
+              true
+            ],
+            [
+              1,
+              true
+            ],
+            [
+              1,
+              false
+            ]
+          ],
+          [
+            [
+              0,
+              true
+            ],
+            [
+              1,
+              true
+            ],
+            [
+              1,
+              false
+            ]
+          ],
+          [
+            [
+              0,
+              true
+            ],
+            [
+              1,
+              true
+            ],
+            [
+              1,
+              false
+            ],
+            [
+              2,
+              true
+            ],
+            [
+              2,
+              false
+            ]
+          ],
+          [
+            [
+              0,
+              true
+            ]
+          ]
+        ]
+      }
+    },
+    "target_object": {
+      "effective_radius_km": 1.7,
+      "id": "1000012",
+      "object_type": "comet (integrated barycenter)",
+      "orbit_class": "Jupiter-family Comet",
+      "command": "DES=67P;CAP<2462954.593886269;",
+      "semimajor_axis_au": 3.462249490129549,
+      "name": "67P/Churyumov-Gerasimenko",
+      "retrograde": false,
+      "is_comet": true,
+      "designation": "67P",
+      "perihelion_au": 1.243265640702404,
+      "inclination_deg": 7.040294937543767,
+      "kind": "small_body",
+      "query": "SB=1000012"
+    },
+    "custom_leg_days": [
+      30,
+      18262.5
+    ],
+    "search_objective": "arrival",
+    "cost_refinements": 8,
+    "powered_flybys": false,
+    "mercury_resonant_seeds": true,
+    "earth_return_seeds": true,
+    "historical_mission_seeds": true,
+    "arrival_date": null,
+    "arrival_tolerance_days": 0.0,
+    "transfer_direction": "prograde",
+    "mission_profile": "custom",
+    "c3_seed_boundary": "maximum",
+    "max_venus_c3": 30.0,
+    "prefer_outbound_encounters": false,
+    "moon_target": null,
+    "event_windows": [
+      [
+        "2031-03-29T02:15:11.773624",
+        "2031-03-29T02:15:11.773624"
+      ],
+      [
+        "2032-06-08T05:30:25.120349",
+        "2032-06-08T05:30:25.120349"
+      ],
+      [
+        "2033-08-28T14:39:35.913016",
+        "2033-08-28T14:39:35.913016"
+      ],
+      [
+        "2035-12-30T01:13:32.098981",
+        "2035-12-30T01:13:32.098981"
+      ],
+      [
+        "2040-08-18T23:14:24.433908",
+        "2040-08-18T23:14:24.433908"
+      ]
+    ]
+  },
+  "trajectory": {
+    "schema_version": 1,
+    "engine_version": "0.2.10-test4",
+    "sequence": "EVEdvEdvX",
+    "body_ids": [
+      "399",
+      "299",
+      "399",
+      "399",
+      "1000012"
+    ],
+    "dates_jd_tdb": [
+      2462954.593886269,
+      2463391.7294574114,
+      2463838.1108323266,
+      2464691.5510659604,
+      2466385.4683383554
+    ],
+    "branches": [
+      [
+        1,
+        false
+      ],
+      [
+        0,
+        true
+      ],
+      [
+        1,
+        true
+      ],
+      [
+        0,
+        true
+      ]
+    ],
+    "dsm_controls": [
+      {
+        "leg_index": 2,
+        "fraction": 0.48634518052837383,
+        "departure_offset_kms": [
+          -0.5806810371328455,
+          0.007203536795848731,
+          8.45962874271855e-05
+        ]
+      },
+      {
+        "leg_index": 3,
+        "fraction": 0.37897735584281134,
+        "departure_offset_kms": [
+          -0.49165690434987663,
+          1.526765046246311,
+          -6.0
+        ]
+      }
+    ],
+    "classification": "pass",
+    "solved_at": "2026-11-29T04:02:20.470685+00:00",
+    "metrics": {
+      "launch_c3_km2_s2": 13.850953623700187,
+      "total_dsm_kms": 0.8857161756620113,
+      "arrival_vinf_kms": 1.2083446535538969,
+      "duration_years": 9.3932223191968,
+      "max_vinf_mismatch_mps": 0.009735154822720915
+    },
+    "segments": [
+      {
+        "start_jd": 2462954.593886269,
+        "end_jd": 2463391.7294574114,
+        "r": [
+          -147957969.4937614,
+          -20187743.15349364,
+          2395.0924624599793
+        ],
+        "v": [
+          3.49541967794892,
+          -25.91196875623879,
+          -0.13519787600528083
+        ]
+      },
+      {
+        "start_jd": 2463391.7294574114,
+        "end_jd": 2463838.1108323266,
+        "r": [
+          16138887.59332152,
+          106523154.00302751,
+          533982.1587170246
+        ],
+        "v": [
+          -40.69751602217293,
+          10.034045189972806,
+          -0.04236622587492654
+        ]
+      },
+      {
+        "start_jd": 2463838.1108323266,
+        "end_jd": 2464253.1773768235,
+        "r": [
+          137115498.6898394,
+          -63508038.715131655,
+          3724.036908016871
+        ],
+        "v": [
+          2.38103362827773,
+          34.742071027278,
+          -0.0029574686061550406
+        ]
+      },
+      {
+        "start_jd": 2464253.1773768235,
+        "end_jd": 2464691.5510659604,
+        "r": [
+          -284860795.9511428,
+          -231051397.2475702,
+          22867.528997209705
+        ],
+        "v": [
+          8.157690447304466,
+          -10.876045891853199,
+          0.0008520567234629444
+        ]
+      },
+      {
+        "start_jd": 2464691.5510659604,
+        "end_jd": 2465333.507354869,
+        "r": [
+          -19570210.630030725,
+          145809101.33156896,
+          -12357.2140924184
+        ],
+        "v": [
+          -38.756333486330796,
+          3.2866692223669887,
+          1.1760872230530577
+        ]
+      },
+      {
+        "start_jd": 2465333.507354869,
+        "end_jd": 2466385.4683383554,
+        "r": [
+          -443037914.9541718,
+          -566601827.9489818,
+          15985168.395404033
+        ],
+        "v": [
+          3.8539191574154463,
+          -8.482311130194478,
+          -0.5680965586072421
+        ]
+      }
+    ],
+    "id": "e52817c7439a64a92847313423657604c0f1e1ac544139a27df7feb3276d2f4a"
+  },
+  "display_name": "Two-DSM trial to 67P",
+  "source_candidate_id": "e52817c7439a64a92847313423657604c0f1e1ac544139a27df7feb3276d2f4a"
+}

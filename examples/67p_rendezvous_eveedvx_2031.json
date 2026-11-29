@@ -1,0 +1,171 @@
+{
+  "target": "67P/Churyumov-Gerasimenko",
+  "launch_start": "2031-02-28T19:46:21.930824",
+  "launch_end": "2031-04-29T19:46:21.930824",
+  "max_years": 20.0,
+  "vinf_tolerance_mps": 20.0,
+  "min_c3": 6.25,
+  "max_c3": 25.0,
+  "max_arrival_vinf_kms": 1.5,
+  "max_dsm_kms": 1.5,
+  "max_single_dsm_kms": 0.7,
+  "max_powered_flyby_kms": 0.2,
+  "dsm_velocity_box_kms": 6.0,
+  "minimum_altitude_km": {
+    "Mercury": 200.0,
+    "Venus": 300.0,
+    "Earth": 200.0,
+    "Mars": 200.0,
+    "Jupiter": 10000.0,
+    "Saturn": 10000.0,
+    "Uranus": 1000.0,
+    "Neptune": 1000.0
+  },
+  "samples_per_sequence": 25000,
+  "refinements_per_sequence": 240,
+  "max_nfev": 500,
+  "branch_families": 16,
+  "batches": 1,
+  "seed": 504,
+  "keep": 100,
+  "max_ephemeris_step_days": 1.0,
+  "sequences": [
+    "EVEEdvX"
+  ],
+  "route_overrides": {
+    "EVEEdvX": {
+      "leg_days": [
+        [
+          45,
+          500
+        ],
+        [
+          45,
+          500
+        ],
+        [
+          300,
+          1200
+        ],
+        [
+          30,
+          18262.5
+        ]
+      ],
+      "branch_options": [
+        [
+          [
+            0,
+            true
+          ],
+          [
+            1,
+            true
+          ],
+          [
+            1,
+            false
+          ]
+        ],
+        [
+          [
+            0,
+            true
+          ],
+          [
+            1,
+            true
+          ],
+          [
+            1,
+            false
+          ]
+        ],
+        [
+          [
+            0,
+            true
+          ],
+          [
+            1,
+            true
+          ],
+          [
+            1,
+            false
+          ],
+          [
+            2,
+            true
+          ],
+          [
+            2,
+            false
+          ]
+        ],
+        [
+          [
+            0,
+            true
+          ]
+        ]
+      ]
+    }
+  },
+  "target_object": {
+    "effective_radius_km": 1.7,
+    "id": "1000012",
+    "object_type": "comet (integrated barycenter)",
+    "orbit_class": "Jupiter-family Comet",
+    "command": "DES=67P;CAP<2462956.323864940;",
+    "semimajor_axis_au": 3.462249490129549,
+    "name": "67P/Churyumov-Gerasimenko",
+    "retrograde": false,
+    "is_comet": true,
+    "designation": "67P",
+    "perihelion_au": 1.243265640702404,
+    "inclination_deg": 7.040294937543767,
+    "kind": "small_body",
+    "query": "SB=1000012"
+  },
+  "custom_leg_days": [
+    30,
+    18262.5
+  ],
+  "search_objective": "arrival",
+  "cost_refinements": 8,
+  "powered_flybys": false,
+  "mercury_resonant_seeds": true,
+  "earth_return_seeds": true,
+  "historical_mission_seeds": true,
+  "arrival_date": null,
+  "arrival_tolerance_days": 0.0,
+  "transfer_direction": "prograde",
+  "mission_profile": "custom",
+  "c3_seed_boundary": "maximum",
+  "max_venus_c3": 30.0,
+  "prefer_outbound_encounters": false,
+  "moon_target": null,
+  "event_windows": [
+    [
+      "2031-02-28T19:46:21.930824",
+      "2031-04-29T19:46:21.930824"
+    ],
+    [
+      "2032-05-10T12:13:36.957106",
+      "2032-07-09T12:13:36.957106"
+    ],
+    [
+      "2033-07-31T05:59:00.904887",
+      "2033-09-29T05:59:00.904887"
+    ],
+    [
+      "2035-12-06T06:57:38.674179",
+      "2036-02-04T06:57:38.674179"
+    ],
+    [
+      "2040-08-23T10:31:29.447352",
+      "2040-10-22T10:31:29.447352"
+    ]
+  ]
+}

@@ -1,0 +1,224 @@
+{
+  "format": "rolamgas-search-options",
+  "schema_version": 1,
+  "app_version": "0.2.10-test4",
+  "settings": {
+    "target": "67P/Churyumov-Gerasimenko",
+    "launch_start": "2035-01-10T12:30:30.766734",
+    "launch_end": "2035-01-10T12:30:30.766734",
+    "max_years": 20.0,
+    "vinf_tolerance_mps": 20.0,
+    "min_c3": 6.25,
+    "max_c3": 40.0,
+    "max_arrival_vinf_kms": 8.0,
+    "max_dsm_kms": 1.5,
+    "max_single_dsm_kms": 0.7,
+    "max_powered_flyby_kms": 0.2,
+    "dsm_velocity_box_kms": 6.0,
+    "minimum_altitude_km": {
+      "Mercury": 200.0,
+      "Venus": 300.0,
+      "Earth": 200.0,
+      "Mars": 200.0,
+      "Jupiter": 10000.0,
+      "Saturn": 10000.0,
+      "Uranus": 1000.0,
+      "Neptune": 1000.0
+    },
+    "samples_per_sequence": 25000,
+    "refinements_per_sequence": 240,
+    "max_nfev": 500,
+    "branch_families": 16,
+    "batches": 1,
+    "seed": 503,
+    "keep": 100,
+    "max_ephemeris_step_days": 1.0,
+    "sequences": [
+      "EdvEX"
+    ],
+    "route_overrides": {
+      "EdvEX": {
+        "leg_days": [
+          [
+            300,
+            1200
+          ],
+          [
+            30,
+            18262.5
+          ]
+        ],
+        "branch_options": [
+          [
+            [
+              0,
+              true
+            ],
+            [
+              1,
+              true
+            ],
+            [
+              1,
+              false
+            ],
+            [
+              2,
+              true
+            ],
+            [
+              2,
+              false
+            ]
+          ],
+          [
+            [
+              0,
+              true
+            ]
+          ]
+        ]
+      }
+    },
+    "target_object": {
+      "effective_radius_km": 1.7,
+      "id": "1000012",
+      "object_type": "comet (integrated barycenter)",
+      "orbit_class": "Jupiter-family Comet",
+      "command": "DES=67P;CAP<2464338.021189430;",
+      "semimajor_axis_au": 3.462249490129549,
+      "name": "67P/Churyumov-Gerasimenko",
+      "retrograde": false,
+      "is_comet": true,
+      "designation": "67P",
+      "perihelion_au": 1.243265640702404,
+      "inclination_deg": 7.040294937543767,
+      "kind": "small_body",
+      "query": "SB=1000012"
+    },
+    "custom_leg_days": [
+      30,
+      18262.5
+    ],
+    "search_objective": "arrival",
+    "cost_refinements": 8,
+    "powered_flybys": false,
+    "mercury_resonant_seeds": true,
+    "earth_return_seeds": true,
+    "historical_mission_seeds": true,
+    "arrival_date": null,
+    "arrival_tolerance_days": 0.0,
+    "transfer_direction": "prograde",
+    "mission_profile": "custom",
+    "c3_seed_boundary": "maximum",
+    "max_venus_c3": 30.0,
+    "prefer_outbound_encounters": false,
+    "moon_target": null,
+    "event_windows": [
+      [
+        "2035-01-10T12:30:30.766734",
+        "2035-01-10T12:30:30.766734"
+      ],
+      [
+        "2036-11-24T14:02:26.369407",
+        "2036-11-24T14:02:26.369407"
+      ],
+      [
+        "2040-10-06T04:42:39.867695",
+        "2040-10-06T04:42:39.867695"
+      ]
+    ]
+  },
+  "trajectory": {
+    "schema_version": 1,
+    "engine_version": "0.2.10-test4",
+    "sequence": "EdvEX",
+    "body_ids": [
+      "399",
+      "399",
+      "1000012"
+    ],
+    "dates_jd_tdb": [
+      2464338.02118943,
+      2465022.0850274237,
+      2466433.696294765
+    ],
+    "branches": [
+      [
+        0,
+        true
+      ],
+      [
+        0,
+        true
+      ]
+    ],
+    "dsm_controls": [
+      {
+        "leg_index": 0,
+        "fraction": 0.6666100113866524,
+        "departure_offset_kms": [
+          1.0280009741064555,
+          -3.6602269655052844,
+          0.0011875030023524857
+        ]
+      }
+    ],
+    "classification": "pass",
+    "solved_at": "2026-11-29T04:02:20.119248+00:00",
+    "metrics": {
+      "launch_c3_km2_s2": 24.856203900777675,
+      "total_dsm_kms": 0.6999999984306138,
+      "arrival_vinf_kms": 2.11903494417307,
+      "duration_years": 5.737645736715102,
+      "max_vinf_mismatch_mps": 9.576206494443795e-06
+    },
+    "segments": [
+      {
+        "start_jd": 2464338.02118943,
+        "end_jd": 2464794.024992264,
+        "r": [
+          -49342739.64727501,
+          138599940.0350731,
+          -11253.112851306822
+        ],
+        "v": [
+          -33.261468494758155,
+          -11.763245525050205,
+          0.002110502684213203
+        ]
+      },
+      {
+        "start_jd": 2464794.024992264,
+        "end_jd": 2465022.0850274237,
+        "r": [
+          208461038.2253315,
+          -232873681.06862023,
+          15033.520107322925
+        ],
+        "v": [
+          9.50815291123952,
+          13.270507233566175,
+          -0.0012020417532217118
+        ]
+      },
+      {
+        "start_jd": 2465022.0850274237,
+        "end_jd": 2466433.696294765,
+        "r": [
+          68492959.83753854,
+          130845007.72322302,
+          -11444.126739727963
+        ],
+        "v": [
+          -35.61661435143256,
+          14.068858980548645,
+          2.768086521640564
+        ]
+      }
+    ],
+    "id": "1e26ea96408b0f9af6e2c865490e2001aaececafd0473eb9c92ee8641e01e693"
+  },
+  "display_name": "Refined EdvEX to 67P",
+  "source_candidate_id": "1e26ea96408b0f9af6e2c865490e2001aaececafd0473eb9c92ee8641e01e693"
+}

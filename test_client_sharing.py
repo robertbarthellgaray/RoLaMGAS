@@ -60,6 +60,25 @@ class ClientSharingTests(unittest.TestCase):
     def test_unacknowledged_http_success_is_not_remembered(self):
         self.network.side_effect=lambda *args:{'accepted':0,'ids':[]}
         a=self.sync();self.offer(a,record());self.finish(a);self.assertFalse((self.root/'community_upload_history.json').exists())
+    def test_server_canonical_id_is_acknowledged_and_prevents_repeat(self):
+        import json
+        self.network.side_effect=lambda url,body:dict(accepted=len(body['candidates']),ids=['f'*64 for r in body['candidates']])
+        a=self.sync();self.offer(a,record());self.finish(a)
+        saved=json.loads((self.root/'community_upload_history.json').read_text())
+        self.assertEqual(next(iter(saved['endpoints'].values()))[0]['id'],record()['id'])
+        b=self.sync();self.offer(b,record(2,shift=2));self.finish(b)
+        self.assertEqual(self.network.call_count,1)
+    def test_malformed_receipts_are_not_remembered(self):
+        for receipt in ({'accepted':True,'ids':[record()['id']]},
+                        {'accepted':1,'ids':'f'*64},
+                        {'accepted':1,'ids':['not-a-hash']},
+                        {'accepted':1,'ids':[]},
+                        {'accepted':1,'ids':[None]},
+                        {'accepted':1,'ids':['z'*64]}):
+            with self.subTest(receipt=receipt):
+                self.network.side_effect=lambda *args,response=receipt:response
+                a=self.sync();self.offer(a,record());self.finish(a)
+                self.assertFalse((self.root/'community_upload_history.json').exists())
     def test_bundled_record_and_nearby_copy_are_not_reshared(self):
         import json
         (self.root/'community_seed_catalog.json').write_text(json.dumps(dict(candidates=[record()])))

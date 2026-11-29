@@ -1,0 +1,790 @@
+{
+  "6dc2ed0b9198e10b7c525cc3d695e5f621227b8e1d2a770564c4c55c6a4a3862": {
+    "record": {
+      "sequence": "EdvEX",
+      "body_ids": [
+        "399",
+        "399",
+        "1000012"
+      ],
+      "dates_jd_tdb": [
+        2464340.9234429486,
+        2465028.9141550763,
+        2466491.272761171
+      ],
+      "branches": [
+        [
+          0,
+          true
+        ],
+        [
+          0,
+          true
+        ]
+      ],
+      "dsm_controls": [
+        {
+          "leg_index": 0,
+          "fraction": 0.6871681525476803,
+          "departure_offset_kms": [
+            1.160515939317925,
+            -3.338958238871602,
+            0.001426402039629071
+          ]
+        }
+      ],
+      "schema_version": 1,
+      "engine_version": "0.2.10-test4",
+      "classification": "pass",
+      "solved_at": "2026-11-27T21:49:41.003Z",
+      "metrics": {
+        "launch_c3_km2_s2": 24.765117263979647,
+        "total_dsm_kms": 0.6999999999776128,
+        "arrival_vinf_kms": 2.2975869788654295,
+        "duration_years": 5.887335573504746,
+        "max_vinf_mismatch_mps": 1.929301163272612e-08
+      },
+      "segments": [
+        {
+          "start_jd": 2464340.9234429486,
+          "end_jd": 2464813.6887495713,
+          "r": [
+            -56435354.5743695,
+            135883585.99177524,
+            -10737.688079476051
+          ],
+          "v": [
+            -32.58350178249972,
+            -13.486441803319806,
+            0.0024693600208982288
+          ]
+        },
+        {
+          "start_jd": 2464813.6887495713,
+          "end_jd": 2465028.9141550763,
+          "r": [
+            233346256.6589697,
+            -197153759.86706156,
+            10011.612160550781
+          ],
+          "v": [
+            7.379504844270551,
+            15.181172894976443,
+            -0.0013110471540839158
+          ]
+        },
+        {
+          "start_jd": 2465028.9141550763,
+          "end_jd": 2466491.272761171,
+          "r": [
+            52182168.732312396,
+            137966702.6129674,
+            -11597.672136339364
+          ],
+          "v": [
+            -36.659428865173275,
+            11.185163441759752,
+            2.627224711471752
+          ]
+        }
+      ],
+      "id": "6dc2ed0b9198e10b7c525cc3d695e5f621227b8e1d2a770564c4c55c6a4a3862",
+      "received_at": "2026-11-28T02:47:51.725Z",
+      "added_at": "2026-11-28T02:47:51.725Z",
+      "added_at_basis": "server receipt"
+    },
+    "config": {
+      "target": "67P/Churyumov-Gerasimenko",
+      "launch_start": "2034-12-19T07:14:37.147673",
+      "launch_end": "2035-02-17T07:14:37.147673",
+      "max_years": 20.0,
+      "vinf_tolerance_mps": 20.0,
+      "min_c3": 6.25,
+      "max_c3": 40.0,
+      "max_arrival_vinf_kms": 8.0,
+      "max_dsm_kms": 1.5,
+      "max_single_dsm_kms": 0.7,
+      "max_powered_flyby_kms": 0.2,
+      "dsm_velocity_box_kms": 6.0,
+      "minimum_altitude_km": {
+        "Mercury": 200.0,
+        "Venus": 300.0,
+        "Earth": 200.0,
+        "Mars": 200.0,
+        "Jupiter": 10000.0,
+        "Saturn": 10000.0,
+        "Uranus": 1000.0,
+        "Neptune": 1000.0
+      },
+      "samples_per_sequence": 25000,
+      "refinements_per_sequence": 240,
+      "max_nfev": 500,
+      "branch_families": 16,
+      "workers": 4,
+      "batches": 1,
+      "seed": 503,
+      "keep": 100,
+      "cache": "cache",
+      "max_ephemeris_step_days": 1.0,
+      "sequences": [
+        "EdvEX"
+      ],
+      "route_overrides": {
+        "EdvEX": {
+          "leg_days": [
+            [
+              300,
+              1200
+            ],
+            [
+              30,
+              18262.5
+            ]
+          ],
+          "branch_options": [
+            [
+              [
+                0,
+                true
+              ],
+              [
+                1,
+                true
+              ],
+              [
+                1,
+                false
+              ],
+              [
+                2,
+                true
+              ],
+              [
+                2,
+                false
+              ]
+            ],
+            [
+              [
+                0,
+                true
+              ]
+            ]
+          ]
+        }
+      },
+      "target_object": {
+        "name": "67P/Churyumov-Gerasimenko",
+        "id": "1000012",
+        "command": "DES=67P;CAP<2464315.801818839;",
+        "designation": "67P",
+        "kind": "small_body",
+        "orbit_class": "Jupiter-family Comet",
+        "source": "https://ssd-api.jpl.nasa.gov/sbdb.api?spk=1000012&phys-par=1&full-prec=1",
+        "orbit_solution": "K284/1",
+        "query": "67P",
+        "object_type": "comet (integrated barycenter)",
+        "is_comet": true,
+        "semimajor_axis_au": 3.462249490129549,
+        "perihelion_au": 1.243265640702404,
+        "inclination_deg": 7.040294937543767,
+        "eccentricity": 0.6409081308996354,
+        "aphelion_au": 5.681233339556694,
+        "period_days": 2353.076067903661,
+        "retrograde": false,
+        "effective_radius_km": 1.7,
+        "radius_source": "Sierks et al., Science 347, aaa1044 (2015)",
+        "radius_note": "Half the SBDB effective diameter; not a shape or surface-clearance model.",
+        "comet_apparition_policy": "last apparition before requested launch/cache epoch",
+        "comet_apparition_before_jd": 2464315.801818839
+      },
+      "custom_leg_days": [
+        30,
+        18262.5
+      ],
+      "search_objective": "arrival",
+      "cost_refinements": 8,
+      "powered_flybys": false,
+      "local_refinement": {
+        "parent_run": "20261127_154445_ac5bb3",
+        "parent_candidate": "2c517b28937d",
+        "sequence": "EdvEX",
+        "date_variation_days": 30.0,
+        "reference_c3_km2_s2": 27.44114763826536,
+        "dates_jd_tdb": [
+          2464345.801818839,
+          2465029.678110571,
+          2466521.272761171
+        ],
+        "seed_x": [
+          0.5,
+          0.5,
+          0.5,
+          0.2180767391369299,
+          0.6453310731829712,
+          0.14066598484675233,
+          0.5005761407400671
+        ],
+        "branches": [
+          [
+            0,
+            true
+          ],
+          [
+            0,
+            true
+          ]
+        ]
+      },
+      "mercury_resonant_seeds": true,
+      "earth_return_seeds": true,
+      "historical_mission_seeds": true,
+      "append_flyby": null,
+      "arrival_date": null,
+      "arrival_tolerance_days": 0.0,
+      "transfer_direction": "prograde",
+      "mission_profile": "custom",
+      "c3_seed_boundary": "maximum",
+      "max_venus_c3": 30.0,
+      "prefer_outbound_encounters": false,
+      "moon_target": null,
+      "effective_min_c3": 6.25,
+      "event_windows": [
+        [
+          "2034-12-19T07:14:37.147673",
+          "2035-02-17T07:14:37.147673"
+        ],
+        [
+          "2036-11-02T04:16:28.753344",
+          "2037-01-01T04:16:28.753344"
+        ],
+        [
+          "2040-12-02T18:32:46.565193",
+          "2041-01-31T18:32:46.565193"
+        ]
+      ],
+      "launch_jd": [
+        2464315.801818839,
+        2464375.801818839
+      ],
+      "event_windows_jd": [
+        [
+          2464315.801818839,
+          2464375.801818839
+        ],
+        [
+          2464999.678110571,
+          2465059.678110571
+        ],
+        [
+          2466491.272761171,
+          2466551.272761171
+        ]
+      ]
+    },
+    "route": {
+      "id": "EdvEX",
+      "bodies": [
+        "Earth",
+        "Earth",
+        "67P/Churyumov-Gerasimenko"
+      ],
+      "dsm_legs": [
+        0
+      ],
+      "leg_days": [
+        [
+          300,
+          1200
+        ],
+        [
+          30,
+          18262.5
+        ]
+      ],
+      "branch_options": [
+        [
+          [
+            0,
+            true
+          ],
+          [
+            1,
+            true
+          ],
+          [
+            1,
+            false
+          ],
+          [
+            2,
+            true
+          ],
+          [
+            2,
+            false
+          ]
+        ],
+        [
+          [
+            0,
+            true
+          ]
+        ]
+      ],
+      "target": "67P/Churyumov-Gerasimenko",
+      "provenance": "Planet assists to a resolved Horizons terminal target"
+    },
+    "source": "Original saved RoLaMGAS candidate"
+  },
+  "d96fa7c4da048e3482b9c305c6a4096b6afb0fdcd575b173162ca816d6cfc7c2": {
+    "record": {
+      "sequence": "EVEEX",
+      "body_ids": [
+        "399",
+        "299",
+        "399",
+        "399",
+        "1000012"
+      ],
+      "dates_jd_tdb": [
+        2462963.4393779743,
+        2463398.3507614266,
+        2463846.632985559,
+        2464705.5963857924,
+        2466513.391707178
+      ],
+      "branches": [
+        [
+          1,
+          false
+        ],
+        [
+          0,
+          true
+        ],
+        [
+          1,
+          true
+        ],
+        [
+          0,
+          true
+        ]
+      ],
+      "dsm_controls": [],
+      "schema_version": 1,
+      "engine_version": "0.2.10-test4",
+      "classification": "pass",
+      "solved_at": "2026-11-27T21:57:15.791Z",
+      "metrics": {
+        "launch_c3_km2_s2": 14.669609443590508,
+        "total_dsm_kms": 0,
+        "arrival_vinf_kms": 3.962610320133721,
+        "duration_years": 9.719239778792476,
+        "max_vinf_mismatch_mps": 2.780708996397152e-08
+      },
+      "segments": [
+        {
+          "start_jd": 2462963.4393779743,
+          "end_jd": 2463398.3507614266,
+          "r": [
+            -143541596.34024158,
+            -42504187.3057372,
+            4124.449491799974
+          ],
+          "v": [
+            7.397340952769622,
+            -24.89993900492375,
+            -0.42491834808046
+          ]
+        },
+        {
+          "start_jd": 2463398.3507614266,
+          "end_jd": 2463846.632985559,
+          "r": [
+            -3901999.86357325,
+            107560234.24894902,
+            1704487.879466066
+          ],
+          "v": [
+            -41.87173557878704,
+            2.8855326672665944,
+            -0.15431089964240585
+          ]
+        },
+        {
+          "start_jd": 2463846.632985559,
+          "end_jd": 2464705.5963857924,
+          "r": [
+            144510037.8178707,
+            -43092280.56580901,
+            1747.6609280354166
+          ],
+          "v": [
+            -2.769404961755546,
+            34.82536075419257,
+            -0.002898080048310218
+          ]
+        },
+        {
+          "start_jd": 2464705.5963857924,
+          "end_jd": 2466513.391707178,
+          "r": [
+            -55014619.02878322,
+            136452807.97613296,
+            -10779.795144854108
+          ],
+          "v": [
+            -38.287395960853885,
+            -5.596348403469488,
+            4.625443542142393
+          ]
+        }
+      ],
+      "id": "d96fa7c4da048e3482b9c305c6a4096b6afb0fdcd575b173162ca816d6cfc7c2",
+      "received_at": "2026-11-28T02:47:47.159Z",
+      "added_at": "2026-11-28T02:47:47.159Z",
+      "added_at_basis": "server receipt"
+    },
+    "config": {
+      "target": "67P/Churyumov-Gerasimenko",
+      "launch_start": "2031-02-25T15:58:27.407972",
+      "launch_end": "2031-04-26T15:58:27.407972",
+      "max_years": 20.0,
+      "vinf_tolerance_mps": 20.0,
+      "min_c3": 6.25,
+      "max_c3": 25.0,
+      "max_arrival_vinf_kms": 5.0,
+      "max_dsm_kms": 1.5,
+      "max_single_dsm_kms": 0.7,
+      "max_powered_flyby_kms": 0.2,
+      "dsm_velocity_box_kms": 6.0,
+      "minimum_altitude_km": {
+        "Mercury": 200.0,
+        "Venus": 300.0,
+        "Earth": 200.0,
+        "Mars": 200.0,
+        "Jupiter": 10000.0,
+        "Saturn": 10000.0,
+        "Uranus": 1000.0,
+        "Neptune": 1000.0
+      },
+      "samples_per_sequence": 25000,
+      "refinements_per_sequence": 240,
+      "max_nfev": 500,
+      "branch_families": 16,
+      "workers": 4,
+      "batches": 1,
+      "seed": 504,
+      "keep": 100,
+      "cache": "cache",
+      "max_ephemeris_step_days": 1.0,
+      "sequences": [
+        "EVEEX"
+      ],
+      "route_overrides": {
+        "EVEEX": {
+          "leg_days": [
+            [
+              45,
+              500
+            ],
+            [
+              45,
+              500
+            ],
+            [
+              300,
+              1200
+            ],
+            [
+              30,
+              18262.5
+            ]
+          ],
+          "branch_options": [
+            [
+              [
+                0,
+                true
+              ],
+              [
+                1,
+                true
+              ],
+              [
+                1,
+                false
+              ]
+            ],
+            [
+              [
+                0,
+                true
+              ],
+              [
+                1,
+                true
+              ],
+              [
+                1,
+                false
+              ]
+            ],
+            [
+              [
+                0,
+                true
+              ],
+              [
+                1,
+                true
+              ],
+              [
+                1,
+                false
+              ],
+              [
+                2,
+                true
+              ],
+              [
+                2,
+                false
+              ]
+            ],
+            [
+              [
+                0,
+                true
+              ]
+            ]
+          ]
+        }
+      },
+      "target_object": {
+        "name": "67P/Churyumov-Gerasimenko",
+        "id": "1000012",
+        "command": "DES=67P;CAP<2462923.165595000;",
+        "designation": "67P",
+        "kind": "small_body",
+        "orbit_class": "Jupiter-family Comet",
+        "source": "https://ssd-api.jpl.nasa.gov/sbdb.api?spk=1000012&phys-par=1&full-prec=1",
+        "orbit_solution": "K284/1",
+        "query": "67P",
+        "object_type": "comet (integrated barycenter)",
+        "is_comet": true,
+        "semimajor_axis_au": 3.462249490129549,
+        "perihelion_au": 1.243265640702404,
+        "inclination_deg": 7.040294937543767,
+        "eccentricity": 0.6409081308996354,
+        "aphelion_au": 5.681233339556694,
+        "period_days": 2353.076067903661,
+        "retrograde": false,
+        "effective_radius_km": 1.7,
+        "radius_source": "Sierks et al., Science 347, aaa1044 (2015)",
+        "radius_note": "Half the SBDB effective diameter; not a shape or surface-clearance model.",
+        "comet_apparition_policy": "last apparition before requested launch/cache epoch",
+        "comet_apparition_before_jd": 2462923.1655949997
+      },
+      "custom_leg_days": [
+        30,
+        18262.5
+      ],
+      "search_objective": "arrival",
+      "cost_refinements": 8,
+      "powered_flybys": false,
+      "local_refinement": {
+        "parent_run": "20261127_155552_f9cf6c",
+        "parent_candidate": "a265bbaf11a0",
+        "sequence": "EVEEX",
+        "date_variation_days": 60.0,
+        "reference_c3_km2_s2": 14.669609443590508,
+        "dates_jd_tdb": [
+          2462963.4393779743,
+          2463398.3507614266,
+          2463846.632985559,
+          2464705.5963857924,
+          2466513.391707178
+        ],
+        "seed_x": [
+          0.671229716242912,
+          0.45966368711863953,
+          0.4995074696683635,
+          0.4782227499177679,
+          0.4331309916141132
+        ],
+        "branches": [
+          [
+            1,
+            false
+          ],
+          [
+            0,
+            true
+          ],
+          [
+            1,
+            true
+          ],
+          [
+            0,
+            true
+          ]
+        ]
+      },
+      "mercury_resonant_seeds": true,
+      "earth_return_seeds": true,
+      "historical_mission_seeds": true,
+      "append_flyby": null,
+      "arrival_date": null,
+      "arrival_tolerance_days": 0.0,
+      "transfer_direction": "prograde",
+      "mission_profile": "custom",
+      "c3_seed_boundary": "maximum",
+      "max_venus_c3": 30.0,
+      "prefer_outbound_encounters": false,
+      "moon_target": null,
+      "effective_min_c3": 6.25,
+      "event_windows": [
+        [
+          "2031-02-25T15:58:27.407972",
+          "2031-04-26T15:58:27.407972"
+        ],
+        [
+          "2032-05-18T06:30:09.233236",
+          "2032-07-17T06:30:09.233236"
+        ],
+        [
+          "2033-08-07T03:54:03.229522",
+          "2033-10-06T03:54:03.229522"
+        ],
+        [
+          "2035-12-15T09:40:20.996886",
+          "2036-02-13T09:40:20.996886"
+        ],
+        [
+          "2040-11-28T21:41:32.439669",
+          "2041-01-27T21:41:32.439669"
+        ]
+      ],
+      "launch_jd": [
+        2462923.1655949997,
+        2462983.1655949997
+      ],
+      "event_windows_jd": [
+        [
+          2462923.1655949997,
+          2462983.1655949997
+        ],
+        [
+          2463370.7709401995,
+          2463430.7709401995
+        ],
+        [
+          2463816.6625373787,
+          2463876.6625373787
+        ],
+        [
+          2464676.9030207973,
+          2464736.9030207973
+        ],
+        [
+          2466487.4038476814,
+          2466547.4038476814
+        ]
+      ]
+    },
+    "route": {
+      "id": "EVEEX",
+      "bodies": [
+        "Earth",
+        "Venus",
+        "Earth",
+        "Earth",
+        "67P/Churyumov-Gerasimenko"
+      ],
+      "dsm_legs": [],
+      "leg_days": [
+        [
+          45,
+          500
+        ],
+        [
+          45,
+          500
+        ],
+        [
+          300,
+          1200
+        ],
+        [
+          30,
+          18262.5
+        ]
+      ],
+      "branch_options": [
+        [
+          [
+            0,
+            true
+          ],
+          [
+            1,
+            true
+          ],
+          [
+            1,
+            false
+          ]
+        ],
+        [
+          [
+            0,
+            true
+          ],
+          [
+            1,
+            true
+          ],
+          [
+            1,
+            false
+          ]
+        ],
+        [
+          [
+            0,
+            true
+          ],
+          [
+            1,
+            true
+          ],
+          [
+            1,
+            false
+          ],
+          [
+            2,
+            true
+          ],
+          [
+            2,
+            false
+          ]
+        ],
+        [
+          [
+            0,
+            true
+          ]
+        ]
+      ],
+      "target": "67P/Churyumov-Gerasimenko",
+      "provenance": "Planet assists to a resolved Horizons terminal target"
+    },
+    "source": "Original saved RoLaMGAS candidate"
+  }
+}

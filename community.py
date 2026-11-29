@@ -337,7 +337,16 @@ class CommunitySync:
                 try:
                     result=exchange(self.endpoint+'/v1/candidates',dict(candidates=part))
                     # HTTP success with a server-side error is not an acknowledgement.
-                    if not isinstance(result,dict) or result.get('accepted')!=len(part) or set(result.get('ids',[]))!={r['id'] for r in part}:raise ValueError('Sharing not acknowledged')
+                    ids=result.get('ids') if isinstance(result,dict) else None
+                    if (not isinstance(result,dict) or type(result.get('accepted')) is not int
+                            or result['accepted']!=len(part) or not isinstance(ids,list) or len(ids)!=len(part)
+                            or any(not isinstance(value,str) or len(value)!=64
+                                   or any(ch not in '0123456789abcdef' for ch in value) for value in ids)):
+                        raise ValueError('Sharing not acknowledged')
+                    # The server canonicalizes numeric JSON and may retain an
+                    # existing representative. Its IDs need not equal ours.
+                    # Remember the submitted scientific route so the same local
+                    # solution and its near twins stay suppressed on later runs.
                     with self.lock:
                         for record in part:self.sent.add(share_summary(record))
                     try:self._remember(part)

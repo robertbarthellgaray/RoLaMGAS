@@ -1,0 +1,382 @@
+[
+  {
+    "sequence": "EdvEX",
+    "launch": "2035-01-13T10:09:45 TDB",
+    "arrival": "2040-12-02T18:32:46 TDB",
+    "c3": 24.765117263979647,
+    "dsm_kms": 0.6999999999776128,
+    "arrival_vinf_kms": 2.2975869788654295,
+    "cruise_plus_rendezvous_kms": 2.9975869788430423,
+    "years": 5.887335573504746,
+    "spacecraft": {
+      "a_au": 2.7422544704108813,
+      "e": 0.6423958652896877,
+      "q_au": 0.9806415370467688,
+      "Q_au": 4.5038674037749935,
+      "inclination_deg": 3.929369244529307,
+      "period_years": 4.541191664014073
+    },
+    "comet": {
+      "a_au": 3.529964196087792,
+      "e": 0.635320465950705,
+      "q_au": 1.28730569823999,
+      "Q_au": 5.772622693935594,
+      "inclination_deg": 3.684648143604077,
+      "period_years": 6.63229221761654
+    },
+    "relative_plane_deg": 2.1978734043932096,
+    "relative_velocity_comet_RTN_kms": [
+      -0.03091326085843936,
+      -2.22000108890452,
+      -0.5912236979501225
+    ],
+    "max_flyby_mismatch_mps": 1.929301163272612e-08,
+    "minimum_turn_margin_deg": 0.5083389784696138,
+    "flybys": [
+      {
+        "body": "Earth",
+        "date": "2036-12-01T09:56:22 TDB",
+        "altitude_km": 307.3016432393433,
+        "speed_mismatch_mps": 1.929301163272612e-08
+      }
+    ],
+    "label": "Original EdvEX",
+    "record_id": "6dc2ed0b9198e10b7c525cc3d695e5f621227b8e1d2a770564c4c55c6a4a3862",
+    "coast_audit": {
+      "maximum_dop853_endpoint_error_km": 0.01656820798656087,
+      "maximum_velocity_difference_kms": 7.649860413156167e-10,
+      "passed": true,
+      "nbody_validated": false
+    },
+    "dsms": [
+      {
+        "leg_index": 0,
+        "julian_date_tdb": 2464813.6887495713,
+        "date": "2036-04-30T04:31:47 TDB",
+        "magnitude_kms": 0.6999999999776128,
+        "delta_v_ecliptic_j2000_kms": [
+          -0.1652710310422556,
+          -0.6802097271986813,
+          0.0004618345841965175
+        ],
+        "position_km": [
+          233346256.6589697,
+          -197153759.86706156,
+          10011.612160550781
+        ]
+      }
+    ],
+    "transfer_file": "original_edvex.options.json"
+  },
+  {
+    "sequence": "EdvEX",
+    "launch": "2035-01-10T12:30:30 TDB",
+    "arrival": "2040-10-06T04:42:39 TDB",
+    "c3": 24.856203900777675,
+    "dsm_kms": 0.6999999984306138,
+    "arrival_vinf_kms": 2.11903494417307,
+    "cruise_plus_rendezvous_kms": 2.819034942603684,
+    "years": 5.737645736715102,
+    "spacecraft": {
+      "a_au": 2.7459858304102873,
+      "e": 0.6455935902194663,
+      "q_au": 0.9731949794639275,
+      "Q_au": 4.5187766813566475,
+      "inclination_deg": 4.157185515545801,
+      "period_years": 4.550463551779734
+    },
+    "comet": {
+      "a_au": 3.529750548181951,
+      "e": 0.635313510061101,
+      "q_au": 1.2872523377763803,
+      "Q_au": 5.772248758587521,
+      "inclination_deg": 3.684647888605585,
+      "period_years": 6.631690106451667
+    },
+    "relative_plane_deg": 1.8517173545399042,
+    "relative_velocity_comet_RTN_kms": [
+      0.7472000176710074,
+      -1.936698684920129,
+      -0.42567526595710836
+    ],
+    "max_flyby_mismatch_mps": 9.576206494443795e-06,
+    "minimum_turn_margin_deg": 4.629341012207682,
+    "flybys": [
+      {
+        "body": "Earth",
+        "date": "2036-11-24T14:02:26 TDB",
+        "altitude_km": 1297.271024445481,
+        "speed_mismatch_mps": 9.576206494443795e-06
+      }
+    ],
+    "label": "Refined EdvEX",
+    "record_id": "1e26ea96408b0f9af6e2c865490e2001aaececafd0473eb9c92ee8641e01e693",
+    "coast_audit": {
+      "maximum_dop853_endpoint_error_km": 0.00695277854369147,
+      "maximum_velocity_difference_kms": 2.904990647757423e-10,
+      "passed": true,
+      "nbody_validated": false
+    },
+    "dsms": [
+      {
+        "leg_index": 0,
+        "julian_date_tdb": 2464794.024992264,
+        "date": "2036-04-10T12:35:59 TDB",
+        "magnitude_kms": 0.6999999984306138,
+        "delta_v_ecliptic_j2000_kms": [
+          -0.3685555261677145,
+          -0.595119044360132,
+          0.000380754489974226
+        ],
+        "position_km": [
+          208461038.2253315,
+          -232873681.06862023,
+          15033.520107322925
+        ]
+      }
+    ],
+    "transfer_file": "refined_edvex.options.json"
+  },
+  {
+    "sequence": "EVEEX",
+    "launch": "2031-04-06T22:32:42 TDB",
+    "arrival": "2040-12-24T21:24:03 TDB",
+    "c3": 14.669609443590508,
+    "dsm_kms": 0.0,
+    "arrival_vinf_kms": 3.962610320133721,
+    "cruise_plus_rendezvous_kms": 3.962610320133721,
+    "years": 9.719239778792476,
+    "spacecraft": {
+      "a_au": 3.108040048909863,
+      "e": 0.7046169305410492,
+      "q_au": 0.9180624096483427,
+      "Q_au": 5.298017688171384,
+      "inclination_deg": 7.013658361321141,
+      "period_years": 5.479464425826216
+    },
+    "comet": {
+      "a_au": 3.530014321182575,
+      "e": 0.6353216546050672,
+      "q_au": 1.2873197818692785,
+      "Q_au": 5.772708860495872,
+      "inclination_deg": 3.684650312931672,
+      "period_years": 6.632433484823969
+    },
+    "relative_plane_deg": 7.086843206731002,
+    "relative_velocity_comet_RTN_kms": [
+      -2.0560638814219447,
+      -2.727304367446487,
+      -2.009152247105658
+    ],
+    "max_flyby_mismatch_mps": 2.780708996397152e-08,
+    "minimum_turn_margin_deg": 0.020000000000049645,
+    "flybys": [
+      {
+        "body": "Venus",
+        "date": "2032-06-14T20:25:05 TDB",
+        "altitude_km": 1050.7025917924748,
+        "speed_mismatch_mps": 2.161826273550105e-09
+      },
+      {
+        "body": "Earth",
+        "date": "2033-09-06T03:11:29 TDB",
+        "altitude_km": 13324.129734416387,
+        "speed_mismatch_mps": 9.524825372864143e-09
+      },
+      {
+        "body": "Earth",
+        "date": "2036-01-13T02:18:47 TDB",
+        "altitude_km": 205.49356864716447,
+        "speed_mismatch_mps": 2.780708996397152e-08
+      }
+    ],
+    "label": "Original EVEEX",
+    "record_id": "d96fa7c4da048e3482b9c305c6a4096b6afb0fdcd575b173162ca816d6cfc7c2",
+    "coast_audit": {
+      "maximum_dop853_endpoint_error_km": 0.01793736671070641,
+      "maximum_velocity_difference_kms": 3.2556421734126193e-09,
+      "passed": true,
+      "nbody_validated": false
+    },
+    "dsms": [],
+    "transfer_file": "original_eveex.options.json"
+  },
+  {
+    "sequence": "EVEEdvX",
+    "launch": "2031-03-30T19:46:21 TDB",
+    "arrival": "2040-09-22T10:31:29 TDB",
+    "c3": 13.985782463601618,
+    "dsm_kms": 0.7000000002218991,
+    "arrival_vinf_kms": 1.4394960027426433,
+    "cruise_plus_rendezvous_kms": 2.1394960029645427,
+    "years": 9.482860151485813,
+    "spacecraft": {
+      "a_au": 3.146228871665676,
+      "e": 0.6601003526631646,
+      "q_au": 1.0694020839201328,
+      "Q_au": 5.2230556594112185,
+      "inclination_deg": 5.056873837048711,
+      "period_years": 5.580764166823562
+    },
+    "comet": {
+      "a_au": 3.529679901863411,
+      "e": 0.6353119426119073,
+      "q_au": 1.287232106612361,
+      "Q_au": 5.772127697114461,
+      "inclination_deg": 3.6846476902688816,
+      "period_years": 6.631491012149778
+    },
+    "relative_plane_deg": 3.2473517815159987,
+    "relative_velocity_comet_RTN_kms": [
+      -0.12296873884325465,
+      -1.2157703460595657,
+      -0.7608744290758833
+    ],
+    "max_flyby_mismatch_mps": 1.993285536627809e-07,
+    "minimum_turn_margin_deg": 3.722079041648689,
+    "flybys": [
+      {
+        "body": "Venus",
+        "date": "2032-06-09T12:13:36 TDB",
+        "altitude_km": 1113.3486794759638,
+        "speed_mismatch_mps": 1.993285536627809e-07
+      },
+      {
+        "body": "Earth",
+        "date": "2033-08-30T05:59:00 TDB",
+        "altitude_km": 13479.05116169521,
+        "speed_mismatch_mps": 5.539746439353621e-08
+      },
+      {
+        "body": "Earth",
+        "date": "2036-01-05T06:57:38 TDB",
+        "altitude_km": 4188.289578435589,
+        "speed_mismatch_mps": 5.517364343177178e-09
+      }
+    ],
+    "label": "Refined EVEEdvX",
+    "record_id": "596b7a1551d36b4fcfd014f91f42128e29fedffce2ddbcf0abaaaf060574e00d",
+    "coast_audit": {
+      "maximum_dop853_endpoint_error_km": 0.012251782375033923,
+      "maximum_velocity_difference_kms": 2.5258914789506803e-09,
+      "passed": true,
+      "nbody_validated": false
+    },
+    "dsms": [
+      {
+        "leg_index": 3,
+        "julian_date_tdb": 2465361.4499878357,
+        "date": "2037-10-29T22:47:58 TDB",
+        "magnitude_kms": 0.7000000002218991,
+        "delta_v_ecliptic_j2000_kms": [
+          0.4256507649568526,
+          -0.3128779778448454,
+          -0.4592698526814333
+        ],
+        "position_km": [
+          -424476573.8988278,
+          -594043078.9594669,
+          23588265.492082078
+        ]
+      }
+    ],
+    "transfer_file": "refined_eveedvx.options.json"
+  },
+  {
+    "sequence": "EVEdvEdvX",
+    "launch": "2031-03-29T02:15:11 TDB",
+    "arrival": "2040-08-18T23:14:24 TDB",
+    "c3": 13.850953623700187,
+    "dsm_kms": 0.8857161756620113,
+    "arrival_vinf_kms": 1.2083446535538969,
+    "cruise_plus_rendezvous_kms": 2.094060829215908,
+    "years": 9.3932223191968,
+    "spacecraft": {
+      "a_au": 3.147919132876249,
+      "e": 0.6566595637679608,
+      "q_au": 1.080807928304914,
+      "Q_au": 5.215030337447584,
+      "inclination_deg": 4.7661222589391175,
+      "period_years": 5.585262035411608
+    },
+    "comet": {
+      "a_au": 3.5294967034236744,
+      "e": 0.6353120815762032,
+      "q_au": 1.2871648058552327,
+      "Q_au": 5.771828600992117,
+      "inclination_deg": 3.6846457311749745,
+      "period_years": 6.630974734579383
+    },
+    "relative_plane_deg": 2.515470322184721,
+    "relative_velocity_comet_RTN_kms": [
+      0.13171840782847488,
+      -1.0678120725948046,
+      -0.5500222181259642
+    ],
+    "max_flyby_mismatch_mps": 0.009735154822720915,
+    "minimum_turn_margin_deg": 3.7736266943253858,
+    "flybys": [
+      {
+        "body": "Venus",
+        "date": "2032-06-08T05:30:25 TDB",
+        "altitude_km": 1122.2192311561885,
+        "speed_mismatch_mps": 4.5060843945066154e-08
+      },
+      {
+        "body": "Earth",
+        "date": "2033-08-28T14:39:35 TDB",
+        "altitude_km": 14016.130564542415,
+        "speed_mismatch_mps": 0.009327129182779004
+      },
+      {
+        "body": "Earth",
+        "date": "2035-12-30T01:13:32 TDB",
+        "altitude_km": 4695.136852447488,
+        "speed_mismatch_mps": 0.009735154822720915
+      }
+    ],
+    "label": "Two-DSM trial",
+    "record_id": "e52817c7439a64a92847313423657604c0f1e1ac544139a27df7feb3276d2f4a",
+    "coast_audit": {
+      "maximum_dop853_endpoint_error_km": 0.00624014398493885,
+      "maximum_velocity_difference_kms": 2.3722773726736786e-09,
+      "passed": true,
+      "nbody_validated": false
+    },
+    "dsms": [
+      {
+        "leg_index": 2,
+        "julian_date_tdb": 2464253.1773768235,
+        "date": "2034-10-17T16:15:25 TDB",
+        "magnitude_kms": 0.18571619985182578,
+        "delta_v_ecliptic_j2000_kms": [
+          0.1154173720812377,
+          -0.1454968565371484,
+          4.297758576436272e-05
+        ],
+        "position_km": [
+          -284860795.9511428,
+          -231051397.2475702,
+          22867.528997209705
+        ]
+      },
+      {
+        "leg_index": 3,
+        "julian_date_tdb": 2465333.507354869,
+        "date": "2037-10-02T00:10:35 TDB",
+        "magnitude_kms": 0.6999999758101856,
+        "delta_v_ecliptic_j2000_kms": [
+          0.3957968460850525,
+          -0.2949149677243259,
+          -0.49635671102096074
+        ],
+        "position_km": [
+          -443037914.9541718,
+          -566601827.9489818,
+          15985168.395404033
+        ]
+      }
+    ],
+    "transfer_file": "two-dsm_trial.options.json"
+  }
+]

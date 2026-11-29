@@ -1,0 +1,20 @@
+[
+  {
+    "id": "1e26ea96408b0f9af6e2c865490e2001aaececafd0473eb9c92ee8641e01e693",
+    "name": "67P rendezvous — Earth return",
+    "url": "https://robertbarthellgaray.github.io/RoLaMGAS/#mission=1e26ea96408b0f9af6e2c865490e2001aaececafd0473eb9c92ee8641e01e693",
+    "preset": "67p_rendezvous_edvex_2035"
+  },
+  {
+    "id": "596b7a1551d36b4fcfd014f91f42128e29fedffce2ddbcf0abaaaf060574e00d",
+    "name": "67P rendezvous — Venus and Earth assists",
+    "url": "https://robertbarthellgaray.github.io/RoLaMGAS/#mission=596b7a1551d36b4fcfd014f91f42128e29fedffce2ddbcf0abaaaf060574e00d",
+    "preset": "67p_rendezvous_eveedvx_2031"
+  },
+  {
+    "id": "5c35cf96d356b372d30943fd224fccde9dadc1612220c935edc949d93d36f627",
+    "name": "67P rendezvous — two DSMs (preliminary)",
+    "url": "https://robertbarthellgaray.github.io/RoLaMGAS/#mission=5c35cf96d356b372d30943fd224fccde9dadc1612220c935edc949d93d36f627",
+    "preset": "67p_rendezvous_two_dsm_2031"
+  }
+]

@@ -769,6 +769,24 @@
       "label": "Eris Explorer",
       "mission_kind": "original",
       "note": "RoLaMGAS recreation of the fictional Orbiter-simulator mission concept. Its Celestia addon is linked with the trajectory downloads."
+    },
+    "1e26ea96408b0f9af6e2c865490e2001aaececafd0473eb9c92ee8641e01e693": {
+      "label": "67P rendezvous \u2014 Earth return",
+      "mission_kind": "original",
+      "featured_priority": 4,
+      "note": "Date-refined EdvEX; 0.700 km/s cruise DSM plus 2.119 km/s ideal arrival cancellation. Sun-only Lambert coasts and instantaneous flyby screening; not a Rosetta recreation or n-body-validated comet proximity orbit."
+    },
+    "596b7a1551d36b4fcfd014f91f42128e29fedffce2ddbcf0abaaaf060574e00d": {
+      "label": "67P rendezvous \u2014 Venus and Earth assists",
+      "mission_kind": "original",
+      "featured_priority": 4,
+      "note": "EVEEdvX; 0.700 km/s final-leg DSM plus 1.439 km/s ideal arrival cancellation. Local constrained optimizer converged. Sun-only Lambert coasts and instantaneous flyby screening; not a Rosetta recreation or n-body-validated comet proximity orbit."
+    },
+    "5c35cf96d356b372d30943fd224fccde9dadc1612220c935edc949d93d36f627": {
+      "label": "67P rendezvous \u2014 two DSMs (preliminary)",
+      "mission_kind": "original",
+      "featured_priority": 4,
+      "note": "EVEdvEdvX; 0.886 km/s cruise DSMs plus 1.208 km/s ideal arrival cancellation. Feasible iterate; optimizer reached its iteration limit. Sun-only Lambert coasts and instantaneous flyby screening; not a Rosetta recreation or n-body-validated comet proximity orbit."
     }
   }
 }

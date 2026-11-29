@@ -14,6 +14,7 @@ MODULES=['moon_ephemerides','export_sharing','update_check','app_paths','bootstr
 DOCS=['MISSION_STUDIES.md','RESONANT_TRANSFERS.md','LAUNCH_PERFORMANCE.md','WEBSITE_HANDOFF.md','GUI_GUIDE.md','ARRIVAL_AND_MOON_SCREENING.md','TITAN_ARRIVAL.md','POWERED_FLYBYS.md','SHARING.md','COMMUNITY.md','LAB_COMPUTER_REVIEW.md','ARRIVAL_INCLINATION.md','JUICE_DEPARTURE_SEEDS.md','PREVIEW_AND_RESULTS.md','HISTORICAL_SEEDS.md','CELESTIA_DWARF_PATCH.md']
 DOCS.extend(['REACHSTAR_SEEDS.md','ATMOSPHERIC_FLYBY_LIMITS.md','FINITE_PATCH_TARGETING.md'])
 DOCS.extend(['RELEASE_NOTES_0.2.5.md','RELEASE_NOTES_0.2.6.md','RELEASE_NOTES_0.2.7.md','RELEASE_NOTES_0.2.8.md','RELEASE_NOTES_0.2.9.md','OUTER_APPROACH_PREFERENCE.md','TITAN_ENTRY.md','MOON_TARGETING.md'])
+DOCS.append('RELEASE_NOTES_0.2.10-test5.md')
 DATA_FILES=('departure_seeds','celestia_assets','community_seed_catalog.json','community_config.json','gui.html','gui.js','mission_metrics.js','launch_energy_review.js','gui.css','gallery.html','sequence_database.json','examples','model_assets',
             'gui_assets','baseline_ephemerides.zip','LICENSE','THIRD_PARTY_NOTICES.md','third_party_licenses')
 
@@ -58,6 +59,9 @@ def source_release(baseline):
     # papers, provider HTML or third-party calculator Javascript.
     files += [p for name in ('README.md','capacity_samples.csv','international_launch_performance.png','silverbird_scenarios.json')
               if (p:=ROOT/'studies/international_launch_performance'/name).is_file()]
+    # Reproducible comet rendezvous examples; no private run folders or bulk API snapshot.
+    files += [p for p in (ROOT/'studies/67p_rendezvous_20261128').glob('*')
+              if p.is_file() and p.suffix in ('.json','.md','.csv','.png') and p.name!='verified_public_67p.json']
     files += [p for p in (ROOT/'.github').rglob('*') if p.is_file()]
     files += [p for folder in ('docs','tools','gui_assets','departure_seeds','celestia_assets','third_party_licenses','mission_comparison','test_fixtures') for p in (ROOT/folder).rglob('*') if p.is_file() and '__pycache__' not in p.parts]
     files += [ROOT/name for name in ('LICENSE','THIRD_PARTY_NOTICES.md') if (ROOT/name).is_file()]

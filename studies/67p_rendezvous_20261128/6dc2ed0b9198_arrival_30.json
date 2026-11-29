@@ -1,0 +1,249 @@
+{
+  "sequence": "EdvEX",
+  "bodies": [
+    "Earth",
+    "Earth",
+    "67P/Churyumov-Gerasimenko"
+  ],
+  "x": [
+    0.49606954557386695,
+    0.4435910105219712,
+    3.07901527304754e-17,
+    0.7339091035286341,
+    0.5930661416896899,
+    0.21898127252231236,
+    0.5006849314443098
+  ],
+  "branches": [
+    [
+      0,
+      true
+    ],
+    [
+      0,
+      true
+    ]
+  ],
+  "outer_approaches": [],
+  "extension_source": null,
+  "dates_jd_tdb": [
+    2464340.687615683,
+    2465025.5296157077,
+    2466461.272761171
+  ],
+  "launch_date": "2035-01-13T04:30:09 TDB",
+  "arrival_date": "2040-11-02T18:32:46 TDB",
+  "duration_years": 5.805845709756007,
+  "launch_c3_km2_s2": 24.870037309528467,
+  "launch_vinf_kms": 4.986986796606591,
+  "requested_min_c3": 6.25,
+  "effective_min_c3": 6.25,
+  "effective_max_c3": 40.0,
+  "launch_c3_definition": "Squared Sun-centered departure velocity relative to launch body; km^2/s^2",
+  "requested_arrival_window_jd": null,
+  "arrival_vinf_kms": 2.1546406121352804,
+  "total_dsm_kms": 0.6743406218973759,
+  "cruise_dsm_kms": 0.6743406218973759,
+  "powered_flyby_delta_v_kms": 0.0,
+  "modeled_maneuver_total_kms": 0.6743406218973759,
+  "maneuver_budget_complete": true,
+  "budget_complete": true,
+  "unresolved_flyby_count": 0,
+  "unresolved_speed_mismatch_total_mps": 0,
+  "total_unresolved_vinf_mismatch_mps": 8.975220566753705e-08,
+  "modeled_plus_unresolved_mismatch_kms": 0.6743406219871281,
+  "mismatch_screening_budget_exceeded": false,
+  "mismatch_screening_note": "Modeled burns plus unresolved excess-speed mismatch sum is a screening criterion, not an actual periapsis burn estimate. Construct powered flybys for physical burn vectors and costs.",
+  "maneuver_budget_note": "Explicit designed DSM, target-turnaround impulses and full powered-periapsis vector burns only; unresolved flybys require physical retargeting or a powered-flyby construction, not a scalar mismatch sum.",
+  "max_single_dsm_kms": 0.6743406218973759,
+  "max_powered_flyby_kms": 0.0,
+  "periapsis_violation": false,
+  "powered_geometry_valid": null,
+  "flybys": [
+    {
+      "body": "Earth",
+      "vinf_in_kms": 8.936312053916764,
+      "vinf_out_kms": 8.936312054006516,
+      "speed_mismatch_mps": 8.975220566753705e-08,
+      "incoming_vinf_vector_kms": [
+        -6.6582347127192705,
+        -5.96033324011324,
+        0.003361862485847275
+      ],
+      "outgoing_vinf_vector_kms": [
+        -8.488213367373149,
+        0.6048304354924685,
+        2.7280188967146
+      ],
+      "turn_angle_deg": 48.49482491213637,
+      "max_turn_deg": 51.116103535377825,
+      "turn_margin_deg": 2.6212786232414502,
+      "minimum_altitude_km": 200.0,
+      "conservative_equal_speed_periapsis_km": 7162.63654617053,
+      "conservative_equal_speed_altitude_km": 784.4995461705303,
+      "speed_matched_to_1_mm_s": true,
+      "passes_speed_tolerance": true,
+      "passes_turn_screen": true,
+      "event_index": 1,
+      "julian_date_tdb": 2465025.5296157077,
+      "date": "2036-11-28T00:42:38 TDB",
+      "maneuver_status": "unpowered_exact_speed_match"
+    }
+  ],
+  "dsms": [
+    {
+      "leg_index": 0,
+      "julian_date_tdb": 2464811.261238323,
+      "date": "2036-04-27T18:16:10 TDB",
+      "magnitude_kms": 0.6743406218973759,
+      "delta_v_ecliptic_j2000_kms": [
+        -0.29620298293003167,
+        -0.6057972189530805,
+        0.002965932063369264
+      ],
+      "position_km": [
+        226517160.0688793,
+        -206559035.73021433,
+        -14157.291212705386
+      ]
+    }
+  ],
+  "event_burns": [],
+  "turnaround_delta_v_kms": 0,
+  "mercury_returns": [],
+  "max_vinf_mismatch_mps": 8.975220566753705e-08,
+  "min_turn_margin_deg": 2.6212786232414502,
+  "launch_vinf_vector_kms": [
+    -4.6908018445982975,
+    -1.693034544051221,
+    0.007028292178825394
+  ],
+  "arrival_vinf_vector_kms": [
+    -1.3302649489105125,
+    -1.6069298435132922,
+    -0.5391176227773995
+  ],
+  "departure_velocities_kms": [
+    [
+      -32.73839748542382,
+      -13.127115131533198,
+      0.00924937943854652
+    ],
+    [
+      -36.1547246934914,
+      12.666989936135773,
+      2.7278226116234046
+    ]
+  ],
+  "arrival_velocities_kms": [
+    [
+      -34.324746038837525,
+      6.101826260530064,
+      0.0031655773946519085
+    ],
+    [
+      3.2023985786559725,
+      18.19742520087696,
+      0.3216845693263574
+    ]
+  ],
+  "segments": [
+    {
+      "start_jd": 2464340.687615683,
+      "end_jd": 2464811.261238323,
+      "r": [
+        -55864362.303156726,
+        136117740.30531648,
+        -10783.152876085109
+      ],
+      "v": [
+        -32.73839748542382,
+        -13.127115131533198,
+        0.00924937943854652
+      ]
+    },
+    {
+      "start_jd": 2464811.261238323,
+      "end_jd": 2465025.5296157077,
+      "r": [
+        226517160.0688793,
+        -206559035.73021433,
+        -14157.291212705386
+      ],
+      "v": [
+        7.854169270957859,
+        14.872418947825906,
+        -0.001383058636621791
+      ]
+    },
+    {
+      "start_jd": 2465025.5296157077,
+      "end_jd": 2466461.272761171,
+      "r": [
+        60373059.00816179,
+        134678980.94196883,
+        -11455.535413744652
+      ],
+      "v": [
+        -36.1547246934914,
+        12.666989936135773,
+        2.7278226116234046
+      ]
+    }
+  ],
+  "events": [
+    {
+      "body": "Earth",
+      "julian_date_tdb": 2464340.687615683,
+      "date": "2035-01-13T04:30:09 TDB",
+      "planet_state_km_kms": [
+        -55864362.303156726,
+        136117740.30531648,
+        -10783.152876085109,
+        -28.04759564082552,
+        -11.434080587481978,
+        0.0022210872597211266
+      ]
+    },
+    {
+      "body": "Earth",
+      "julian_date_tdb": 2465025.5296157077,
+      "date": "2036-11-28T00:42:38 TDB",
+      "planet_state_km_kms": [
+        60373059.00816179,
+        134678980.94196883,
+        -11455.535413744652,
+        -27.666511326118254,
+        12.062159500643304,
+        -0.00019628509119536626
+      ]
+    },
+    {
+      "body": "67P/Churyumov-Gerasimenko",
+      "julian_date_tdb": 2466461.272761171,
+      "date": "2040-11-02T18:32:46 TDB",
+      "planet_state_km_kms": [
+        255858969.16664442,
+        -305412312.4967043,
+        -25595483.96251807,
+        4.532663527566485,
+        19.804355044390253,
+        0.8608021921037569
+      ]
+    }
+  ],
+  "cost_refinement": {
+    "objective": "arrival",
+    "optimizer_success": true,
+    "optimizer_message": "Optimization terminated successfully",
+    "iterations": 6,
+    "objective_before": 2.2976299479107793,
+    "objective_after": 2.1546836245958083,
+    "feasibility_restored": false,
+    "valid_under_requested_limits": true,
+    "prefer_outbound_encounters": false,
+    "approach_preference_penalty": 0.0,
+    "note": "Local optimum search with hard launch-energy constraints. Balanced cost is ideal 200 km launch injection plus explicit modeled DSM/target-turnaround/powered-flyby delta-v. Unresolved speed mismatches are not fabricated burns."
+  },
+  "id": "6dc2ed0b9198_arrival_30"
+}
