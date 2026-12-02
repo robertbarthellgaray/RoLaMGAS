@@ -1095,6 +1095,42 @@
       "orbit_class_code": "TNO",
       "classification_source": "https://ssd-api.jpl.nasa.gov/sbdb.api?spk=20050000",
       "resolved_at": "2026-12-01T02:12:08Z"
+    },
+    "20053311": {
+      "name": "53311 Deucalion",
+      "full_name": "53311 Deucalion (1999 HU11)",
+      "horizons_id": "20053311",
+      "designation": "53311",
+      "object_type": "asteroid",
+      "lookup_url": "https://ssd-api.jpl.nasa.gov/sbdb.api?spk=20053311",
+      "orbit_class": "TransNeptunian Object",
+      "orbit_class_code": "TNO",
+      "classification_source": "https://ssd-api.jpl.nasa.gov/sbdb.api?spk=20053311",
+      "resolved_at": "2026-12-02T02:38:56Z"
+    },
+    "20307261": {
+      "name": "307261 Mani",
+      "full_name": "307261 Mani (2002 MS4)",
+      "horizons_id": "20307261",
+      "designation": "307261",
+      "object_type": "asteroid",
+      "lookup_url": "https://ssd-api.jpl.nasa.gov/sbdb.api?spk=20307261",
+      "orbit_class": "TransNeptunian Object",
+      "orbit_class_code": "TNO",
+      "classification_source": "https://ssd-api.jpl.nasa.gov/sbdb.api?spk=20307261",
+      "resolved_at": "2026-12-02T02:38:56Z"
+    },
+    "54666796": {
+      "name": "(2026 EA139)",
+      "full_name": "(2026 EA139)",
+      "horizons_id": "54666796",
+      "designation": "2026 EA139",
+      "object_type": "asteroid",
+      "lookup_url": "https://ssd-api.jpl.nasa.gov/sbdb.api?spk=54666796",
+      "orbit_class": "TransNeptunian Object",
+      "orbit_class_code": "TNO",
+      "classification_source": "https://ssd-api.jpl.nasa.gov/sbdb.api?spk=54666796",
+      "resolved_at": "2026-12-02T02:38:56Z"
     }
   },
   "live_checked_through": "2026-11-18T18:32:35.802Z"
