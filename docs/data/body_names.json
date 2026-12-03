@@ -1131,6 +1131,14 @@
       "orbit_class_code": "TNO",
       "classification_source": "https://ssd-api.jpl.nasa.gov/sbdb.api?spk=54666796",
       "resolved_at": "2026-12-02T02:38:56Z"
+    },
+    "1003273": {
+      "name": "311P/PANSTARRS",
+      "horizons_id": "1003273",
+      "designation": "311P",
+      "object_type": "comet (integrated barycenter)",
+      "lookup_url": "https://ssd.jpl.nasa.gov/api/horizons_lookup.api?sstr=1003273",
+      "resolved_at": "2026-12-03T07:28:59Z"
     }
   },
   "live_checked_through": "2026-11-18T18:32:35.802Z"
