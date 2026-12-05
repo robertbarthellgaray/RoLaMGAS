@@ -706,5 +706,5 @@ function missionCanonical(id){const seen=new Set();while(id&&!seen.has(id)){seen
 function missionMatches(c,m){return c.id===m.candidate_id||c.desktop_record?.id===m.candidate_id||c.community_record?.id===m.candidate_id||missionCanonical(c.id)===missionCanonical(m.candidate_id);}
 function renderMissionFiles(c){
  let box=document.getElementById('shared-mission-downloads');if(!box){box=document.createElement('div');box.id='shared-mission-downloads';box.className='download-links';document.getElementById('trajectory-download-note').after(box);}
- box.innerHTML=missionFiles.filter(m=>missionMatches(c,m)).map(m=>`<a href="${escapeHtml(sharedEndpoint+'/v1/missions/'+m.id+'.json')}" download>↓ ${m.kind==='moon_tour'?'Complete cruise + moon tour':'Complete electric mission'}${m.flybys?' · '+m.flybys+' flybys':''}</a>`).join('');
+ box.innerHTML=missionFiles.filter(m=>missionMatches(c,m)).map(m=>`<a href="${escapeHtml(sharedEndpoint+'/v1/missions/'+m.id+'.json')}" download>↓ ${m.kind==='moon_tour'?'Complete cruise + moon tour':'Complete electric mission'}${m.flybys?' · '+m.flybys+' flybys':''}</a>`).join('');if(box.childElementCount)box.insertAdjacentHTML('beforeend','<p class="quiet">Complete moon-tour and electric mission JSON imports require the RoLaMGAS v0.3.0 preview or newer.</p>');
 }
