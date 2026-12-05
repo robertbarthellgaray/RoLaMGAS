@@ -1,9 +1,10 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import vm from 'node:vm';
 const source=fs.readFileSync(new URL('../gui.js',import.meta.url),'utf8');
-test('one target patch control replaces the separate dwarf checkbox and preserves step/duration controls',()=>{
+test('one target patch control replaces the separate dwarf checkbox and preserves duration controls with automatic sample spacing',()=>{
  const html=fs.readFileSync(new URL('../gui.html',import.meta.url),'utf8');
  assert.doesNotMatch(html,/id="patchDwarfPlanet"/);assert.match(html,/Patch target with JPL data/);
- for(const id of ['jplPatchDays','jplPatchUnits','jplPatchStep','patchTargetMoon'])assert.match(html,new RegExp('id="'+id+'"'));
+ for(const id of ['jplPatchDays','jplPatchUnits','patchTargetMoon'])assert.match(html,new RegExp('id="'+id+'"'));
+ assert.doesNotMatch(html,/id="jplPatchStep"/);assert.match(html,/Sample spacing is chosen automatically/);
  assert.match(html,/default: 1 year total/);assert.match(html,/hard floor is 5/);
 });
 test('Pluto moon destinations keep the object identity and expose all five moons in saved candidates',()=>{
