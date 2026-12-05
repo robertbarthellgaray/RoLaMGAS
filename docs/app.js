@@ -27,9 +27,10 @@ const catalog = [];
 const openLaunchGroups=new Set();
 const nearLaunches=new Map();let libraryRemovals={},libraryWarnings={};
 const missionNames=(()=>{try{const data=JSON.parse(localStorage.getItem('rolamgas-mission-names')||'{}');return data&&typeof data==='object'&&!Array.isArray(data)?Object.fromEntries(Object.entries(data).filter(([id,label])=>typeof label==='string'&&label.length<=100)):{}}catch{return {}}})();
+let missionFiles=[],galleryReady=false;
 let historicalProfiles=[],ownerMissions={},launchPerformance=null,publicationHistory={};
 let bodyPhysical={bodies:{}};let launchEnergyReference=null;
-function annotateMission(c,id=c.id){c.energy_review=LaunchEnergyReview.review(c,launchEnergyReference);if(c.energy_review.flagged&&c.classification!=='red'){c.submitted_classification??=c.classification;c.classification='yellow';}c.review_warning=libraryWarnings[id];const a=ownerMissions[id];if(a)Object.assign(c,{mission_label:a.label,featured_priority:a.featured_priority,mission_note:a.note,mission_kind:a.mission_kind});return c;}
+function annotateMission(c,id=c.id){c.moon_tours=missionFiles.filter(m=>missionMatches(c,m)&&m.kind==='moon_tour');c.energy_review=LaunchEnergyReview.review(c,launchEnergyReference);if(c.energy_review.flagged&&c.classification!=='red'){c.submitted_classification??=c.classification;c.classification='yellow';}c.review_warning=libraryWarnings[id];const a=ownerMissions[id];if(a)Object.assign(c,{mission_label:a.label,featured_priority:a.featured_priority,mission_note:a.note,mission_kind:a.mission_kind,moon_tour_available:a.moon_tour_available});return c;}
 function carryMissionLabel(from,to){if(from?.mission_label){Object.assign(to,{mission_label:from.mission_label,mission_note:from.mission_note,featured_priority:from.featured_priority,mission_kind:from.mission_kind});ownerMissions[to.id]={label:from.mission_label,note:from.mission_note,featured_priority:from.featured_priority,mission_kind:from.mission_kind};}return to;}
 const missionName=c=>missionNames[c.id]||c.mission_label||c.historical_match?.label||(/^(?:Rebuilding|Low-energy|Tianwen|Claudius)/.test(c.title)?c.title:'');
 const cache = new Map(), sharedRecords = new Map(), previewCache = new Map(), encounterDays=new Map();
@@ -120,10 +121,10 @@ function launchGroupMarkup(group){
  return `<details class="launch-group" data-launch-group="${escapeHtml(group.key)}" ${open?'open':''}>
   <summary><div class="card-preview"><img loading="lazy" src="${c.community?sharedPreview(c.id):`images/${c.id}.svg`}" width="320" height="220" alt="${escapeHtml(group.sequence)} trajectory preview"></div>
   <div class="card-title">${escapeHtml(title)} <b>${escapeHtml(group.month)}</b></div>
-  <p class="card-subtitle">${escapeHtml(group.target)} · ${escapeHtml(group.sequence)} · ${group.rows.length} ${group.rows.length===1?'variant':'variants'}</p>
+  ${group.rows.some(c=>c.moon_tour_available||c.moon_tours?.length||missionFiles.some(m=>m.kind==='moon_tour'&&missionMatches(c,m)))?'<span class="moon-tour-available">☾ MOON TOUR AVAILABLE</span>':''}<p class="card-subtitle">${escapeHtml(group.target)} · ${escapeHtml(group.sequence)} · ${group.rows.length} ${group.rows.length===1?'variant':'variants'}</p>
   <div class="card-metrics"><div><span>C3 · km²/s²</span>${range('c3',1)}</div><div><span>FLIGHT · yr</span>${range('years',1)}</div></div>${group.rows.length===1?energyAdvisoryMarkup(c):`<span class="energy-advisory">${group.rows.filter(c=>['high','extreme'].includes(c.energy_review?.energy_level)).length} of ${group.rows.length} variants have high launch energy</span>`}<span class="group-prompt">Choose an exact departure ▾</span></summary>
   <div class="launch-variants">${group.rows.map(c=>`<button type="button" class="candidate-card variant-card" data-id="${escapeHtml(c.id)}" aria-pressed="${c.id===selected?.id}" aria-label="Inspect ${escapeHtml(missionName(c)||c.sequence)}, launch ${launchTimestamp(c)}, C3 ${fmt(c.c3)}">
-   ${missionName(c)?`<strong>${escapeHtml(missionName(c))}</strong>`:''}<time>${launchTimestamp(c)}</time>
+   ${c.moon_tour_available||c.moon_tours?.length||missionFiles.some(m=>m.kind==='moon_tour'&&missionMatches(c,m))?'<span class="moon-tour-available">☾ MOON TOUR AVAILABLE</span>':''}${missionName(c)?`<strong>${escapeHtml(missionName(c))}</strong>`:''}<time>${launchTimestamp(c)}</time>
    <span class="variant-arrival">Arrival ${escapeHtml(c.arrival_date)} · ${fmt(c.years,3)} yr</span>
    <span class="variant-added" title="${escapeHtml(publicationDate(c,publicationHistory).basis)}">Added ${escapeHtml(publicationDate(c,publicationHistory).text)}</span>
    <span class="variant-metrics">C3 ${fmt(c.c3,2)} · Modeled Δv ${fmt(c.burns_mps,0)} m/s · V∞ ${fmt(c.vinf,2)} km/s</span>
@@ -318,7 +319,7 @@ async function selectCandidate(id) {
     let c = cache.get(id);
     if (!c) { c = sharedRecords.has(id) ? caseFor(sharedRecords.get(id)) : await fetchJson(`data/cases/${encodeURIComponent(id)}.json?v=20261113c`); cache.set(id, c); }
     if (token !== requestVersion) return;
-    annotateMission(c);screenMismatch(c);selected = c;renderPlanetContext();renderInferiorNote(); attachPlanetContext(c); renderBodyVisibility(c); fraction = 0; zoom = 1; setView('3d');
+    annotateMission(c);screenMismatch(c);selected = c;renderMissionFiles(c);renderPlanetContext();renderInferiorNote(); attachPlanetContext(c); renderBodyVisibility(c); fraction = 0; zoom = 1; setView('3d');
     updateLocation(c.id);
     document.querySelectorAll('[data-candidate]').forEach(p=>p.setAttribute('aria-pressed',p.dataset.candidate===c.id));
     $('model-label').textContent = c.model.toUpperCase();
@@ -331,7 +332,7 @@ async function selectCandidate(id) {
     const publication=publicationDate(c,publicationHistory);
     $('mission-added').textContent='Added to repository: '+publication.text;
     $('mission-added').title='Source: '+publication.basis+'. First encounter-sequence publication is retained when a better same-day candidate replaces it.';
-    const metrics = [ ['Launch C3', fmt(c.c3), 'km²/s²'], ['Modeled cruise Δv', fmt(c.burns_mps,c.burns_mps>0&&c.burns_mps<.1?3:1), 'm/s'], ['Arrival V∞', fmt(c.vinf), 'km/s'], ['Flight time', fmt(c.years), 'years'] ];
+    const metrics = [ ['Launch C3', fmt(c.c3), 'km²/s²'], [c.propulsion_mode==='electric'?'Integrated electric Δv':'Modeled cruise Δv', fmt(c.burns_mps,c.burns_mps>0&&c.burns_mps<.1?3:1), 'm/s'], ['Arrival V∞', fmt(c.vinf), 'km/s'], ['Flight time', fmt(c.years), 'years'] ];
     $('metrics').innerHTML = metrics.map(([label,value,unit]) => `<div class="metric"><p>${label}</p><strong>${value}</strong><small>${unit}</small></div>`).join('');
     renderFlybyDiagnostics(c);
     const events = [...c.events.map(e => ({...e, burn:false})), ...c.burns.filter(globalThis.MissionMetrics.visibleManeuver).map(b => ({...b, burn:true}))].sort((a,b) => a.jd - b.jd);
@@ -572,6 +573,7 @@ function downloadBlob(blob, filename) {
   const url=URL.createObjectURL(blob), a=document.createElement('a'); a.href=url; a.download=filename; a.hidden=true; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
 async function exportDesktopCandidate(){
+ if(selected?.propulsion_mode==='electric'){const m=missionFiles.find(m=>missionMatches(selected,m)&&m.kind==='electric');if(m){location.href=sharedEndpoint+'/v1/missions/'+m.id+'.json';return;}$('trajectory-download-note').textContent='Complete electric mission download is pending upload; this preview cannot be imported as a chemical Lambert trajectory.';return;}
  if(!selected)return;
  try{
   const moonBranch=selected.desktop_handoff_source;const c=moonBranch?await fetchJson('data/cases/'+encodeURIComponent(moonBranch)+'.json'):selected;if(c.desktop_record_url&&!c.desktop_record)c.desktop_record=await fetchJson(c.desktop_record_url);
@@ -643,7 +645,7 @@ async function syncShared(){
  let changed=false,lastPaint=0;
  try{
   $('community-status').textContent=`${catalog.length.toLocaleString('en-US')} interactive trajectories · checking live library…`;
-  const result=await fetchUpdates(sharedEndpoint,sharedSince,fetch,{
+  await refreshMissionFiles();const result=await fetchUpdates(sharedEndpoint,sharedSince,fetch,{
    checkpoint:sharedCheckpoint,
    onPage:async(records,progress)=>{
     loading.live(progress);
@@ -673,7 +675,7 @@ try {
  await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
  launchEnergyReference=energyReference;bodyPhysical=physical;registerBodyPhysical(physical);registerBodyNames(names);registerBodyCategories(names);historicalProfiles=historical.missions||[];ownerMissions=annotations.missions||{};launchPerformance=performance;publicationHistory=publications.candidates||{};
  libraryRemovals=removals.removed||{};libraryWarnings=removals.review_warnings||{};Object.assign(archive.duplicate_aliases||={},removals.duplicate_aliases||{});
- catalog.push(...data.cases.filter(c=>c.c3<=250&&!libraryRemovals[c.id]).map(c=>annotateMission(c)));curatedAliases=archive.curated_aliases||{};duplicateAliases=archive.duplicate_aliases||{};sharedSince=archive.received_through||sharedSince;sharedEndpoint=settings.endpoint||'';addShared(archive.candidates);updateCounts();
+ catalog.push(...data.cases.filter(c=>c.c3<=250&&!libraryRemovals[c.id]).map(c=>annotateMission(c)));curatedAliases=archive.curated_aliases||{};duplicateAliases=archive.duplicate_aliases||{};sharedSince=archive.received_through||sharedSince;sharedEndpoint=settings.endpoint||'';refreshMissionFiles();addShared(archive.candidates);updateCounts();
  $('community-status').textContent=`${catalog.length.toLocaleString('en-US')} interactive trajectories · saved archive loaded`;
  liveCache=await openLibraryCache(archive.received_through||'initial');
  if(liveCache)try{const saved=await liveCache.load();if(saved.records.length){addShared(saved.records);updateCounts();}if(saved.watermark)sharedSince=saved.watermark;if(saved.checkpoint)sharedCheckpoint=saved.checkpoint;}catch{liveCache=null;}
@@ -689,9 +691,20 @@ try {
  if(filters.mission&&!filters.target){const referenced=catalog.find(c=>c.id===resolved);if(referenced&&applyTargetHash(referenced.target))makeDestinations();}
  if(catalog.some(c=>c.id===resolved)||sharedRecords.has(resolved))await selectCandidate(resolved);
  else if(filters.mission&&sharedEndpoint){try{const found=await fetchJson(sharedEndpoint+'/v1/candidates?resolve_id='+encodeURIComponent(filters.mission));if(found.candidate){displayAliases[filters.mission]=found.candidate.id;addShared([found.candidate]);updateCounts();await selectCandidate(canonicalId(found.candidate.id));}else if(libraryRemovals[filters.mission])$('plot-message').textContent='This trajectory was removed: '+libraryRemovals[filters.mission].reason;}catch{}}
- renderList();if(!sharedEndpoint)loading.complete(catalog.length);syncShared();setInterval(()=>{if(!document.hidden)syncShared()},30000);
+ galleryReady=true;renderList();if(!sharedEndpoint)loading.complete(catalog.length);syncShared();setInterval(()=>{if(!document.hidden)syncShared()},30000);
 } catch(e) {
  loading.failed();$('trajectory-loading').hidden=true;$('result-count').textContent='Catalog unavailable';$('candidate-list').innerHTML=`<p class="empty">${escapeHtml(e.message)} Reload the page to retry.</p>`;$('mission-view').setAttribute('aria-busy','false');
 }
 
 document.fonts?.ready.then(() => requestAnimationFrame(drawSoon));
+
+async function refreshMissionFiles(){
+ if(!sharedEndpoint)return;
+ try{const data=await fetchJson(sharedEndpoint+'/v1/missions');missionFiles=data.missions||[];for(const c of catalog)annotateMission(c);if(galleryReady)renderList();if(selected)renderMissionFiles(selected);}catch{}
+}
+function missionCanonical(id){const seen=new Set();while(id&&!seen.has(id)){seen.add(id);const next=displayAliases[id]||curatedAliases[id]||duplicateAliases[id];if(!next)break;id=next;}return id;}
+function missionMatches(c,m){return c.id===m.candidate_id||c.desktop_record?.id===m.candidate_id||c.community_record?.id===m.candidate_id||missionCanonical(c.id)===missionCanonical(m.candidate_id);}
+function renderMissionFiles(c){
+ let box=document.getElementById('shared-mission-downloads');if(!box){box=document.createElement('div');box.id='shared-mission-downloads';box.className='download-links';document.getElementById('trajectory-download-note').after(box);}
+ box.innerHTML=missionFiles.filter(m=>missionMatches(c,m)).map(m=>`<a href="${escapeHtml(sharedEndpoint+'/v1/missions/'+m.id+'.json')}" download>↓ ${m.kind==='moon_tour'?'Complete cruise + moon tour':'Complete electric mission'}${m.flybys?' · '+m.flybys+' flybys':''}</a>`).join('');
+}

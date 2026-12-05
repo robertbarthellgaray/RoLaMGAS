@@ -30,15 +30,16 @@ export function summaryFor(record){
  if(record.metrics.launch_c3_km2_s2>30+1e-8&&record.body_ids.slice(1,-1).includes('299')&&record.body_ids.some(id=>['599','699','799','899'].includes(id)))throw Error('Venus-assisted outer-planet public library C3 exceeds 30 km2/s2');
  const qualityReason=publicLibraryQualityReason(record.body_ids.at(-1),record.metrics.launch_c3_km2_s2,missionTiming(record).years,record.sequence);if(qualityReason)throw Error(qualityReason);
  const t=missionTiming(record),m=record.metrics,bodies=record.body_ids.map(bodyName),target=bodies.at(-1);
- return {id:record.id,target_id:String(record.body_ids.at(-1)),title:record.sequence+' · '+target,target,sequence:record.sequence,bodies,model:'Shared '+record.classification,community:true,classification:record.classification,spotlight:false,start:record.dates_jd_tdb[0],end:record.dates_jd_tdb.at(-1),launch_date:t.departure,arrival_date:t.arrival,years:t.years,c3:m.launch_c3_km2_s2,vinf:m.arrival_vinf_kms,burns_mps:m.total_dsm_kms*1000,mismatch_max_mps:Number.isFinite(m.max_vinf_mismatch_mps)?m.max_vinf_mismatch_mps:null,received:Date.parse(record.received_at||record.solved_at),added_at:record.added_at,added_at_basis:record.added_at_basis};
+ return {id:record.id,target_id:String(record.body_ids.at(-1)),title:record.sequence+(record.propulsion_mode==='electric'?' - ELECTRIC':'')+' · '+target,target,sequence:record.sequence+(record.propulsion_mode==='electric'?' - ELECTRIC':''),base_sequence:record.sequence,propulsion_mode:record.propulsion_mode||'chemical',bodies,model:'Shared '+record.classification,community:true,classification:record.classification,spotlight:false,start:record.dates_jd_tdb[0],end:record.dates_jd_tdb.at(-1),launch_date:t.departure,arrival_date:t.arrival,years:t.years,c3:m.launch_c3_km2_s2,vinf:m.arrival_vinf_kms,burns_mps:(record.electric?.delta_v_kms??m.total_dsm_kms)*1000,mismatch_max_mps:Number.isFinite(m.max_vinf_mismatch_mps)?m.max_vinf_mismatch_mps:null,received:Date.parse(record.received_at||record.solved_at),added_at:record.added_at,added_at_basis:record.added_at_basis};
 }
 export function thumbnailFor(record){
- const curves=record.segments.map(s=>Array.from({length:32},(_,j)=>position(s.r,s.v,(s.end_jd-s.start_jd)*86400*j/31).map(x=>x/AU))),pts=[[0,0],...curves.flat()],xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),a=Math.min(...xs),b=Math.max(...xs),c=Math.min(...ys),d=Math.max(...ys),scale=Math.min(290/Math.max(b-a,.1),190/Math.max(d-c,.1));
+ const curves=record.propulsion_mode==='electric'?[record.electric.states.map(r=>r.slice(1,4).map(x=>x/AU))]:record.segments.map(s=>Array.from({length:32},(_,j)=>position(s.r,s.v,(s.end_jd-s.start_jd)*86400*j/31).map(x=>x/AU))),pts=[[0,0],...curves.flat()],xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),a=Math.min(...xs),b=Math.max(...xs),c=Math.min(...ys),d=Math.max(...ys),scale=Math.min(290/Math.max(b-a,.1),190/Math.max(d-c,.1));
  const xy=p=>`${(160+(p[0]-(a+b)/2)*scale).toFixed(2)},${(110-(p[1]-(c+d)/2)*scale).toFixed(2)}`;
  const lines=curves.map((line,i)=>`<polyline points="${line.map(xy).join(' ')}" fill="none" stroke="${['#79d8f1','#ffd08a','#8ae3bd','#b4aeff'][i%4]}" stroke-width="1.3"/>`).join('');
  const sun=xy([0,0]).split(',');return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="320" height="220" viewBox="0 0 320 220"><rect width="320" height="220" fill="#08121e"/>${lines}<circle cx="${sun[0]}" cy="${sun[1]}" r="3" fill="#ffd08a"/></svg>`);
 }
 export function caseFor(record){
+ if(record.propulsion_mode==='electric')return electricCase(record);
  const c=summaryFor(record),paths=record.segments.map(s=>{const count=Math.min(400,Math.max(60,Math.ceil((s.end_jd-s.start_jd)/5)));return {start:s.start_jd,end:s.end_jd,times:Array.from({length:count},(_,i)=>s.start_jd+(s.end_jd-s.start_jd)*i/(count-1)),points:Array.from({length:count},(_,i)=>position(s.r,s.v,(s.end_jd-s.start_jd)*86400*i/(count-1)).map(x=>x/AU))}});
  const at=jd=>{const s=record.segments.find(s=>Math.abs(s.start_jd-jd)<1e-7)||record.segments.find(s=>s.start_jd<=jd&&s.end_jd>=jd)||record.segments.at(-1);return position(s.r,s.v,Math.max(0,jd-s.start_jd)*86400).map(x=>x/AU)};
  const events=record.dates_jd_tdb.map((jd,i)=>({body:c.bodies[i],jd,date:epoch(jd).replace('Z',' TDB'),kind:i===0?'Departure':i===c.bodies.length-1?'Arrival':'Flyby / modeled junction',position_au:at(jd)}));
@@ -48,6 +49,7 @@ export function caseFor(record){
  provenance:{source:'Shared trajectory library / '+record.engine_version,candidate_id:record.id,coordinates:'Heliocentric Ecliptic J2000',time_scale:'TDB',plot_units:'AU',target_horizons_id:record.body_ids.at(-1),planet_arcs:'Encounter markers only; full planet ephemerides are not included'}};
 }
 export function trajectoryRows(record,stepDays=2){
+ if(record.propulsion_mode==='electric')return record.electric.states;
  const rows=[];
  for(let k=0;k<record.segments.length;k++){
   const s=record.segments[k],days=s.end_jd-s.start_jd,stop=s.end_jd-(k<record.segments.length-1?1e-7:0),n=Math.min(20000,Math.max(1,Math.ceil(days/stepDays)));
@@ -55,7 +57,7 @@ export function trajectoryRows(record,stepDays=2){
  }
  return rows;
 }
-export function trajectoryText(record,kind){const rows=trajectoryRows(record),header=kind==='csv'?'julian_date_tdb,x_km,y_km,z_km,vx_km_s,vy_km_s,vz_km_s\n':`# RoLaMGAS Sun-only Lambert coasts; planet-center joins, not finite-radius flybys\n# JD(TDB) range ${rows[0][0]} ${rows.at(-1)[0]}\n# JD(TDB) x(km) y(km) z(km) vx(km/s) vy(km/s) vz(km/s)\n`;return header+rows.map(row=>row.map((v,i)=>v.toFixed(i===0?10:9)).join(kind==='csv'?',':' ')).join('\n')+'\n'}
+export function trajectoryText(record,kind){const rows=trajectoryRows(record),header=kind==='csv'?'julian_date_tdb,x_km,y_km,z_km,vx_km_s,vy_km_s,vz_km_s\n':`# RoLaMGAS ${record.propulsion_mode==='electric'?'finite-thrust preview samples; download complete mission JSON for full resolution':'Sun-only Lambert coasts'}; planet-center joins, not finite-radius flybys\n# JD(TDB) range ${rows[0][0]} ${rows.at(-1)[0]}\n# JD(TDB) x(km) y(km) z(km) vx(km/s) vy(km/s) vz(km/s)\n`;return header+rows.map(row=>row.map((v,i)=>v.toFixed(i===0?10:9)).join(kind==='csv'?',':' ')).join('\n')+'\n'}
 export async function fetchUpdates(endpoint,since,fetcher=fetch,options={}){
  const records=[],state=options.checkpoint||{};
  if(state.since!==since)Object.assign(state,{since,cursor:null,watermark:since,cursors:new Set(),pages:0,count:0});
@@ -73,4 +75,12 @@ export async function fetchUpdates(endpoint,since,fetcher=fetch,options={}){
   if(options.onPage)await options.onPage(data.candidates,{...state});
  }while(cursor);
  return {records,watermark};
+}
+
+function electricCase(record){
+ const c=summaryFor(record),rows=record.electric.states;
+ const at=t=>{let i=rows.findIndex(r=>r[0]>=t);if(i<0)i=rows.length-1;if(i===0)return rows[0].slice(1,4).map(x=>x/AU);const a=rows[i-1],b=rows[i],f=(t-a[0])/(b[0]-a[0]);return a.slice(1,4).map((x,j)=>(x+(b[j+1]-x)*f)/AU);};
+ const timeline=record.electric.timeline.length?record.electric.timeline:[{start_jd_tdb:rows[0][0],end_jd_tdb:rows.at(-1)[0],engine_state:'OFF'}];
+ const paths=timeline.map(t=>({start:t.start_jd_tdb,end:t.end_jd_tdb,engine_state:t.engine_state,times:[t.start_jd_tdb,...rows.filter(r=>r[0]>t.start_jd_tdb&&r[0]<t.end_jd_tdb).map(r=>r[0]),t.end_jd_tdb]})).map(p=>({...p,points:p.times.map(at)}));
+ return {...c,events:record.dates_jd_tdb.map((jd,i)=>({body:c.bodies[i],jd,date:epoch(jd).replace('Z',' TDB'),kind:i===0?'Departure':i===c.bodies.length-1?'Arrival':'Finite flyby',position_au:at(jd)})),burns:[],flybys:[],paths,planet_paths:[],community_record:record,note:'Electric propulsion: preview samples the submitted independently replayed finite-thrust trajectory. It is not a Lambert orbit. Download the complete mission JSON for controls, full state history and original validation. Server does not independently verify the dynamics.',provenance:{source:'Shared finite-thrust mission / '+record.engine_version,candidate_id:record.id,coordinates:'Heliocentric Ecliptic J2000',time_scale:'TDB',plot_units:'AU',target_horizons_id:record.body_ids.at(-1)}};
 }

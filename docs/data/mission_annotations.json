@@ -787,6 +787,20 @@
       "mission_kind": "original",
       "featured_priority": 4,
       "note": "EVEdvEdvX; 0.886 km/s cruise DSMs plus 1.208 km/s ideal arrival cancellation. Feasible iterate; optimizer reached its iteration limit. Sun-only Lambert coasts and instantaneous flyby screening; not a Rosetta recreation or n-body-validated comet proximity orbit."
+    },
+    "926482bb7fe3eb80aeb4362eedef37fb32fd12710c98dee9c2f8938ffcaa2a29": {
+      "label": "UOP2026 - ELECTRIC",
+      "mission_kind": "reconstruction",
+      "featured_priority": 9,
+      "moon_tour_available": true,
+      "note": "Electric interplanetary cruise with a saved Uranus-system moon tour. Preliminary finite-thrust and patched-conic study; not an operational mission validation."
+    },
+    "8e3abb6cbaf4d3feb87d2eec8548ae6a31b70ce0a4e2b1b9e67decde99cccff3": {
+      "label": "Triton Ocean Worlds Surveyor (T-OWS)",
+      "mission_kind": "reconstruction",
+      "featured_priority": 9,
+      "moon_tour_available": true,
+      "note": "Interplanetary cruise with a saved 44-flyby Neptune-system tour. Preliminary patched-conic recreation; not a validation of the proposed mission."
     }
   }
 }

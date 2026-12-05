@@ -2,7 +2,8 @@
 import {publicLibraryQualityReason} from '../docs/library_policy.js';
 import {targetEphemeris} from './target_ephemeris.mjs';
 import {exportStore} from './export_store.mjs';
-const KEYS=['schema_version','engine_version','sequence','body_ids','dates_jd_tdb','branches','dsm_controls','classification','solved_at','metrics','segments','id'];
+import {missionStore} from './mission_store.mjs';
+const KEYS=['propulsion_mode','electric_signature','electric','schema_version','engine_version','sequence','body_ids','dates_jd_tdb','branches','dsm_controls','classification','solved_at','metrics','segments','id'];
 const METRICS=['launch_c3_km2_s2','total_dsm_kms','arrival_vinf_kms','duration_years','max_vinf_mismatch_mps'];
 function number(value,min,max){if(typeof value!=='number'||!Number.isFinite(value)||value<min||value>max)throw Error('Invalid numeric field');return value;}
 function exact(value,keys){if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(k=>!keys.includes(k)))throw Error('Unknown record field');}
@@ -10,18 +11,20 @@ function vector(v,limit){if(!Array.isArray(v)||v.length!==3)throw Error('Invalid
 function canonical(v){if(Array.isArray(v))return v.map(canonical);if(v&&typeof v==='object')return Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])]));return v;}
 // The public slot groups encounter calendar days, independent of Lambert branches
 // or sub-day optimizer noise. Keep exact science IDs in payloads for old clients.
-export function encounterKey(record){return record.body_ids.join('/')+'@'+record.dates_jd_tdb.map(jd=>Math.floor(jd+.5)).join('/');}
+export function encounterKey(record){return (record.propulsion_mode==='electric'?'electric:':'')+record.body_ids.join('/')+'@'+record.dates_jd_tdb.map(jd=>Math.floor(jd+.5)).join('/');}
 export function selectionScore(record){const m=record.metrics,d=record.dates_jd_tdb;return m.launch_c3_km2_s2/100+m.total_dsm_kms+m.arrival_vinf_kms/20+(d.at(-1)-d[0])/365.25/100;}
 export async function validate(input){
  exact(input,KEYS);
  if(input.schema_version!==1||!['pass','yellow'].includes(input.classification))throw Error('Only pass/yellow science records are accepted');
  if(!/^(?:Me|dv|dV|[EVMJSUNX]){2,30}$/.test(input.sequence))throw Error('Invalid sequence');
  if(typeof input.engine_version!=='string'||!/^[0-9A-Za-z.+-]{1,32}$/.test(input.engine_version))throw Error('Invalid engine version');
+ const electric=input.propulsion_mode==='electric';
+ if(input.propulsion_mode!==undefined&&!electric)throw Error('Unsupported propulsion mode');
  const ids=input.body_ids,dates=input.dates_jd_tdb,branches=input.branches;
  if(!Array.isArray(ids)||ids.length<2||ids.length>16||!ids.every(v=>typeof v==='string'&&/^-?\d{1,12}$/.test(v)))throw Error('Invalid body IDs');
  if(!Array.isArray(dates)||dates.length!==ids.length)throw Error('Invalid epochs');
  dates.forEach((n,i)=>{number(n,2300000,2700000);if(i&&n<=dates[i-1])throw Error('Unordered epochs');});
- if(!Array.isArray(branches)||branches.length!==ids.length-1)throw Error('Invalid branches');
+ if(!Array.isArray(branches)||branches.length!==(electric?0:ids.length-1))throw Error('Invalid branches');
  branches.forEach(b=>{if(!Array.isArray(b)||![2,3].includes(b.length)||!Number.isInteger(b[0])||b[0]<0||b[0]>16||typeof b[1]!=='boolean'||(b.length===3&&typeof b[2]!=='boolean'))throw Error('Invalid branch');});
  if(!Array.isArray(input.dsm_controls)||input.dsm_controls.length>ids.length-1)throw Error('Invalid DSM controls');
  let previous=-1;
@@ -31,14 +34,26 @@ export async function validate(input){
  const qualityReason=publicLibraryQualityReason(ids.at(-1),metrics.launch_c3_km2_s2,(dates.at(-1)-dates[0])/365.25,input.sequence);if(qualityReason)throw Error(qualityReason);
  if(metrics.launch_c3_km2_s2>30+1e-8&&ids.slice(1,-1).includes('299')&&ids.some(id=>['599','699','799','899'].includes(id)))throw Error('Venus-assisted outer-planet public library C3 exceeds 30 km2/s2');
  const time=Date.parse(input.solved_at);if(typeof input.solved_at!=='string'||input.solved_at.length>40||!Number.isFinite(time)||time<0||time>Date.now()+86400000)throw Error('Invalid solve time');
- if(!Array.isArray(input.segments)||input.segments.length<1||input.segments.length>32)throw Error('Invalid segments');
+ if(!Array.isArray(input.segments)||input.segments.length<(electric?0:1)||input.segments.length>32)throw Error('Invalid segments');
  const segments=input.segments.map(s=>{exact(s,['start_jd','end_jd','r','v']);number(s.start_jd,dates[0]-.001,dates.at(-1)+.001);number(s.end_jd,s.start_jd+1e-8,dates.at(-1)+.001);return {start_jd:s.start_jd,end_jd:s.end_jd,r:vector(s.r,1e13),v:vector(s.v,10000)};});
- const key={sequence:input.sequence,body_ids:ids,dates_jd_tdb:dates,branches,dsm_controls:controls};
+ let electricData;
+ if(electric){
+  const e=input.electric;exact(e,['initial_mass_kg','propellant_kg','delta_v_kms','states','timeline']);
+  if(!/^[a-f0-9]{64}$/.test(input.electric_signature))throw Error('Invalid finite-thrust signature');
+  number(e.initial_mass_kg,1,1e7);number(e.propellant_kg,0,e.initial_mass_kg);number(e.delta_v_kms,0,1000);
+  if(!Array.isArray(e.states)||e.states.length<2||e.states.length>700)throw Error('Invalid electric preview');
+  e.states.forEach((r,i)=>{if(!Array.isArray(r)||r.length!==7)throw Error('Invalid electric state');number(r[0],dates[0]-.001,dates.at(-1)+.001);if(i&&r[0]<=e.states[i-1][0])throw Error('Unordered electric samples');r.slice(1,4).forEach(v=>number(v,-1e13,1e13));r.slice(4).forEach(v=>number(v,-10000,10000));});
+  if(Math.abs(e.states[0][0]-dates[0])>1e-7||Math.abs(e.states.at(-1)[0]-dates.at(-1))>1e-7)throw Error('Electric preview omits endpoint');
+  if(!Array.isArray(e.timeline)||e.timeline.length>600)throw Error('Invalid thrust timeline');
+  e.timeline.forEach(t=>{exact(t,['start_jd_tdb','end_jd_tdb','engine_state']);number(t.start_jd_tdb,dates[0]-.001,dates.at(-1)+.001);number(t.end_jd_tdb,t.start_jd_tdb,dates.at(-1)+.001);if(!['ON','OFF'].includes(t.engine_state))throw Error('Invalid engine state');});
+  electricData=e;
+ }else if(input.electric!==undefined||input.electric_signature!==undefined)throw Error('Finite-thrust data needs electric mode');
+ const key={...(electric?{propulsion_mode:'electric',electric_signature:input.electric_signature}:{}),sequence:input.sequence,body_ids:ids,dates_jd_tdb:dates,branches,dsm_controls:controls};
  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(canonical(key))));
  const id=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
- return {...key,schema_version:1,engine_version:input.engine_version,classification:input.classification,solved_at:new Date(time).toISOString(),metrics,segments,id};
+ return {...key,...(electric?{electric:electricData}:{}),schema_version:1,engine_version:input.engine_version,classification:input.classification,solved_at:new Date(time).toISOString(),metrics,segments,id};
 }
-function headers(origin){return {'Content-Type':'application/json; charset=utf-8','Access-Control-Allow-Origin':origin||'*','Access-Control-Allow-Methods':'GET,POST,OPTIONS','Access-Control-Allow-Headers':'Content-Type','Vary':'Origin','X-Content-Type-Options':'nosniff'};}
+function headers(origin){return {'Content-Type':'application/json; charset=utf-8','Access-Control-Allow-Origin':origin||'*','Access-Control-Allow-Methods':'GET,POST,PUT,OPTIONS','Access-Control-Allow-Headers':'Content-Type,X-RoLaMGAS-Metadata','Vary':'Origin','X-Content-Type-Options':'nosniff'};}
 function response(value,status=200,origin='',extra={}){return new Response(JSON.stringify(value),{status,headers:{...headers(origin),...extra}});}
 export default {async fetch(request,env,ctx){
  const origin=request.headers.get('Origin')||'';
@@ -49,6 +64,7 @@ export default {async fetch(request,env,ctx){
  const url=new URL(request.url);
  try {
   if(url.pathname==='/v1/health')return response({service:'RoLaMGAS community library',schema_version:1,stores_identity:false,export_storage_ready:Boolean(env.EXPORTS)},200,origin);
+  if(url.pathname==='/v1/missions'||url.pathname.startsWith('/v1/missions/')){const result=await missionStore(request,env,validate,encounterKey),h=new Headers(result.headers);for(const [key,value] of Object.entries(headers(origin)))if(key!=='Content-Type')h.set(key,value);return new Response(result.body,{status:result.status,headers:h});}
   if(url.pathname==='/v1/exports'||url.pathname.startsWith('/v1/exports/')){const result=await exportStore(request,env,validate,encounterKey),h=new Headers(result.headers);for(const [key,value]of Object.entries(headers(origin)))if(key!=='Content-Type')h.set(key,value);return new Response(result.body,{status:result.status,headers:h});}
   if(url.pathname==='/v1/target-vectors'){const result=await targetEphemeris(request,env,ctx);return new Response(result.body,{status:result.status,headers:{...Object.fromEntries(result.headers),...headers(origin)}});}
   if(url.pathname!=='/v1/candidates')return response({error:'Not found'},404,origin);
