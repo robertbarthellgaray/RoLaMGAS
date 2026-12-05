@@ -1,0 +1,126 @@
+name: Stage approved native release packages
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        required: true
+        type: string
+      source_sha:
+        required: true
+        type: string
+      artifact_run_id:
+        required: true
+        type: string
+      release_id:
+        required: true
+        type: string
+      windows_sha256:
+        required: true
+        type: string
+      source_sha256:
+        required: true
+        type: string
+permissions:
+  contents: write
+  actions: read
+jobs:
+  stage:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ inputs.version }}
+      SOURCE_SHA: ${{ inputs.source_sha }}
+      ARTIFACT_RUN: ${{ inputs.artifact_run_id }}
+      RELEASE_ID: ${{ inputs.release_id }}
+      WINDOWS_SHA256: ${{ inputs.windows_sha256 }}
+      SOURCE_SHA256: ${{ inputs.source_sha256 }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_sha }}
+      - name: Verify approved source, unpublished release and native smoke checks
+        run: |
+          python3 - <<'PY'
+          import ast,json,os,re,subprocess,time
+          from pathlib import Path
+          repo=os.environ['GITHUB_REPOSITORY'];sha=os.environ['SOURCE_SHA'];version=os.environ['VERSION']
+          assert re.fullmatch(r'\d+\.\d+\.\d+',version) and re.fullmatch(r'[0-9a-f]{40}',sha)
+          assert subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()==sha
+          tree=ast.parse(Path('app_paths.py').read_text())
+          value=next(ast.literal_eval(n.value) for n in tree.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='APP_VERSION' for t in n.targets))
+          assert value==version
+          api=lambda path:json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/'+path],text=True))
+          release=api('releases/'+os.environ['RELEASE_ID']);assert release['draft'] and release['tag_name']=='rolamgas-v'+version
+          assert api('git/ref/tags/rolamgas-v'+version)['object']['sha']==sha
+          for attempt in range(40):
+              run=api('actions/runs/'+os.environ['ARTIFACT_RUN'])
+              assert run['head_sha']==sha and run['path']=='.github/workflows/native-builds.yml'
+              if run['status']=='completed':
+                  assert run['conclusion']=='success',run['conclusion']
+                  break
+              print('Waiting for native packaging and frozen scientific/seeded/full-chain smoke checks.',flush=True)
+              time.sleep(30)
+          else:raise RuntimeError('Native checks did not finish in time')
+          assets={a['name']:a for a in release['assets']}
+          assert assets[f'RoLaMGAS-{version}-Windows.zip']['digest']=='sha256:'+os.environ['WINDOWS_SHA256']
+          assert assets['RoLaMGAS-source.zip']['digest']=='sha256:'+os.environ['SOURCE_SHA256']
+          print('Approved Windows/source archives preserved; all native checks passed.')
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.artifact_run_id }}
+          github-token: ${{ github.token }}
+          name: rolamgas-macos-arm64
+          path: native
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.artifact_run_id }}
+          github-token: ${{ github.token }}
+          name: rolamgas-macos-amd64
+          path: native
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.artifact_run_id }}
+          github-token: ${{ github.token }}
+          name: rolamgas-linux-amd64
+          path: native
+      - name: Verify and stage native packages without rebuilding Windows
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,subprocess
+          from pathlib import Path
+          repo=os.environ['GITHUB_REPOSITORY'];version=os.environ['VERSION'];tag='rolamgas-v'+version;release_id=os.environ['RELEASE_ID']
+          api=lambda path:json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/'+path],text=True))
+          digest=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          release=api('releases/'+release_id);assert release['draft'] and release['tag_name']==tag
+          existing={a['name']:a for a in release['assets']}
+          metadata={}
+          for platform in ('macos-arm64','macos-amd64','linux-amd64'):
+              name=f'rolamgas_{version}_amd64.deb' if platform=='linux-amd64' else f'RoLaMGAS-{version}-{platform}.dmg'
+              path=Path('native')/name;manifest=json.loads((Path('native')/f'release_manifest-{platform}.json').read_text())
+              expected=manifest[name];assert digest(path)==expected['sha256'] and path.stat().st_size==expected['bytes']
+              if name not in existing:subprocess.run(['gh','release','upload',tag,str(path),'--repo',repo],check=True)
+              metadata[name]=expected
+          release=api('releases/'+release_id);assets={a['name']:a for a in release['assets']}
+          for name,expected_hash in ((f'RoLaMGAS-{version}-Windows.zip',os.environ['WINDOWS_SHA256']),('RoLaMGAS-source.zip',os.environ['SOURCE_SHA256'])):
+              asset=assets[name];assert asset['digest']=='sha256:'+expected_hash
+              metadata[name]=dict(bytes=asset['size'],sha256=expected_hash)
+          for name,expected in metadata.items():
+              assert assets[name]['digest']=='sha256:'+expected['sha256'] and assets[name]['size']==expected['bytes'],name
+          out=Path('verification');out.mkdir()
+          (out/'SHA256SUMS.txt').write_text(''.join(row['sha256']+'  '+name+'\n' for name,row in metadata.items()))
+          proof=dict(version=version,source_sha=os.environ['SOURCE_SHA'],native_build_run=int(os.environ['ARTIFACT_RUN']),staging_run=int(os.environ['GITHUB_RUN_ID']),native_smoke_checks='passed',windows='Locally tested final Windows folder preserved byte-for-byte',assets=metadata)
+          (out/'release_verification.json').write_text(json.dumps(proof,indent=2)+'\n')
+          for path in out.iterdir():
+              if path.name not in assets:subprocess.run(['gh','release','upload',tag,str(path),'--repo',repo],check=True)
+              else:assert assets[path.name]['digest']=='sha256:'+digest(path)
+          assert api('releases/'+release_id)['draft'],'This workflow must leave final publication for explicit release verification.'
+          print(json.dumps(proof,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: approved-native-verification
+          path: verification
+          if-no-files-found: error
+          retention-days: 30
