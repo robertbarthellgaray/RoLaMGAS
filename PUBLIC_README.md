@@ -24,10 +24,11 @@ API key or subscription is required.
 
 ## Desktop app
 
-The approved Windows v0.3.0 ZIP is available now. Apple Silicon/Intel Mac
-DMGs and Debian/Ubuntu x64 DEBs remain at [v0.2.10-test5](https://github.com/robertbarthellgaray/RoLaMGAS/releases/tag/rolamgas-v0.2.10-test5) for now.
+RoLaMGAS v0.3.0 is available for Windows x64 (ZIP), Apple Silicon and Intel
+Mac (separate DMGs), and Debian/Ubuntu x64 (DEB). All platforms include the
+approved electric-propulsion and moon-tour interface.
 On Windows, extract the ZIP and open RoLaMGAS.exe inside the folder.
-The Mac preview is unsigned/not notarized. See [platform instructions](SHARING.md).
+The Mac app is unsigned/not notarized. See [platform instructions](SHARING.md).
 Python and the scientific dependencies are bundled. The eight-planet baseline
 is included, covering 2027–2100 at one-day cadence, with extra six-hour Mercury
 data. The first run installs those tables into your persistent cache.
