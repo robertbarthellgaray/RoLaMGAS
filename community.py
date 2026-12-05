@@ -21,7 +21,7 @@ def encounter_key(record):
     ids=record['body_ids'];dates=record['dates_jd_tdb']
     if len(ids)!=len(dates) or not all(math.isfinite(v) for v in dates):
         raise ValueError('Invalid encounter dates')
-    return '/'.join(map(str,ids))+'@'+'/'.join(str(math.floor(v+.5)) for v in dates)
+    return ('electric:' if record.get('propulsion_mode')=='electric' else '')+'/'.join(map(str,ids))+'@'+'/'.join(str(math.floor(v+.5)) for v in dates)
 
 
 def record_rank(record):
@@ -97,6 +97,9 @@ def quality(q,c):
 
 def public_record(q,c,route):
     """Never serialize a request, candidate wholesale, paths, names or run IDs."""
+    if q.get('propulsion_mode')=='electric':
+        from electric_community import record
+        return record(q,c,route)
     from dynamics import supported_launch_energy
     if not supported_launch_energy(q.get('launch_c3_km2_s2')):return None
     from trajectory_policy import public_energy_reason

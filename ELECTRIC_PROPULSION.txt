@@ -1,0 +1,301 @@
+RoLaMGAS 0.3.0-test4 -- local electric-propulsion preview
+
+Open Electric propulsion in the header, or Try electric propulsion on this route
+in the candidate inspector. Choose a bundled mission study or a saved Lambert
+candidate, then edit mass, xenon, thrust cap, Isp, array power and cutoff date.
+The original Lambert candidate and normal patched-conic exports are preserved.
+
+The study runs in a separate local CPU process with live status, per-leg results,
+saved reports, and Stop electric study. It does not require an AI model. Close
+the dialog to browse other candidates; reopen it to inspect the running study.
+Saved studies remain available from its dropdown.
+
+Physics and constraints
+  Sun-only finite-thrust solar cruise; two-body finite unpowered planetary patches.
+  Solar power falls as 1/r^2; bus load, power cap, minimum available EP power,
+  hardware thrust cap, efficiency, Isp, averaged duty cycle and mass flow apply.
+  The outer-planet presets conservatively taper average firing duty over the
+  final 200 W above minimum EP power. This smooths shutdown without enabling
+  propulsion below its declared minimum power.
+  Mass and array age carry forward. There is no free junction impulse, and
+  candidate DSMs are not applied as instantaneous burns. Their vectors can
+  initialize spread-out thrust guesses, which must then be integrated and solved.
+  The existing C3 floor of 5 km2/s2 remains in effect for candidate seeds.
+
+Solvers
+  Joint shooting varies thrust and shared physical flyby geometry at fixed dates.
+  It uses sparse multiple shooting, followed by complete-arc endpoint refinement
+  if necessary. Fixed-boundary mode solves cruise arcs without moving the nodes.
+  Each arc first seeks endpoint feasibility, then refines fuel consumption while
+  retaining a feasible iterate. Saved control histories are independently replayed
+  before reuse. A local optimizer failure is not proof of physical infeasibility.
+
+Outputs and status
+  Independent DOP853 forward integration checks position AND velocity, hardware,
+  remaining mass and minimum solar distance. Default endpoint tolerances are
+  10 km and 1 m/s; these are preliminary design tolerances, not navigation accuracy.
+  Only a chain whose EVERY solar leg passes gets a joined trajectory.csv/xyzv.
+  Failed studies retain clearly named per-leg diagnostic CSVs, controls and reports.
+  electric_report.json gives errors, actual mass use, accumulated thrust delta-v
+  and model scope. thrust_schedule.csv describes control intervals; thrust_history.csv
+  gives actual duty-averaged force vectors, xenon flow and mass versus epoch.
+  Electric studies are not automatically submitted as passing Lambert candidates.
+
+Bundled studies -- independent replay is required on every run
+  BepiColombo: JPL-informed departure and all nine actual flybys. The final
+  target is a NEW incoming 200-km Mercury hyperbola, V-infinity about 0.375 km/s;
+  it is not the already-captured JPL state. Chemical capture and staging are excluded.
+  UOP SEP 2035: C3=20.3; Earth returns 2036-10-24 and 2039-08-23;
+  SEP cutoff 2040-01-10; arrival 2049-07-17 as in the supplied 2026 figure.
+  Earlier 2025 conference artwork labels arrival July 14 instead. They are
+  separate design versions; neither supplies a full downloadable thrust history.
+  The connected reconstruction carries 9,225.8 kg at launch and uses about
+  1,370.2 kg xenon of 1,648 kg available, with 3.1535 km/s integrated electric
+  delta-v. Both Earth flybys are at approximately 200 km altitude. The incoming
+  Uranus target is a 10,000 km altitude hyperbola at V-infinity about 6.181 km/s.
+  This is a new reduced-model control solution, not the proposal's exact controls.
+  Choose its recommended fixed-boundary mode to replay the validated controls.
+  Jupiter 2038: connected 1,500 kg electric example. Launch 2038-12-30,
+  Earth assist 2040-12-29 at about 3,296 km altitude, Jupiter 2043-11-17
+  at 10,000 km altitude. C3 20.3, about 196.8 kg xenon, 4.1373 km/s
+  accumulated electric delta-v, arrival V-infinity about 5.136 km/s. Most
+  thrust occurs before Earth return. Independent endpoint errors are under
+  0.34 km and 0.001 m/s. Choose the recommended fixed-boundary mode.
+  The 2032 and 2035 seeds remain experimental and may fail to connect.
+  A separate connected 2011-2016 demonstration uses Juno-dated Earth-return
+  geometry with an original electric-propulsion vehicle and distant flyby.
+  The menu separates connected examples from experimental seeds and applies
+  each mission's recommended vehicle. Failed studies identify which legs and
+  endpoint or hardware constraints failed. Explicit vehicle edits are retained.
+
+Preset vehicles are explicit simplified surrogates. UOP references four PPS5000s
+and a 35-kW array, but the current constant-Isp model is NOT its true throttle map.
+The Bepi-like surrogate uses a nominal 0.25-N combined cap and 4,000-s Isp.
+The lightweight probe preset is illustrative and is not a historical spacecraft.
+
+Not yet modeled
+  Real engine throttle/lifetime maps; thermal/attitude/gimbal constraints; eclipses;
+  engine switching/start counts; detailed navigation margins; radiation; atmospheric
+  effects; stage separation; chemical capture; n-body/SRP; all-body collision audit.
+  Meeting these simplified endpoint constraints does not validate a flight mission.
+  Do not interpret a seed, free shooting-state plot or failed diagnostic as a flight.
+
+Independent source invocation
+  python electric_propulsion.py --preset uop_sep_2035 --options my_ep_options.json --cache cache --output studies/my_uop
+  python electric_propulsion.py --candidate runs/RUN/candidates/ID.json --options my_ep_options.json --cache cache --output studies/my_candidate
+  To replay the connected UOP controls use {"vehicle_preset":"uop", "method":"fixed",
+  "maxiter":180, "segment_days":30, "step_days":0.125, "coast_days":2}.
+  Override vehicle with explicit ElectricVehicle fields if needed. First use
+  downloads only missing JPL planet coverage; later runs reuse the cache.
+  To repeat the global UOP optimization from source, install the optional
+  research dependency (python -m pip install casadi==3.8.2), then run:
+  python tools/study_uop_electric.py . uop_reconstruction
+  It adjusts thrust and physical flyby geometry together, then independently
+  integrates the full arcs. If a small final numerical defect remains, it calls
+  tools/polish_uop_electric.py to adjust existing thrust controls adaptively.
+  No correction impulse is introduced. These research dependencies are not
+  needed to replay the bundled control histories in the desktop app.
+
+Primary references
+  UOP: https://ntrs.nasa.gov/api/citations/20250004387/downloads/Uranus%20SEP%20Cruise.pdf
+  Updated UOP: https://ntrs.nasa.gov/citations/20260004996
+  PPS5000: https://www.safran-group.com/products-services/ppsr5000-plasma-thruster
+  Bepi operations: https://electricrocket.org/2019/305.pdf
+  Bepi flight dynamics: https://www.issfd.org/ISSFD_2019/ISSFD_2019_AIAC18_Budnik-Frank.pdf
+  State-vector references: https://ssd.jpl.nasa.gov/horizons/
+
+This is a local experimental preview. Existing public downloads are unchanged.
+
+Destination and event-report update (test3)
+  Choose Destination and Route family in the electric study dialog. The catalog
+  covers all eight planets, including Earth-return examples. EEX is one Earth
+  return, EEEX two Earth returns, and EEJX an Earth return plus Jupiter assist.
+  Connected control histories and unvalidated exploratory seeds are labeled
+  separately. Nearby dates/hardware may need another solve; different planetary
+  alignments are not obtained by merely shifting the calendar of a solved seed.
+
+  Final report: electric_report.html is printable and includes encounter dates,
+  cruise leg start/end dates, and an engine ON/OFF timeline. mission_events.csv
+  and propulsion_timeline.csv contain both calendar TDB and JD TDB. The detailed
+  thrust_schedule.csv also includes dates, commands and actual modeled state.
+  Solar-power shutdowns are located on the independently replayed trajectory.
+  ON describes nonzero duty-averaged force, not physical switching telemetry.
+
+  Wet mass and xenon remain editable. Scale reference spacecraft to this wet
+  mass scales initial/minimum mass, thrust, solar array, bus/minimum power,
+  power cap and taper together. Isp, efficiency and duty stay fixed. This
+  preserves modeled acceleration and propellant fraction. It assumes scaled
+  hardware; a heavier spacecraft with unchanged engines needs longer firing
+  and may not meet the same fixed dates. All resized studies replay again.
+
+Launch-window search (test4)
+  Open Electric propulsion and select Search a launch window. Set destination,
+  launch dates, route family, C3 bounds, maximum duration and arrival speed.
+  All eligible starting seeds uses bundled connected examples plus previously
+  connected electric results saved by this computer. EEX/EEEX Earth-return
+  controls are transported into the new orbital frame; actual planetary
+  positions, power, mass and finite flyby geometry are recalculated.
+
+  A bounded solve varies launch date, leg durations, physical flyby geometry,
+  launch C3 and corrections to the reference thrust pattern. Complete adaptive
+  replay and full-arc polishing decide whether a candidate is connected.
+  Only those connected cases appear in the selectable results table.
+  C3 and launch dates are hard bounds. Yellow marks a connected route outside
+  the requested flight-time/arrival-speed preferences. Rank choices sort results.
+  Each candidate has its own dates, firing report, graph and CSV/XYZV exports.
+  Stop electric study terminates the whole search and preserves completed cases.
+  Attempt diagnostics and the search log explain failed starting guesses.
+
+  Search limits bound the number of guesses and local optimization effort;
+  this is not an exhaustive survey or a proof that an empty window is impossible.
+  Earth return remains easier to reuse than the destination geometry. Source
+  cutoffs move relative to launch. Power-limited coasts remain unpowered.
+  Retargeted templates carry no inherited feasible status. No new impulses
+  repair a connection, and experimental electric cases are not auto-shared.
+
+  Independent batch invocation:
+  python electric_search.py --search search.json --options spacecraft.json --cache cache --output studies/my_search
+  Example search.json:
+  {"target":"Jupiter","launch_start":"2039-10-01","launch_end":"2040-01-01",
+   "families":["EEX"],"max_attempts":12,"launch_step_days":30,
+   "minimum_c3":10,"maximum_c3":35,"max_flight_years":8,
+   "max_arrival_vinf_kms":15,"search_iterations":60,"polish_iterations":25}
+  Example spacecraft.json: {"vehicle_preset":"probe","maxiter":180,"step_days":0.125}
+  Results update in candidates.json. Exact plans, controls, reports and export
+  files live in candidates/ID/. All calculations run on the local CPU.
+
+
+Input-driven automatic search (test6)
+  Electric propulsion now opens in launch-window search mode. Choose a planet,
+  launch window, initial wet mass and exact initial C3. The sample selector is
+  optional under Advanced. Exact C3 is held fixed; range mode is also available.
+  Seeds are ranked by launch energy, date proximity and propulsion performance.
+  Six smooth steering corrections per leg allow a new solve to depart from a
+  stored control history. Every displayed candidate still passes independent
+  adaptive cruise replay. Failed local convergence is not proof of infeasibility.
+
+  Automatic hardware sizing uses a documented target-specific reference:
+  Bepi-like for Mercury/Venus, lightweight probe for Earth/Mars, hypothetical
+  flagship for Jupiter/Saturn/Uranus/Neptune. Mass, thrust and all power levels
+  scale together; Isp/efficiency/duty and propellant fraction remain fixed.
+  The reference is stable when C3 changes. Editing hardware disables resizing;
+  fixed engines with different mass require a fresh trajectory solution.
+  Hardware mass closure is not modeled; these are conceptual design assumptions.
+
+  More useful coverage comes from different C3, launch alignments, sequences,
+  Isp, propellant fractions and thrust/power per unit mass. Repeating the same
+  normalized vehicle at many masses creates the same reduced-model dynamics.
+  Newly connected local cases already become starting guesses for later searches.
+
+  Minimal search.json (no sample ID or spacecraft-options file edits needed):
+  {"target":"Jupiter","wet_mass_kg":4500,"launch_c3":8,
+   "launch_start":"2038-12-01","launch_end":"2039-01-31",
+   "max_flight_years":7,"max_attempts":12}
+  Spacecraft options may be {}. Custom hardware overrides remain supported.
+
+  Optional seed-bank builder, resumable after completed target/C3 jobs:
+  python electric_search.py --bank departure_seeds/electric_bank_example.json --options departure_seeds/electric_spacecraft_automatic.json --cache cache --output runs/electric_seed_bank/electric
+  Frozen executable: replace "python electric_search.py" with
+  "RoLaMGAS.exe --rolamgas-module electric_search", and use full input/cache
+  paths if running outside the source folder. Keep output under the app data
+  directory's runs/NAME/electric so the results are found by future searches.
+  The example requests 40 target/C3 cases and can take substantial local CPU
+  time. It does not run automatically. Narrow the JSON before a short trial.
+  bank_index.json records counts; each job has reports, controls, dates and XYZV
+  files only for independently connected results. No network sharing is enabled.
+
+
+Unified workspace (v0.3.0-test8)
+  Use the Chemical / Electric buttons at the top of the sidebar. Electric
+  launch-window settings and spacecraft hardware now stay in that sidebar.
+  The main progress panel shows preparation, date/steering evaluation, arc
+  replay and candidate publication. Stop preserves completed candidates.
+  Independently connected electric candidates appear in the normal gallery,
+  with xenon use in place of the chemical DSM metric. Failed electric attempts
+  remain diagnostic files; they are never labeled passing.
+
+  Clicking an electric candidate opens the common inspector: launch capacity,
+  parking-orbit injection estimate, periapsis altitude, equatorial inclination,
+  moon targeting, post-flyby continuation, CSV/XYZV and Celestia packages.
+  The engine ON/OFF table and detailed electric report remain available there.
+  Saved electric search settings can be exported and imported separately.
+
+  Export replays the saved thrust commands independently before preserving
+  the original electric cruise samples. Arrival retargeting adds an explicit
+  CHEMICAL correction in the last engine-OFF solar coast and solves the finite
+  planetary SOI entry with no hidden SOI velocity jump. Chemical propellant
+  sizing is separate from xenon. Changing the existing thrust history itself
+  still requires another electric solve. Capture burns remain estimates.
+  Moon targeting can use the final engine-OFF coast, keeping all prior electric
+  arcs. Continuous electric delta-v and explicit chemical burns stay separate.
+  Continuation is an unpowered flyby, not a captured planetary orbit.
+  Electric sharing remains local in this preview; it does not submit an electric
+  history to the shared Lambert-candidate schema. No n-body validation is implied.
+
+
+Local v0.3.0-test13 planet library and coast constraints
+  The default seed catalog now contains 266 independently connected control
+  histories (including earlier-encounter prefixes and different hardware/C3
+  cases). It is not 266 newly designed complete missions. This GPU campaign
+  attempted 75 cases and found 30 distinct connected routes; 13 reach Saturn.
+  The catalog includes 20 Saturn and 49 Jupiter starting histories in total.
+  Future Mercury cases did not connect in this campaign; older examples remain.
+  Annual repeatability is not guaranteed; every new query re-solves/replays.
+
+  UOP 2035 is a dates/hardware-inspired surrogate, not the published thrust
+  schedule. Its earlier EGA1-to-EGA2 arc commands thrust for about 1027 days.
+  A separately named illustrative test, uop_sep_2035_coast_test, forces the
+  middle 50 percent of that cruise to coast (515 days), then re-solves all arcs.
+  Its switch dates were chosen for testing, not recovered from the paper.
+  It connects using about 1607.5 kg xenon versus 1370.2 kg in the older example.
+
+  Advanced options JSON: thrust_windows_fraction has one entry per cruise leg.
+  null means normal guard/cutoff restrictions; [] means the whole leg coasts.
+  Example: [null, [[0,0.25],[0.75,1]], null]. Fractional windows stretch with
+  reoptimized leg duration, and also intersect the fixed-day encounter guards
+  and SEP cutoff. Warm starts and endpoint polishing cannot thrust in forced
+  coasts. Fixed shooting and launch-window searches support these windows.
+  Joint shooting explicitly rejects them instead of ignoring the constraint.
+  Experimental electric sharing stays local. No release has been published.
+
+
+Horizons targets (local v0.3.0-test14)
+  Electric Destination now includes Horizons object / dwarf planet. Resolve a
+  name/designation/explicit SPK or SB identity, then set launch dates, mass,
+  hardware, C3 bounds, arrival-speed preference and approach altitude.
+  Unknown radius means center distance. Known dwarf-system GMs/radii use
+  finite gravity patches; otherwise target gravity is explicitly omitted.
+  Moons still require a parent-centered targeting stage. Equatorial inclination
+  controls are hidden when there is no supported pole model.
+
+  The first choice for a dwarf planet is a gas-giant-assisted route already in
+  the repository. Bundled routes are available offline; enabled online lookup
+  also refreshes the target's cached routes. The source's chemical passing
+  status is never inherited: electric thrust must physically reconnect every
+  cruise arc. Candidate source IDs are retained. Fallbacks retarget existing
+  giant/Earth-return histories when no relevant repository route is available.
+
+  A connected Pluto example (pluto_repository_sep_2038) is bundled: launch
+  2038-01-22, arrival 2057-12-01, C3 46.7013, 19.8573 years, 6000 kg wet,
+  336.56 kg xenon, 10.7055 km/s arrival V-infinity, 1000 km altitude.
+  This is a flyby; rendezvous/capture burns are not applied. CSV/XYZV export
+  and post-flyby continuation preserve the integrated electric controls.
+  Full n-body, landing/atmosphere and spacecraft engineering validation are
+  separate. Electric sharing remains local in this preview.
+
+  Chemical searches still use the CPU Lambert implementation. The CUDA backend
+  currently accelerates electric propagation batches. Efficient chemical GPU
+  search would need a separate batched Lambert kernel and measured scheduling;
+  small batches may favor the CPU. No chemical GPU speedup is claimed here.
+
+
+v0.3.0-test15: fixed-date diagnostics
+  Fixed encounter dates no longer retain random optimizer coordinates as
+  distinct trajectories. Samples are canonicalized before evaluation, repeated
+  candidates are suppressed before progress messages, and diagnostics are
+  deduplicated by physical dates/states/burns. Distinct velocities are retained.
+  The confirmed 6000-copy EMJN run is backed up locally and has one diagnostic
+  in its gallery. The approximately 303 m/s mismatch remains; its classification
+  has not been promoted. Saved candidate and export files are preserved.
+  A second connected object example, arrokoth_giant_fallback_sep_2038, exercises
+  a geometric approach without target gravity. CSV/XYZV continuation is checked.

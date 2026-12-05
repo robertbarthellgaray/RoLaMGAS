@@ -4,7 +4,7 @@
 
 ![RoLaMGAS orbital artwork](docs/images/RoLaMGAS.png)
 
-[Explore the live trajectory gallery](https://robertbarthellgaray.github.io/RoLaMGAS/) · [Desktop downloads & source](https://github.com/robertbarthellgaray/RoLaMGAS/releases/tag/rolamgas-v0.2.9) · [Robert’s portfolio](https://robertbarthellgaray.github.io/)
+[Explore the live trajectory gallery](https://robertbarthellgaray.github.io/RoLaMGAS/) · [Desktop downloads & source](https://github.com/robertbarthellgaray/RoLaMGAS/releases/tag/rolamgas-v0.3.0-test42) · [Robert’s portfolio](https://robertbarthellgaray.github.io/)
 
 ## Browse before downloading
 
@@ -19,12 +19,12 @@ The website is static HTML/CSS/JavaScript under `docs/`. It runs no optimizer an
 
 Explore interplanetary gravity-assist sequences, inspect candidates as they are
 found, refine nearby encounter dates, and export propagated trajectories for
-Celestia or other tools. All optimization runs on your own CPU; no AI service,
+Celestia or other tools. All optimization runs locally on your CPU, with optional GPU acceleration for supported searches; no AI service,
 API key or subscription is required.
 
 ## Desktop app
 
-Download the v0.2.9 package for your platform: Windows ZIP, Apple Silicon or
+Download the v0.3.0-test42 package for your platform: Windows ZIP, Apple Silicon or
 Intel Mac DMG, or Debian/Ubuntu x64 DEB. They open the same local browser GUI.
 On Windows, extract the ZIP and open RoLaMGAS.exe inside the folder.
 The Mac preview is unsigned/not notarized. See [platform instructions](SHARING.md).
@@ -36,6 +36,10 @@ Searches, exports and extra Horizons downloads are stored in
 `%LOCALAPPDATA%/RoLaMGAS`, separate from the executable. Updating the executable
 preserves your work. An internet connection is needed for targets or epochs not
 already cached. `ROLAMGAS_DATA_DIR` can select another data directory.
+
+## New in v0.3.0-test42
+
+Electric propulsion, saved moon tours, complete mission transfers, explicit playback speeds and low-memory planet textures. See [release notes](docs/release_notes_0.3.0-test42.md) for capabilities and model limits.
 
 ## New in v0.2.9
 

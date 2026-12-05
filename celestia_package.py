@@ -7,6 +7,7 @@ import re
 import shutil
 import struct
 import zipfile
+import numpy as np
 from ephemeris import AU,atomic_json
 
 HERE=Path(__file__).resolve().parent
@@ -106,8 +107,12 @@ def build_package(output,candidate,config,override='auto',patch_dwarf_planet=Fal
             stale=(root/name).resolve()
             if not stale.is_relative_to(root.resolve()):raise ValueError('Invalid previous patch artifact path')
             if stale.is_file():stale.unlink()
+        for part in (old.get('playback') or {}).get('chunks',[]):
+            stale=(root/part['source']).resolve()
+            if not stale.is_relative_to(root.resolve()):raise ValueError('Invalid previous playback path')
+            stale.unlink(missing_ok=True)
         for item in (old.get('planet_moon_patches') or {}).get('patches',[]):
-            for name in item['files']:
+            for name in item['files']+[p['source'] for p in item.get('playback_chunks',[])]:
                 stale=(root/name).resolve()
                 if not stale.is_relative_to(root.resolve()):raise ValueError('Invalid previous patch artifact path')
                 if stale.is_file():stale.unlink()
@@ -142,7 +147,19 @@ def build_package(output,candidate,config,override='auto',patch_dwarf_planet=Fal
 }}
 '''
     (root/(addon_name+'.ssc')).write_text(ssc,encoding='utf-8')
-    for name in ('integration_report.json','moon_report.json','burns.csv','encounters.csv','planet_clearances.csv','trajectory.csv','arrival_state.json','arrival_state.csv','attempts.json'):
+
+    from celestia_playback import event_epochs,spacecraft_samples,chunk_table,phases,chunk_patch,single_table,prune_payload
+    actual_events,maneuvers=event_epochs(output,candidate,report)
+    data=np.loadtxt(output/'trajectory.xyzv',ndmin=2)
+    dates,states,compression=spacecraft_samples(data,[e['julian_date_tdb'] for e in actual_events],maneuvers)
+    chunks=single_table(root,'spacecraft',dates,states,'Sol')
+    ssc=f'"{object_name}" "Sol"\n{{\n Class "spacecraft"\n Mesh "{filename}"\n NormalizeMesh true\n Radius 0.005\n Albedo 0.7\n Timeline [\n'+phases(chunks)+'\n ]\n}\n'
+    (root/(addon_name+'.ssc')).write_text(ssc,encoding='utf-8')
+    playback=dict(compression=compression,chunks=chunks,maximum_active_rows=max(c['rows'] for c in chunks),
+        note='Sparse cubic playback; exact source encounter rows and maneuver brackets retained. A single file preserves the full interplanetary trace. Dense source trajectory stays in the saved study.')
+    atomic_json(root/'reports/playback.json',playback)
+
+    for name in ('integration_report.json','moon_report.json','burns.csv','encounters.csv','planet_clearances.csv','trajectory.csv','arrival_state.json','arrival_state.csv','attempts.json','electric_report.json','electric_report.html','propulsion_timeline.csv','mission_events.csv','thrust_schedule.csv','thrust_history.csv'):
         if (output/name).is_file():shutil.copy2(output/name,root/'reports'/name)
     if moon_branch:
         shutil.copytree(output/'source_export',root/'reports/source_export',dirs_exist_ok=True)
@@ -157,8 +174,14 @@ def build_package(output,candidate,config,override='auto',patch_dwarf_planet=Fal
     if (patch_planet and not patch_small) or patch_moon:
         from planet_moon_patch import create_patches
         planet_moon_patches=create_patches(root,config,report,patch_planet,patch_moon,patch_days,patch_step_days)
+    if planet_moon_patches:
+        for item in planet_moon_patches['patches']:
+            chunk_patch(root,item,12 if item['center']=='Sol' else 1)
+            item['source_trajectory_sha256']=item.pop('trajectory_sha256',None)
+            item['files']=[f for f in item['files'] if not f.endswith('.xyzv')]+[p['source'] for p in item['playback_chunks']]
+        atomic_json(root/'reports/planet_moon_patches.json',planet_moon_patches)
     from app_paths import APP_VERSION
-    manifest=dict(engine_version=APP_VERSION,candidate_id=identifier,model=selected,model_filename=filename,model_selection_reason=reason,
+    manifest=dict(engine_version=APP_VERSION,playback=playback,candidate_id=identifier,model=selected,model_filename=filename,model_selection_reason=reason,
                   source_model_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),
                   trajectory_sha256=hashlib.sha256((output/'trajectory.xyzv').read_bytes()).hexdigest(),
                   maximum_heliocentric_distance_au=maximum,celestia_object='Sol/'+object_name,
@@ -176,6 +199,7 @@ def build_package(output,candidate,config,override='auto',patch_dwarf_planet=Fal
                   moon_target=report.get('moon_body'),moon_target_mode=report.get('target_mode'),
                   moon_targeting_delta_v_kms=report.get('added_correction_delta_v_kms'),
                   clearance_note=report.get('clearance_note'))
+    manifest['payload_cleanup']=prune_payload(root)
     atomic_json(root/'package_manifest.json',manifest)
     (root/'README.txt').write_text(
         f'CELESTIA TRAJECTORY PACKAGE\n\nExtract the ZIP and copy this entire {addon_name} folder into Celestia/extras.\n'
@@ -183,7 +207,7 @@ def build_package(output,candidate,config,override='auto',patch_dwarf_planet=Fal
         f'Mission interval (JD TDB): {report["start_jd_tdb"]} to {report["end_jd_tdb"]}\n'
         f'Included model: {filename}\nSelection: {reason}\n'
         'The mesh is normalized to a 5 m reference radius; edit Radius in the SSC to change the displayed scale.\n'
-        'The data file is Sun-centered Ecliptic J2000, JD TDB, km and km/s.\n\n'
+        'Playback uses one Sun-centered cubic XYZV file: sparse between encounters, precise near flybys. Dense source files remain in the saved study.\nThe frame is Ecliptic J2000, JD TDB, km and km/s.\n\n'
         f'Additional finite-patch junction burns: {report["patch_join_delta_v_kms"]:.6f} km/s.\n'
         f'Source candidate status: {candidate.get("status","unknown")}.\n'
         f'Requested-limit violations: {"; ".join(report.get("requirement_violations",[])) or "See integration report and source search."}\n'

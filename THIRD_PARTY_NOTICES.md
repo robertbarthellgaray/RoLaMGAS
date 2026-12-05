@@ -52,3 +52,9 @@ no GRAM source or proprietary aerodynamic database is included.
 Greyscale Basic typeface: bundled regular, bold, italic and bold italic TTFs
 provided by the project owner. The original GreyscaleNet free-use notice is
 retained at `gui_assets/fonts/GreyscaleNet License.txt` and `docs/fonts/GreyscaleNet License.txt`.
+
+
+Planet maps in gui_assets/planet_textures: Solar System Scope / INOVE, CC BY 4.0.
+https://www.solarsystemscope.com/textures/
+https://creativecommons.org/licenses/by/4.0/
+Original JPEGs, no image modifications; displayed with lighting and pole alignment.

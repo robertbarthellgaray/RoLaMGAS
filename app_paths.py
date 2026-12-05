@@ -2,7 +2,7 @@
 from pathlib import Path
 import os,sys,zipfile
 
-APP_VERSION='0.2.10-test5'
+APP_VERSION='0.3.0-test42'
 
 RESOURCE_ROOT=Path(getattr(sys,'_MEIPASS',Path(__file__).resolve().parent))
 if os.environ.get('ROLAMGAS_DATA_DIR'):

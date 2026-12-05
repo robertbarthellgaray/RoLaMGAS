@@ -7,7 +7,7 @@ from pathlib import Path
 import argparse,hashlib,json,os,platform,re,shutil,subprocess,sys,tempfile,zipfile
 
 ROOT=Path(__file__).resolve().parent
-MODULES=['moon_ephemerides','export_sharing','update_check','app_paths','bootstrap','rolamgas','gui','gui_worker','mission_search','sequence_timing','dynamics','ephemeris','trajectory_prefixes',
+MODULES=['system_mission_transfer','mission_sharing','electric_community','celestia_kepler_patch','celestia_playback','system_cruise_export','moon_disposal','disposal_date','system_disposal','system_arrival_cache','system_attempt_log','system_ops_limits','system_ops_truncate','system_scene','system_tour_index','electric_neighborhood','electric_mission_rebuild','system_ops_beam','arrival_plane_objective','electric_refinement','system_ops_batch','system_ops_resonance','system_ops_observation','system_ops_export','system_ops_continuation','relative_ephemeris','system_ops_ephemerides','browser_lifecycle','system_ops','system_ops_worker','electric_repository_seeds','endpoint_polish','gpu_propagation','electric_backend','parallel_jacobian','electric_bridge','electric_export','electric_search','electric_reporting','low_thrust','electric_propulsion','electric_seeds','electric_multiple_shooting','electric_seed_search','moon_ephemerides','export_sharing','update_check','app_paths','bootstrap','rolamgas','gui','gui_worker','mission_search','sequence_timing','dynamics','ephemeris','trajectory_prefixes',
          'horizons_targets','network','search_options','candidate_archive','community','candidate_status','earth_return_seeds','historical_seeds','silverbird_performance','launch_performance','trajectory_transfer','arrival_geometry','cost_refinement','powered_flyby','mercury_returns','candidate_refinement','append_flyby',
          'presentation','live_gallery','integrate_export','finite_targeting','encounter_preferences','celestia_package','dwarf_planet_patch','planet_moon_patch','moon_screen','moon_arrival','moon_targets','moon_targeting','moon_continuation','baseline_cache',
          'build_database','build_release','restore_diagnostics','trajectory_policy','resonant_shooting_seeds','titan_entry']
@@ -15,7 +15,10 @@ DOCS=['MISSION_STUDIES.md','RESONANT_TRANSFERS.md','LAUNCH_PERFORMANCE.md','WEBS
 DOCS.extend(['REACHSTAR_SEEDS.md','ATMOSPHERIC_FLYBY_LIMITS.md','FINITE_PATCH_TARGETING.md'])
 DOCS.extend(['RELEASE_NOTES_0.2.5.md','RELEASE_NOTES_0.2.6.md','RELEASE_NOTES_0.2.7.md','RELEASE_NOTES_0.2.8.md','RELEASE_NOTES_0.2.9.md','OUTER_APPROACH_PREFERENCE.md','TITAN_ENTRY.md','MOON_TARGETING.md'])
 DOCS.append('RELEASE_NOTES_0.2.10-test5.md')
-DATA_FILES=('departure_seeds','celestia_assets','community_seed_catalog.json','community_config.json','gui.html','gui.js','mission_metrics.js','launch_energy_review.js','gui.css','gallery.html','sequence_database.json','examples','model_assets',
+DOCS.append('ELECTRIC_PROPULSION.txt')
+DOCS.append('SYSTEM_OPS.md')
+DOCS.append('ELECTRIC_MISSION_REBUILDS.md')
+DATA_FILES=('gpu_kernel.ptx','gpu_kernel.cu','departure_seeds','celestia_assets','community_seed_catalog.json','community_config.json','gui.html','gui.js','electric_gui.js','system_ops_gl.js','system_ops_view.js','system_ops_gui.js','browser_lifecycle.js','mission_metrics.js','launch_energy_review.js','gui.css','gallery.html','sequence_database.json','examples','model_assets',
             'gui_assets','baseline_ephemerides.zip','LICENSE','THIRD_PARTY_NOTICES.md','third_party_licenses')
 
 
@@ -44,7 +47,7 @@ def source_release(baseline):
     release=ROOT/'releases';release.mkdir(exist_ok=True)
     destination=release/'RoLaMGAS-source.zip'
     files=[ROOT/(name+'.py') for name in MODULES]
-    files += [ROOT/name for name in ('gui.html','gui.js','mission_metrics.js','launch_energy_review.js','gui.css','gallery.html','sequence_database.json',
+    files += [ROOT/name for name in ('gui.html','gui.js','electric_gui.js','system_ops_gl.js','system_ops_view.js','system_ops_gui.js','browser_lifecycle.js','mission_metrics.js','launch_energy_review.js','gui.css','gallery.html','sequence_database.json',
               'requirements.txt','requirements-build.txt','Launch RoLaMGAS.cmd','Launch Mission Search.cmd','Launch GUI.ps1',
               'Launch Command Line.cmd','Setup Python.cmd','.gitignore','.gitattributes')+tuple(DOCS)]
     # Local historical-comparison work is included when present; a clean clone
@@ -92,7 +95,7 @@ def pyinstaller_command(system=None,windows_folder=False,output_directory=None):
     command=[sys.executable,'-m','PyInstaller','--noconfirm',*mode,'--name','RoLaMGAS',
              '--noupx','--distpath',str(destination),'--workpath',str(ROOT/'.build/pyinstaller'),
              '--specpath',str(ROOT/'.build'),'--collect-all','lamberthub','--collect-all','truststore']
-    for name in ('tkinter','IPython','pytest','pandas','torch'):
+    for name in ('tkinter','IPython','pytest','pandas','torch','cupy','nvidia','cuda'):
         command+=['--exclude-module',name]
     for module in MODULES:
         command+=['--hidden-import',module,'--add-data',str(ROOT/(module+'.py'))+os.pathsep+'.']

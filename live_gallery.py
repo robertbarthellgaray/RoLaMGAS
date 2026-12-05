@@ -14,6 +14,9 @@ class RenderPreempted(Exception):
 
 
 def card_data(q,ep,cancel=None):
+    if q.get('propulsion_mode')=='electric':
+        from electric_bridge import card_data as electric_card
+        return electric_card(q,ep,cancel)
     card = dict(q)
     paths = []
     for s in q['segments']:
@@ -42,10 +45,14 @@ def thumbnail(card,path):
         ax.plot(p[:,0],p[:,1],color='#334860',lw=.6,alpha=.65)
     colors = ('#66d4ff','#7ee2b8','#ffcf7b','#d7a2ff','#fda2ba')
     points = []
-    for i,curve in enumerate(card['paths']):
+    curves=[(s['points'],'#ffad4d' if s['engine_state']=='ON' else '#69d6ff') for s in card.get('propulsion_paths',[])] or [(curve,colors[i%len(colors)]) for i,curve in enumerate(card['paths'])]
+    for curve,color in curves:
         p = np.asarray(curve)
         points.append(p)
-        ax.plot(p[:,0],p[:,1],color=colors[i%len(colors)],lw=1.25)
+        ax.plot(p[:,0],p[:,1],color=color,lw=1.25)
+    if card.get('propulsion_paths'):
+        ax.plot([],[],color='#ffad4d',label='Thrusting');ax.plot([],[],color='#69d6ff',label='Coasting')
+        ax.legend(loc='upper right',fontsize=7,facecolor='#0c1728',edgecolor='#263c55',labelcolor='#dfeeff')
     ax.scatter([0],[0],color='#ffdc83',s=20,zorder=5)
     for event in card['events']:
         p = np.asarray(event['planet_state_km_kms'][:3])/AU
@@ -83,6 +90,7 @@ def plot_status(folder,q,config=None):
     folder=Path(folder);identifier=q['id'];manual=(folder/(identifier+'.preview_requested.json')).is_file();skip=None if manual else red_reason(q,config)
     error=read_json(folder/(identifier+'.plot_error.json'),{}).get('message')
     ready=not skip and not error and not (folder/(identifier+'.render_pending.json')).exists() and (folder/(identifier+'.png')).is_file() and (folder/(identifier+'.card.json')).is_file()
+    if q.get('propulsion_mode')=='electric' and not (folder/(identifier+'.electric_phases_v1.json')).is_file():ready=False
     if manual and red_reason(q,config) and not read_json(folder/(identifier+'.card.json'),{}).get('manual_preview'):ready=False
     return dict(image_ready=bool(ready),render_error=error,render_skipped=skip,manual_preview=manual,render_pending=not (skip or error or ready))
 
@@ -104,7 +112,7 @@ class LiveGallery:
         if skip:
             atomic_json(path,dict(q,paths=[],planet_paths=[],render_pending=False,render_skipped=skip,render_error=None))
             pending.unlink(missing_ok=True)
-        elif not error.exists() and (not path.exists() or not (self.folder/(identifier+'.png')).exists() or (manual.exists() and not read_json(path,{}).get('manual_preview'))):
+        elif not error.exists() and (not path.exists() or not (self.folder/(identifier+'.png')).exists() or (q.get('propulsion_mode')=='electric' and not (self.folder/(identifier+'.electric_phases_v1.json')).is_file()) or (manual.exists() and not read_json(path,{}).get('manual_preview'))):
             if not pending.exists() or not path.exists():
                 atomic_json(pending,dict(candidate_id=identifier))
                 atomic_json(path,dict(q,paths=[],planet_paths=[],render_pending=True,render_skipped=None,render_error=None))
@@ -121,6 +129,7 @@ class LiveGallery:
             thumbnail(card,self.folder/(identifier+'.png'))
             card.update(render_pending=False,render_skipped=None,render_error=None,manual_preview=manual,preview_warning=red_reason(q,self.config) if manual else None)
             atomic_json(self.folder/(identifier+'.card.json'),card)
+            if card.get('electric_preview_version')==1:atomic_json(self.folder/(identifier+'.electric_phases_v1.json'),dict(version=1))
             (self.folder/(identifier+'.render_pending.json')).unlink(missing_ok=True)
             return 'ready'
         except RenderPreempted:

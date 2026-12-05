@@ -119,7 +119,7 @@ def feasibility_refine(model,x,branches,maxiter=160):
 
 
 def refine(model,x,branches,objective='balanced',maxiter=160):
-    if objective not in ('balanced','c3','dsm','arrival','time','outer_time'):
+    if objective not in ('balanced','c3','dsm','arrival','time','outer_time','inclination'):
         raise ValueError('Choose balanced, c3, dsm, arrival, time or outer_time refinement')
     c=model.config
     from encounter_preferences import preference_penalty,first_outer_years
@@ -135,6 +135,9 @@ def refine(model,x,branches,objective='balanced',maxiter=160):
             return float(1e6+1e4*(error@error))
         injection=launch_injection(q['launch_c3_km2_s2'])
         penalty=preference_penalty(q,c)
+        if objective=='inclination':
+            from arrival_plane_objective import candidate_score
+            return candidate_score(q,c.get('arrival_plane_objective'))/10+1e-5*injection
         if objective=='c3':return q['launch_c3_km2_s2']/10+1e-5*q['total_dsm_kms']+penalty
         if objective=='dsm':return q['total_dsm_kms']+1e-5*injection+penalty
         if objective=='arrival':return q['arrival_vinf_kms']+1e-5*injection+penalty

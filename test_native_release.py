@@ -64,7 +64,7 @@ class NativeReleaseTests(unittest.TestCase):
     def test_clean_source_archive_has_rebuild_inputs_without_private_runs(self):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp)/'project';root.mkdir()
-            required=('rolamgas.py','network.py','gui.html','gui.js','mission_metrics.js','launch_energy_review.js','gui.css','gallery.html',
+            required=('rolamgas.py','network.py','gui.html','gui.js','electric_gui.js','browser_lifecycle.js','system_ops_gl.js','system_ops_view.js','system_ops_gui.js','mission_metrics.js','launch_energy_review.js','gui.css','gallery.html',
                 'sequence_database.json','requirements.txt','requirements-build.txt',
                 'Launch RoLaMGAS.cmd','Launch Mission Search.cmd','Launch GUI.ps1',
                 'Launch Command Line.cmd','Setup Python.cmd','.gitignore','.gitattributes',

@@ -41,7 +41,8 @@ def finite_source(xyzv,report):
         raise ValueError('Source XYZV must contain finite, strictly increasing seven-column states')
     if not report.get('numerical_validation_passed'):raise ValueError('Source finite-radius export has not passed numerical checks')
     arrival=float(report['final_encounter_jd_tdb'])
-    spans=[s for s in report['force_segments'] if s['center']=='Sun' and s['start_jd_tdb']<arrival]
+    last_thrust=max((s['end_jd_tdb'] for s in report['force_segments'] if s.get('active_thrust') and s['start_jd_tdb']<arrival),default=-float('inf'))
+    spans=[s for s in report['force_segments'] if s['center']=='Sun' and not s.get('active_thrust',False) and s['start_jd_tdb']>=last_thrust-1e-9 and s['start_jd_tdb']<arrival]
     if not spans:raise ValueError('No Sun-only final coast exists in this export')
     span=spans[-1];start,end=span['start_jd_tdb'],min(span['end_jd_tdb'],arrival)
     indices=np.flatnonzero((rows[:,0]>start+2/DAY)&(rows[:,0]<end-2/DAY))
@@ -152,7 +153,7 @@ def run(request,output,progress,cancel):
             if p.returncode:raise ValueError('Interplanetary export failed; see source_export/integration.log')
     source_report=json.loads((baseline/'integration_report.json').read_text());segment,source,span=finite_source(baseline/'trajectory.xyzv',source_report)
     archive=output/'source_export';archive.mkdir(exist_ok=True)
-    for filename in ('integration_report.json','burns.csv','encounters.csv'):
+    for filename in ('integration_report.json','burns.csv','encounters.csv','electric_report.json','electric_report.html','propulsion_timeline.csv','mission_events.csv','thrust_schedule.csv'):
         origin=baseline/filename;destination=archive/filename
         if origin.is_file() and origin.resolve()!=destination.resolve():shutil.copy2(origin,destination)
     arrival=selected_arrival_epoch(q,source_report);cache=Path(request['cache']);parent_name=options['parent'];moon=options['moon']
@@ -215,7 +216,10 @@ def run(request,output,progress,cancel):
     report['model']=report['force_model']
     report['requested_limits']=source_report.get('requested_limits',{})
     limit=report['requested_limits'].get('max_dsm_kms')
-    report['passes_original_onboard_budget']=None if limit is None else report['total_onboard_delta_v_kms']<=limit
+    if source_report.get('propulsion_mode')=='electric':
+        report.update(propulsion_mode='electric',electric_delta_v_kms=source_report['electric_delta_v_kms'],electric_propellant_kg=source_report['electric_propellant_kg'],chemical_correction_delta_v_kms=report['total_onboard_delta_v_kms'])
+        report['total_onboard_delta_v_kms']+=source_report['electric_delta_v_kms']
+    report['passes_original_onboard_budget']=None if limit is None else report.get('chemical_correction_delta_v_kms',report['total_onboard_delta_v_kms'])<=limit
     report['force_segments']=[dict(s,end_jd_tdb=min(s['end_jd_tdb'],report['upstream_burn_jd_tdb'])) for s in source_report['force_segments'] if s['start_jd_tdb']<report['upstream_burn_jd_tdb']]
     report['force_segments']+=[dict(center='Sun',start_jd_tdb=report['upstream_burn_jd_tdb'],end_jd_tdb=report['entry_jd_tdb']),dict(center=parent_name,perturbers=[moon['name']]+list(extra_sources),start_jd_tdb=report['entry_jd_tdb'],end_jd_tdb=arrival)]
     full=stitch_source(source,report,dates,states,parent)

@@ -79,9 +79,12 @@ def integrate_relative(mu,r,v,t0,t1):
     return fit.sol,error
 
 
-def planet_pieces(body,date,ep,uin=None,uout=None,altitude=200.,departure=False,terminal=False,powered=False,arrival_inclination_deg=None):
+def planet_pieces(body,date,ep,uin=None,uout=None,altitude=200.,departure=False,terminal=False,powered=False,arrival_inclination_deg=None,arrival_plane_target=None):
     _,mu,radius,_ = BODIES[body]
     desired_inclination=validate_inclination(arrival_inclination_deg)
+    from arrival_geometry import validate_plane_target,closest_plane_axis
+    arrival_plane_target=validate_plane_target(arrival_plane_target)
+    if arrival_plane_target and (not terminal or departure or desired_inclination is not None):raise ValueError('Choose a terminal reference-plane target or a numerical inclination, not both')
     if desired_inclination is not None and (not terminal or departure):
         raise ValueError("Arrival inclination targets apply only to the terminal planetary encounter")
     planet = ep.state(body,date)
@@ -94,6 +97,7 @@ def planet_pieces(body,date,ep,uin=None,uout=None,altitude=200.,departure=False,
         h = plane_axis(planet[:3],direction)
         if desired_inclination is not None:
             h=target_plane_axis(direction,planet_pole(body,date),h,desired_inclination)
+        if arrival_plane_target:h=closest_plane_axis(direction,arrival_plane_target['pole_vector'])
         tangent = rotate(direction,h,-alpha if departure else alpha)
         radial = np.cross(tangent,h)
         ni=no=speed
@@ -134,7 +138,7 @@ def planet_pieces(body,date,ep,uin=None,uout=None,altitude=200.,departure=False,
         pieces.append(dict(start=date+begin/DAY,end=date+end/DAY,state=state,
                            label=body+' hyperbola',kind='planet',body=body,numerical_error_km=error,
                            force_center=body,gm_km3_s2=mu,soi_radius_km=float(soi)))
-    return dict(pieces=pieces,rp=rp,altitude=rp-radius,body=body,date=date,soi=soi,
+    return dict(arrival_plane_target=arrival_plane_target,pieces=pieces,rp=rp,altitude=rp-radius,body=body,date=date,soi=soi,
                 peri_position=relr,peri_in_velocity=vpin,peri_out_velocity=vpout,
                 capture_assessment=capture_assessment(body,date,mu,uin,relr,vpin,desired_inclination) if terminal else None)
 
@@ -463,12 +467,19 @@ def export(candidate,config,output,arrival_altitude_km=None,powered_flybys=None,
     q=json.loads(Path(candidate).read_text(encoding='utf-8'))
     if not supported_launch_energy(q.get('launch_c3_km2_s2')):
         raise ValueError(f'Candidate launch C3 must be finite and at least {HARD_MIN_C3:g} km²/s²; rerun the launch search.')
+    if q.get('propulsion_mode')=='electric':
+        from electric_export import export as electric_export
+        return electric_export(candidate,config,output,arrival_altitude_km,powered_flybys,post_flyby_months,arrival_inclination_deg,refine_patches,patch_epoch_shift_days)
+    from arrival_geometry import validate_plane_target
+    arrival_plane_target=validate_plane_target(config.get('_arrival_plane_target'))
+    if arrival_plane_target and arrival_inclination_deg is not None:raise ValueError('Choose a reference-plane target or an arrival inclination, not both')
+    if arrival_plane_target and q['events'][-1]['body'] not in BODIES:raise ValueError('Reference-plane arrival targeting requires a supported planet')
     original_status=q['status']
     arrival_inclination_deg=validate_inclination(arrival_inclination_deg)
     patch_epoch_shift_days=validate_patch_epoch_shift(patch_epoch_shift_days)
     if arrival_inclination_deg is not None and q['events'][-1]['body'] not in BODIES:
         raise ValueError('Arrival inclination targeting requires a supported planet with known pole and GM')
-    config=dict(config)
+    config=dict(config);config.pop('_arrival_plane_target',None)
     if powered_flybys is not None:config['powered_flybys']=powered_flybys
     c=normalize(config,Path(candidate).parent)
     post_flyby_months=validate_post_flyby_months(post_flyby_months)
@@ -508,7 +519,8 @@ def export(candidate,config,output,arrival_altitude_km=None,powered_flybys=None,
                                uout=np.array(f['outgoing_vinf_vector_kms']) if f else None,
                                altitude=0. if f and not q['status'].startswith('passes') and not c.get('powered_flybys') else floor,
                                terminal=i==len(q['events'])-1,powered=bool(f and c.get('powered_flybys')),
-                               arrival_inclination_deg=arrival_inclination_deg if i==len(q['events'])-1 else None)
+                               arrival_inclination_deg=arrival_inclination_deg if i==len(q['events'])-1 else None,
+                               arrival_plane_target=arrival_plane_target if i==len(q['events'])-1 else None)
             if f and node['altitude']<floor-1e-6:
                 violations.append(f"{body} integrated flyby altitude {node['altitude']:.8g} km is below requested {floor:.8g} km")
         else:
@@ -665,7 +677,7 @@ def export(candidate,config,output,arrival_altitude_km=None,powered_flybys=None,
                     gm_km3_s2=p.get('gm_km3_s2',MU_SUN),soi_radius_km=p.get('soi_radius_km')) for p in pieces],
                 maneuver_budget_breakdown=budget,candidate_maneuver_budget_complete=budget['candidate_maneuver_budget_complete'],
                 frame='Sun-centered Ecliptic J2000; km, km/s; Julian dates TDB',candidate_id=q['id'],
-                arrival_altitude_option_km=arrival_altitude_km,arrival_inclination_option_deg=arrival_inclination_deg,arrival_state=arrival_state,
+                arrival_plane_target_option=arrival_plane_target,arrival_altitude_option_km=arrival_altitude_km,arrival_inclination_option_deg=arrival_inclination_deg,arrival_state=arrival_state,
                 post_flyby_months=post_flyby_months,month_length_days=MONTH_DAYS,post_flyby_solar_orbit=outgoing_solar_orbit,
                 final_encounter_jd_tdb=encounter_date,post_flyby_end_date=calendar(end),
                 passes_individual_burn_limits=individual_pass,maximum_integrated_dsm_or_patch_kms=actual_dsm_peak,

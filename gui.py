@@ -1,7 +1,7 @@
 """Local browser GUI for the standalone trajectory explorer. Bound to loopback only."""
 import bootstrap  # noqa: F401
 from pathlib import Path
-from datetime import datetime
+from datetime import datetime,timezone
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 import argparse
 import hashlib
@@ -33,10 +33,25 @@ def read_json(path,default=None):
         return default
 
 
+def read_system_json(path,default=None):
+    # Windows can briefly deny opening a destination during an atomic replace.
+    for attempt in range(6):
+        try:return read_json(path,default)
+        except PermissionError:
+            if attempt==5:raise
+            time.sleep(min(.01*2**attempt,.1))
+
+
+from browser_lifecycle import BrowserTabs
+
+
 class App:
     def __init__(self):
         ensure_data()
         self.token = secrets.token_urlsafe(32)
+        self.browser_tabs = BrowserTabs()
+        self._workers_closed = False
+        self._closing_requested = False
         self.lock = threading.RLock()
         self.lookup_lock = threading.Lock()
         self.render_lock = threading.Lock()
@@ -54,14 +69,46 @@ class App:
         self.archive_errors = {}
         self.integrations = {}
         self.integration_outputs = {}
+        self.electric_processes = {}
         self.export_shares = {}
         self.moon_jobs = {}
+        self.system_jobs = {}
+        self.system_package_jobs = {}
         self.targets_path = HERE/'resolved_targets.json'
         self.targets = read_json(self.targets_path,{})
         self.cache = HERE/'cache'
         from update_check import UpdateCheck
         self.update_check=UpdateCheck(APP_VERSION,HERE/'update_check.json')
         (HERE/'runs').mkdir(exist_ok=True)
+
+    def close_workers(self):
+        """Stop only this app's workers, preserving their existing saved outputs."""
+        with self.lock:
+            if self._workers_closed:return
+            self._workers_closed=True
+        if hasattr(self,'system_scenes'):self.system_scenes.cancel()
+        for close in (self.close_moon_jobs,self.close_system_jobs):
+            try:close()
+            except Exception as error:print('Worker close request:',error,flush=True)
+        if self.process is not None and self.process.poll() is None:
+            try:self.stop(self.active)
+            except Exception as error:print('Search close request:',error,flush=True)
+        for (name,job),process in list(self.electric_processes.items()):
+            if process.poll() is None:
+                try:self.cancel_electric(name,job)
+                except Exception as error:print('Electric close request:',error,flush=True)
+        for (name,identifier),process in list(self.integrations.items()):
+            if process.poll() is None:
+                try:self.cancel_integration(name,identifier)
+                except Exception as error:print('Integration close request:',error,flush=True)
+        pending=[p for p in [self.process,*self.moon_jobs.values(),*self.system_jobs.values(),*getattr(self,"system_package_jobs",{}).values()] if p is not None and p.poll() is None]
+        deadline=time.monotonic()+8.
+        for process in pending:
+            try:process.wait(timeout=max(.01,deadline-time.monotonic()))
+            except subprocess.TimeoutExpired:
+                process.terminate()
+                try:process.wait(timeout=2.)
+                except subprocess.TimeoutExpired:process.kill();process.wait(timeout=2.)
 
     def folder(self,name):
         if not re.fullmatch(r'[A-Za-z0-9_-]{1,100}',name):
@@ -99,6 +146,119 @@ class App:
     def launch_performance(self,c3):
         from launch_performance import capacity_query
         return capacity_query(c3,self.cache/'launch_performance')
+
+    def electric_catalog(self):
+        from electric_bridge import migrate_legacy
+        jobs={}
+        for path in list((HERE/'runs').glob('*/electric/*/request.json')):
+            q=read_json(path,{})
+            with self.lock:root=migrate_legacy(path.parents[2],path.parent.name)
+            row=dict(run=root.name,job=path.parent.name,label=q.get('label',path.parent.name),modified=path.stat().st_mtime)
+            jobs[(row['run'],row['job'])]=row
+        return sorted(jobs.values(),key=lambda q:q['modified'],reverse=True)[:40]
+
+    def start_electric(self,options,name=None,identifier=None,preset=None):
+        from electric_propulsion import normalize_options,study_presets,preset_options
+        options=preset_options(options,preset) if preset else normalize_options(options)
+        if preset:
+            selected=next((p for p in study_presets() if p['id']==preset),None)
+            if selected is None:raise ValueError('Unknown electric study preset')
+            name='electric_'+datetime.now().strftime('%Y%m%d_%H%M%S_%f')
+            root=self.folder(name);root.mkdir(parents=True,exist_ok=True);label=selected['name']
+        else:
+            source_root=self.folder(name)
+            if not isinstance(identifier,str) or not re.fullmatch(r'[a-f0-9]{12}',identifier):raise ValueError('Invalid candidate ID')
+            source=source_root/'candidates'/(identifier+'.json')
+            if not source.is_file():raise ValueError('Candidate not found')
+            if read_json(source,{}).get('propulsion_mode')=='electric':raise ValueError('Use an electric starting seed or replay the saved study')
+            name='electric_'+datetime.now().strftime('%Y%m%d_%H%M%S_%f')
+            root=self.folder(name);root.mkdir(parents=True,exist_ok=True)
+            shutil.copy2(source,root/'source_candidate.json')
+            source_config=read_json(source_root/'request.json',{})
+            if source_config.get('target_object'):options=normalize_options(dict(options,target_object=source_config['target_object']))
+            label=identifier+' electric variant'
+        with self.lock:
+            if any(p.poll() is None for p in self.electric_processes.values()):raise ValueError('An electric study is running. Use Stop electric study before starting another.')
+            job=secrets.token_hex(6);output=root/'electric'/job;output.mkdir(parents=True)
+            request=dict(options=options,preset=preset,candidate=identifier,label=label,started_unix=time.time())
+            if not preset:request['target']=(read_json(root/'source_candidate.json').get('bodies') or [read_json(source_root/'request.json',{}).get('target','Jupiter')])[-1]
+            atomic_json(output/'request.json',request)
+            from electric_bridge import common_request
+            atomic_json(root/'request.json',common_request(name,job,request))
+            atomic_json(output/'options.json',options)
+            atomic_json(output/'status.json',dict(state='running',message='Starting electric propulsion study'))
+            flags=subprocess.CREATE_NO_WINDOW if os.name=='nt' else 0
+            command=worker_command('electric_propulsion','--options',str(output/'options.json'),'--output',str(output),'--cache',str(self.cache))
+            command+=['--preset',preset] if preset else ['--candidate',str(root/'source_candidate.json')]
+            with (output/'electric.log').open('w',encoding='utf-8') as log:
+                self.electric_processes[(name,job)]=subprocess.Popen(command,cwd=HERE,stdout=log,stderr=subprocess.STDOUT,creationflags=flags,env=worker_environment(output/'electric.log'))
+            return dict(run=name,job=job,label=label)
+
+    def start_electric_search(self,options,search):
+        from electric_search import normalize_search,seed_pool,resolve_search_options
+        if search.get('target_object'):
+            from horizons_targets import canonical_target
+            descriptor=canonical_target(search['target_object'])
+            confirmed=next((d for d in self.targets.values() if canonical_target(d)['id']==descriptor['id'] and canonical_target(d)['name']==descriptor['name']),None)
+            if confirmed is None:raise ValueError('Resolve and confirm the electric Horizons destination first')
+            search=dict(search,target_object=canonical_target(confirmed))
+        search=normalize_search(search);options=resolve_search_options(search,options);seed_pool(search,options)
+        name='electric_search_'+datetime.now().strftime('%Y%m%d_%H%M%S_%f')
+        root=self.folder(name);root.mkdir(parents=True,exist_ok=True)
+        with self.lock:
+            if any(p.poll() is None for p in self.electric_processes.values()):raise ValueError('An electric study is running. Use Stop electric study before starting another.')
+            job=secrets.token_hex(6);output=root/'electric'/job;output.mkdir(parents=True)
+            label=search['target']+' electric launch-window search'
+            request=dict(options=options,search=search,mode='search',label=label,started_unix=time.time())
+            atomic_json(output/'request.json',request)
+            from electric_bridge import common_request
+            atomic_json(root/'request.json',common_request(name,job,request))
+            atomic_json(output/'options.json',options);atomic_json(output/'search.json',search)
+            atomic_json(output/'status.json',dict(state='running',batch=True,message='Starting electric launch-window search'))
+            flags=subprocess.CREATE_NO_WINDOW if os.name=='nt' else 0
+            command=worker_command('electric_search','--options',str(output/'options.json'),'--search',str(output/'search.json'),'--output',str(output),'--cache',str(self.cache))
+            with (output/'electric.log').open('w',encoding='utf-8') as log:
+                self.electric_processes[(name,job)]=subprocess.Popen(command,cwd=HERE,stdout=log,stderr=subprocess.STDOUT,creationflags=flags,env=worker_environment(output/'electric.log'))
+            return dict(run=name,job=job,label=label,mode='search')
+
+    def electric_status(self,name,job,candidate=None):
+        root=self.folder(name)
+        if not isinstance(job,str) or not re.fullmatch(r'[a-f0-9]{12}',job):raise ValueError('Invalid electric job ID')
+        output=root/'electric'/job;status=read_json(output/'status.json',dict(state='none'))
+        process=self.electric_processes.get((name,job))
+        if status.get('state')=='running' and (process is None or process.poll() is not None):
+            status=dict(state='failed',message='Electric worker exited or the app restarted. Completed leg reports are preserved; inspect electric.log.')
+            atomic_json(output/'status.json',status)
+        from electric_bridge import publish
+        request=read_json(output/'request.json',{})
+        if request:
+            rows=read_json(output/'candidates.json',[]) if request.get('mode')=='search' else ([dict(id=job)] if read_json(output/'electric_report.json',{}).get('feasible') else [])
+            publish(root,job,status,rows)
+        if request.get('mode')=='search':
+            candidates=read_json(output/'candidates.json',[])
+            selected=next((c for c in candidates if c['id']==candidate),None) if candidate else (candidates[0] if candidates else None)
+            if candidate and selected is None:
+                if re.fullmatch(r'[a-f0-9]{12}',candidate) and read_json(output/'candidates'/candidate/'electric_report.json',{}).get('feasible'):selected=dict(id=candidate)
+                else:raise ValueError('Unknown electric search candidate')
+            case=output/'candidates'/selected['id'] if selected else None
+            return dict(status,batch=True,candidates=candidates,attempts=read_json(output/'attempts.json',[]),batch_files=[name for name in ['attempts.json','candidates.json','search.json','options.json','electric.log'] if (output/name).is_file()],selected_candidate=selected['id'] if selected else None,
+                output_subdir='candidates/'+selected['id']+'/' if selected else '',
+                reports=[read_json(p,{}) for p in sorted(case.glob('leg_*_report.json'))] if case else [],
+                report=read_json(case/'electric_report.json') if case else None,
+                files=[p.name for p in case.iterdir() if p.is_file() and p.suffix in ('.csv','.xyzv','.json','.png','.log','.html')] if case else [])
+        reports=[read_json(p,{}) for p in sorted(output.glob('leg_*_report.json'))]
+        return dict(status,reports=reports,report=read_json(output/'electric_report.json'),files=[p.name for p in output.iterdir() if p.is_file() and p.suffix in ('.csv','.xyzv','.json','.png','.log','.html')]) if output.is_dir() else status
+
+    def cancel_electric(self,name,job):
+        self.electric_status(name,job)
+        with self.lock:
+            process=self.electric_processes.get((name,job))
+            if process is not None and process.poll() is None:
+                process.terminate()
+                try:process.wait(timeout=2)
+                except subprocess.TimeoutExpired:process.kill();process.wait(timeout=3)
+                atomic_json(self.folder(name)/'electric'/job/'status.json',dict(state='cancelled',message='Electric study stopped; completed leg results preserved.'))
+        return self.electric_status(name,job)
 
     def cache_status(self):
         baseline = read_json(self.cache/'baseline_manifest.json',{})
@@ -161,10 +321,23 @@ class App:
             root=self.folder(run)
             config=read_json(root/'request.json') or read_json(root/'run_manifest.json',{}).get('config')
             if not config:raise ValueError('Saved search settings not found')
+        if config.get('propulsion_mode')=='electric':
+            portable={k:config.get(k) for k in ('propulsion_mode','electric_options','electric_search','electric_preset')}
+            return dict(filename='RoLaMGAS-electric-options.json',document=dict(format='rolamgas-electric-options',version=1,config=portable),notes=['Electric settings only; cached vectors and control files are not included.'])
         return export_options(config)
 
     def import_search_options(self,document):
         from search_options import import_options
+        if isinstance(document,dict) and document.get('format')=='rolamgas-electric-options':
+            from search_options import _object
+            from electric_propulsion import normalize_options,study_presets
+            from electric_search import normalize_search
+            raw=_object(document)
+            if raw.get('version')!=1:raise ValueError('Unsupported electric options version')
+            c=raw.get('config',{});preset=c.get('electric_preset')
+            if preset is not None and preset not in {p['id'] for p in study_presets()}:raise ValueError('Unknown electric preset')
+            values=dict(propulsion_mode='electric',electric_options=normalize_options(c.get('electric_options')),electric_search=normalize_search(c['electric_search']) if c.get('electric_search') else {},electric_preset=preset)
+            return dict(config=values,has_trajectory=False,requires_target_resolution=False,notes=['Electric controls loaded; starting a search is a separate action.'])
         result=import_options(document)
         obj=result['config'].get('target_object')
         if obj:
@@ -328,17 +501,26 @@ class App:
         atomic_json(root/'community_upload.json',result)
         return result
 
-    def refine_candidate(self,name,identifier,days=30.,objective=None,prefer_outbound_encounters=None):
+    def refine_candidate(self,name,identifier,days=30.,objective=None,prefer_outbound_encounters=None,inclination_target=None):
         from candidate_refinement import neighborhood_request
         if not re.fullmatch(r'[a-f0-9]{12}',identifier):raise ValueError('Invalid candidate ID')
         root=self.folder(name)
         candidate=read_json(root/'candidates'/(identifier+'.json'))
         if not candidate:raise ValueError('Candidate not found')
+        target=None
+        if objective=='inclination_target':
+            from arrival_plane_objective import resolve_target
+            target=resolve_target(candidate,inclination_target,self.cache);objective='inclination'
+        if candidate.get('propulsion_mode')=='electric':
+            from electric_refinement import request as refinement_request
+            config=read_json(root/'request.json',{})
+            options,search=refinement_request(candidate,config,HERE/'runs',days,objective or 'c3',target)
+            return self.start_electric_search(options,search)
         manifest=read_json(root/'run_manifest.json',{})
         config=manifest.get('config') or normalize(read_json(root/'request.json'),HERE)
         route=next((r for r in manifest.get('routes',[]) if r['id']==candidate['sequence']),None)
         if route is None:route=next(r for r in routes_for(normalize(config,HERE)) if r['id']==candidate['sequence'])
-        config=dict(config)
+        config=dict(config,arrival_plane_objective=target)
         if objective is not None:config['search_objective']=objective
         if prefer_outbound_encounters is not None:config['prefer_outbound_encounters']=prefer_outbound_encounters
         config=normalize(config,HERE)
@@ -386,6 +568,9 @@ class App:
         output = self.folder(name)
         if not output.exists():
             raise ValueError('Run not found')
+        electric_request=read_json(output/'request.json',{})
+        electric_job=electric_request.get('electric_job') if electric_request.get('propulsion_mode')=='electric' else None
+        if electric_job:self.electric_status(name,electric_job)
         status = read_json(output/'gui_status.json',{})
         error=read_json(output/'run_error.json')
         if error:
@@ -403,9 +588,10 @@ class App:
         if name in self.archive_errors:
             status = dict(state='failed',message=self.archive_errors[name])
         logs = ''
-        if (output/'console.log').exists():
-            with (output/'console.log').open('rb') as stream:
-                stream.seek(max(0,(output/'console.log').stat().st_size-12000))
+        log_path=output/'electric'/electric_job/'electric.log' if electric_job else output/'console.log'
+        if log_path.exists():
+            with log_path.open('rb') as stream:
+                stream.seek(max(0,log_path.stat().st_size-12000))
                 logs = stream.read().decode('utf-8',errors='replace')
         request=read_json(output/'request.json') or read_json(output/'run_manifest.json',{}).get('config',{})
         if live and live.get('candidates'):
@@ -419,12 +605,16 @@ class App:
                       distinct_accepted=max(0,live.get('distinct_accepted',0)-sum(q.get('status','').startswith('passes') for q in live['candidates'])+sum(q.get('status','').startswith('passes') for q in eligible)),
                       excluded_below_hard_c3_floor=len(live['candidates'])-len(eligible),
                       candidates=[dict(q,**plot_status(output/'candidates',q,request)) for q in hydrated])
+        index=self.tour_index()
+        if live and live.get('candidates'):live=dict(live,candidates=[dict(q,system_tours=index.summary(q['id'])) for q in live['candidates']])
+        index.refresh()
         limits={k:request.get(k) for k in ('target','target_object','moon_target','min_c3','max_c3','arrival_date','arrival_tolerance_days','max_dsm_kms','max_single_dsm_kms','max_powered_flyby_kms','max_arrival_vinf_kms','vinf_tolerance_mps','max_years','search_objective','prefer_outbound_encounters')}
         limits['effective_min_c3']=max(float(request.get('min_c3') if request.get('min_c3') is not None else DEFAULT_MIN_C3),HARD_MIN_C3)
-        return dict(run=name,status=status or dict(state='finished'),live=live,log=logs,candidate_names=read_json(output/'candidate_names.json',{}),
+        return dict(run=name,status=status or dict(state='finished'),live=live,log=logs,system_tour_revision=index.revision,candidate_names=read_json(output/'candidate_names.json',{}),
                     heartbeat=read_json(output/'heartbeat.json'),database=read_json(output/'database_first.json',{}),
                     limits=limits,
-                    active=name==self.active and self.process is not None and self.process.poll() is None)
+                    propulsion_mode=request.get('propulsion_mode','chemical'),electric_job=electric_job,
+                    active=(self.electric_processes.get((name,electric_job)) is not None and self.electric_processes[(name,electric_job)].poll() is None) if electric_job else name==self.active and self.process is not None and self.process.poll() is None)
 
     def _hydrate_render_row(self,name,row,config):
         from candidate_status import unresolved_mismatch_sum,unresolved_mismatch_peak,modeled_plus_unresolved_mismatch
@@ -504,6 +694,7 @@ class App:
         return None
 
     def _render_ephemeris(self,name,config):
+        if config.get('propulsion_mode')=='electric':return None
         if name not in self.render_ephemerides:
             c=normalize(config,HERE)
             if not Path(c['cache']).exists():c['cache']=str(self.cache)
@@ -599,6 +790,8 @@ class App:
         return self.export_status(name,identifier)
 
     def share_export(self,name,identifier,output,moon_branch=None):
+        if read_json(self.folder(name)/'candidates'/(identifier+'.json'),{}).get('propulsion_mode')=='electric':
+            return dict(state='local_only',message='Electric exports are saved locally; shared Lambert upload is not used for finite-thrust candidates.')
         """Nonblocking sharing never changes success or availability of local exports."""
         from community import settings
         pref=settings()
@@ -776,6 +969,296 @@ class App:
             status['sharing']=self.share_export(name,identifier,output)
         return dict(status,active_integration=active)
 
+    def _system_ops_source(self,name,identifier):
+        if not isinstance(identifier,str) or not re.fullmatch(r'[a-f0-9]{12}',identifier):raise ValueError('Invalid candidate ID')
+        root=self.folder(name).resolve();source=(root/'candidates'/(identifier+'.json')).resolve()
+        if not source.is_relative_to(root) or not source.is_file():raise ValueError('Candidate not found in this run')
+        candidate=read_system_json(source)
+        if not isinstance(candidate,dict) or candidate.get('id')!=identifier:raise ValueError('Candidate identity differs from the selected file')
+        config=read_system_json(root/'request.json') or read_system_json(root/'run_manifest.json',{}).get('config')
+        if not isinstance(config,dict):raise ValueError('Saved search settings not found')
+        return root,source,candidate,dict(config,cache=str(self.cache))
+
+    def _system_ops_output(self,name,identifier,job):
+        if not isinstance(identifier,str) or not re.fullmatch(r'[a-f0-9]{12}',identifier):raise ValueError('Invalid candidate ID')
+        if not isinstance(job,str) or not re.fullmatch(r'[a-f0-9]{12}',job):raise ValueError('Invalid system exploration job ID')
+        root=self.folder(name).resolve();output=(root/'system_ops'/identifier/job).resolve()
+        if not output.is_relative_to(root):raise ValueError('System exploration folder is outside this run')
+        return root,output
+
+    def _system_ops_description(self,root,source,candidate,config):
+        from system_ops import describe
+        baseline=root/'exports'/candidate['id'];report=read_system_json(baseline/'integration_report.json',{})
+        digest=hashlib.sha256(source.read_bytes()).hexdigest()
+        if report.get('numerical_validation_passed') and report.get('source_candidate_sha256')==digest:
+            arrival=read_system_json(baseline/'arrival_state.json')
+            if isinstance(arrival,dict):config=dict(config,_system_ops_finite_arrival=arrival)
+        return describe(candidate,config,self.cache)
+
+    def arrival_inclination(self,name,identifier):
+        from arrival_plane_objective import inclination_summary
+        _,_,candidate,_=self._system_ops_source(name,identifier)
+        return inclination_summary(candidate)
+
+    def tour_index(self):
+        from system_tour_index import TourIndex
+        if not hasattr(self,'_tour_index'):self._tour_index=TourIndex(HERE/'runs')
+        return self._tour_index
+
+    def system_scene(self,name,identifier,job=None,display_moon_ids=None):
+        from system_scene import SystemScenes
+        _,_,candidate,_=self._system_ops_source(name,identifier)
+        if not hasattr(self,'system_scenes'):self.system_scenes=SystemScenes(HERE/'system_scenes',self.cache)
+        parent=candidate['bodies'][-1];start=candidate['dates_jd_tdb'][-1];end=None;previous=None
+        if job:
+            _,folder=self._system_ops_output(name,identifier,job);report=read_system_json(folder/'report.json',{})
+            if report:
+                start=report['start_jd_tdb'];end=report['end_jd_tdb'];previous=(report.get('source') or {}).get('ephemeris_sources')
+        return self.system_scenes.start(parent,start,end,previous,display_moon_ids)
+
+    def system_scene_status(self,key):
+        return self.system_scenes.status(key) if hasattr(self,'system_scenes') else dict(state='none')
+
+    def system_ops_info(self,name,identifier):
+        from system_ops import describe
+        root,source,candidate,config=self._system_ops_source(name,identifier)
+        info=self._system_ops_description(root,source,candidate,config)
+        return dict(info,run=name,candidate=identifier,system_tours=self.tour_index().summary(identifier),related_tours=self.tour_index().related(candidate))
+
+    def truncate_system_ops(self,name,identifier,job,keep_encounters,limits=None):
+        from system_ops_truncate import truncate
+        from system_ops_continuation import read_parent
+        root,previous=self._system_ops_output(name,identifier,job)
+        if self.system_ops_status(name,identifier,job)['state']!='finished':raise ValueError('Finish or select a completed tour before undoing flybys')
+        saved,_,hashes=read_parent(previous,identifier)
+        if isinstance(keep_encounters,bool) or not isinstance(keep_encounters,int) or not 0<=keep_encounters<=len(saved.get('encounters',[])):raise ValueError('Invalid retained flyby count')
+        new_job=secrets.token_hex(6);_,output=self._system_ops_output(name,identifier,new_job)
+        try:
+            report=truncate(previous,output,keep_encounters,identifier,hashes,limits=limits)
+            atomic_json(output/'request.json',dict(operation='truncate',parent_job=job,keep_encounters=keep_encounters,next_leg_limits={k:report['options'].get(k) for k in ('max_inclination_deg','max_apoapsis_km')},source_candidate_id=identifier,source_run=name))
+            atomic_json(output/'status.json',dict(state='finished',phase='complete',message=report['message'],started_unix=time.time(),updated_unix=time.time(),elapsed_seconds=0))
+        except Exception as error:
+            if output.exists():atomic_json(output/'status.json',dict(state='failed',message=str(error),started_unix=time.time(),updated_unix=time.time()))
+            raise
+        return dict(self.system_ops_status(name,identifier,new_job),run=name,candidate=identifier)
+
+    def start_system_ops(self,name,identifier,options=None,continue_from_job=None,disposal_options=None):
+        from system_ops import describe,normalize_options
+        root,source,candidate,config=self._system_ops_source(name,identifier)
+        info=self._system_ops_description(root,source,candidate,config)
+        if not info.get('supported') or not info.get('ready'):raise ValueError(info.get('reason') or 'This arrival is not ready for system exploration')
+        if options is not None and not isinstance(options,dict):raise ValueError('System exploration options must be an object')
+        options=normalize_options(options or {},info.get('parent'))
+        continuation=None
+        if disposal_options is not None:
+            from system_disposal import normalize as disposal_settings
+            disposal_options=disposal_settings(disposal_options,info['parent'])
+            if continue_from_job is None:raise ValueError('Select a saved tour before targeting disposal')
+        if continue_from_job is not None:
+            from system_ops_continuation import read_parent
+            _,previous=self._system_ops_output(name,identifier,continue_from_job)
+            if self.system_ops_status(name,identifier,continue_from_job)['state']!='finished':raise ValueError('Select a finished tour before continuing')
+            saved,rows,hashes=read_parent(previous,identifier)
+            if saved.get('disposal',{}).get('completed'):raise ValueError('This branch already ends at atmospheric entry; select an earlier tour')
+            if saved.get('source_candidate_sha256') and saved['source_candidate_sha256']!=hashlib.sha256(source.read_bytes()).hexdigest():raise ValueError('The source candidate changed since this tour was created')
+            if options.get('correction_budget_scope')!='additional_leg' and options['max_total_correction_mps']+1e-6<saved.get('total_correction_mps',0):raise ValueError('Total correction budget is below the amount already spent')
+            from system_ops_limits import check_state
+            from system_ops import prepare_reference
+            check_options=dict(options)
+            from arrival_plane_objective import system_reference
+            pending=system_reference(info['parent'],saved['start_jd_tdb'],check_options)
+            prior=saved.get('inclination_reference') or {}
+            if pending.get('pole_vector') is not None:check_options['_reference_pole']=pending['pole_vector']
+            elif pending.get('moon_id')==prior.get('moon_id') and prior.get('pole_vector') is not None:check_options['_reference_pole']=prior['pole_vector']
+            else:prepare_reference(self.cache,info['parent'],saved['start_jd_tdb'],check_options,lambda *a,**k:None,lambda:False,(saved.get('source') or {}).get('ephemeris_sources'))
+            check_state(rows[-1,1:],info['parent'],check_options,'Saved starting orbit; raise/clear the limit or keep an earlier flyby')
+            continuation=dict(continuation_folder=str(previous),continuation_hashes=hashes,continue_from_job=continue_from_job)
+        if hasattr(self,'system_scenes'):self.system_scenes.cancel()
+        with self.lock:
+            # Include unfinished persisted jobs so restarting the GUI cannot
+            # silently create another heavy worker behind the old one.
+            for status_file in (HERE/'runs').glob('*/system_ops/*/*/status.json'):
+                run,cand,job=status_file.parents[3].name,status_file.parents[1].name,status_file.parent.name
+                if not re.fullmatch(r'[A-Za-z0-9_-]{1,100}',run) or not re.fullmatch(r'[a-f0-9]{12}',cand) or not re.fullmatch(r'[a-f0-9]{12}',job):continue
+                if read_system_json(status_file,{}).get('state') in ('running','stopping'):
+                    active=self.system_ops_status(run,cand,job)
+                    if active['state'] in ('running','stopping'):raise ValueError('A system exploration is already running. Stop it or wait for it to finish.')
+            job=secrets.token_hex(6);_,output=self._system_ops_output(name,identifier,job);output.mkdir(parents=True)
+            # Immutable job inputs leave the selected interplanetary candidate unchanged.
+            shutil.copy2(source,output/'source_candidate.json');atomic_json(output/'source_config.json',config)
+            digest=hashlib.sha256(source.read_bytes()).hexdigest()
+            request=dict(candidate_file=str(output/'source_candidate.json'),config_file=str(output/'source_config.json'),
+                cache=str(self.cache),options=options,source_candidate_id=identifier,source_candidate_sha256=digest,
+                source_run=name,created_unix=time.time())
+            if continuation:request.update(continuation)
+            if disposal_options is not None:request['disposal_options']=disposal_options
+            baseline=root/'exports'/identifier;baseline_report=read_system_json(baseline/'integration_report.json',{})
+            if (baseline/'trajectory.xyzv').is_file() and baseline_report.get('numerical_validation_passed') and baseline_report.get('source_candidate_sha256')==digest:
+                request['baseline_folder']=str(baseline)
+            atomic_json(output/'request.json',request)
+            atomic_json(output/'status.json',dict(state='running',message='Starting system exploration...',phase='preparing',started_unix=time.time(),updated_unix=time.time()))
+            try:
+                with (output/'worker.log').open('w',encoding='utf-8') as log:
+                    self.system_jobs[(name,identifier,job)]=subprocess.Popen(worker_command('system_ops_worker','--request',str(output/'request.json')),
+                        cwd=HERE,stdout=log,stderr=subprocess.STDOUT,env=worker_environment(output/'worker.log'),creationflags=subprocess.CREATE_NO_WINDOW if os.name=='nt' else 0)
+            except Exception as error:
+                atomic_json(output/'status.json',dict(state='failed',message='Unable to start system exploration: '+str(error),updated_unix=time.time()));raise
+        return dict(self.system_ops_status(name,identifier,job),started=True,run=name,candidate=identifier)
+
+    def system_ops_status(self,name,identifier,job=None):
+        if not isinstance(identifier,str) or not re.fullmatch(r'[a-f0-9]{12}',identifier):raise ValueError('Invalid candidate ID')
+        root=self.folder(name).resolve();parent=(root/'system_ops'/identifier).resolve()
+        if not parent.is_relative_to(root):raise ValueError('System exploration folder is outside this run')
+        paths=sorted((p for p in parent.glob('*/status.json') if re.fullmatch(r'[a-f0-9]{12}',p.parent.name)),key=lambda p:p.parent.name) if parent.exists() else []
+        histories=[]
+        for path in paths:
+            if not path.resolve().is_relative_to(root):continue
+            row=read_system_json(path,{})
+            started=float(row.get('started_unix',0))
+            report=read_system_json(path.parent/'report.json',{})
+            histories.append(dict(flybys=report.get('count'),focus_moon=report.get('focus_moon'),final_inclination_deg=report.get('final_inclination_deg'),capture_only=report.get('capture_only'),job=path.parent.name,state=row.get('state','unknown'),message=row.get('message',''),started_unix=started,started_utc=datetime.fromtimestamp(started,timezone.utc).isoformat(timespec='seconds').replace('+00:00','Z')))
+        histories.sort(key=lambda q:q['started_unix'],reverse=True)
+        if job is None:
+            if not histories:return dict(state='none',job=None,report=None,preview=None,files=[],histories=[])
+            job=histories[0]['job']
+        _,output=self._system_ops_output(name,identifier,job)
+        status=read_system_json(output/'status.json',dict(state='none'))
+        process=self.system_jobs.get((name,identifier,job))
+        if status.get('state') in ('running','stopping'):
+            if process is not None and process.poll() is not None:
+                status=dict(status,state='stopped' if (output/'stop.request').exists() else 'failed',
+                    message='System exploration stopped; saved outputs preserved.' if (output/'stop.request').exists() else 'System worker exited unexpectedly; inspect worker.log.',updated_unix=time.time())
+                atomic_json(output/'status.json',status)
+            elif process is None:
+                # An app restart loses the subprocess handle. Ask the old worker
+                # to stop; its heartbeat/terminal status remains authoritative.
+                (output/'stop.request').touch()
+                fresh=time.time()-float(status.get('updated_unix',status.get('started_unix',0)))<30.
+                status=dict(status,state='stopping' if fresh else 'failed',message='The app restarted; stopping the previous system worker.' if fresh else 'System worker was interrupted by an app restart; saved outputs preserved.')
+                atomic_json(output/'status.json',status)
+        files=[p.name for p in output.iterdir() if p.is_file() and p.suffix.lower() in ('.json','.csv','.xyzv','.png','.txt','.log','.html','.zip')] if output.is_dir() else []
+        package=None
+        packages=sorted(output.glob('packages/*/status.json'),key=lambda p:p.stat().st_mtime,reverse=True) if output.is_dir() else []
+        if packages and re.fullmatch(r'[a-f0-9]{12}',packages[0].parent.name):
+            package=self.system_package_status(name,identifier,job,packages[0].parent.name)
+        progress={k:v for k,v in status.items() if k not in ('state','message','pid','started_unix','updated_unix','elapsed_seconds','report','preview')}
+        return dict(status,progress=progress,job=job,run=name,candidate=identifier,report=read_system_json(output/'report.json'),preview=read_system_json(output/'preview.json'),
+            error=read_system_json(output/'error.json'),file_base=output.relative_to(root).as_posix(),files=files,histories=histories,package=package)
+
+    def system_ops_attempts(self,name,identifier,job,offset=0,limit=100):
+        from system_attempt_log import read
+        _,folder=self._system_ops_output(name,identifier,job)
+        return read(folder,offset,limit)
+
+    def stop_system_ops(self,name,identifier,job):
+        status=self.system_ops_status(name,identifier,job);_,output=self._system_ops_output(name,identifier,job)
+        if status['state'] in ('running','stopping'):
+            (output/'stop.request').touch()
+            saved=read_system_json(output/'status.json',{});atomic_json(output/'status.json',dict(saved,state='stopping',message='Stopping system exploration; preserving saved outputs.'))
+            process=self.system_jobs.get((name,identifier,job))
+            if process is not None:
+                def finish_stop():
+                    try:process.wait(timeout=10.)
+                    except subprocess.TimeoutExpired:
+                        process.terminate()
+                        try:process.wait(timeout=3.)
+                        except subprocess.TimeoutExpired:process.kill();process.wait(timeout=3.)
+                    with self.lock:
+                        latest=read_system_json(output/'status.json',{})
+                        if latest.get('state') in ('running','stopping') and output.is_dir():
+                            try:atomic_json(output/'status.json',dict(latest,state='stopped',message='System exploration stopped; saved outputs preserved.',updated_unix=time.time()))
+                            except FileNotFoundError:pass  # A removed run should not be recreated by a late stop callback.
+                threading.Thread(target=finish_stop,daemon=True).start()
+        return dict(self.system_ops_status(name,identifier,job),stopping=status['state'] in ('running','stopping'))
+
+    def close_system_jobs(self):
+        for (name,identifier,job,export),process in list(self.system_package_jobs.items()):
+            if process.poll() is None:
+                _,out=self._system_ops_output(name,identifier,job)
+                (out/'packages'/export/'stop.request').touch()
+        for (name,identifier,job),process in list(self.system_jobs.items()):
+            if process.poll() is None:self.stop_system_ops(name,identifier,job)
+
+    def transfer_system_ops(self,name,identifier,job):
+        from system_mission_transfer import build
+        _,study=self._system_ops_output(name,identifier,job)
+        document=build(study,self.cache);atomic_json(study/'portable_mission.json',document)
+        return dict(file=(study/'portable_mission.json').relative_to(self.folder(name)).as_posix())
+
+    def import_system_mission(self,document):
+        from system_mission_transfer import install
+        if document.get('format')=='rolamgas-electric-mission':
+            from electric_community import install as install_electric
+            return install_electric(document,HERE/'runs',self.cache)
+        owner=install(document,HERE/'runs',self.cache)
+        self.tour_index().updated=0.
+        return owner
+
+    def share_system_mission(self,name,identifier,job):
+        from mission_sharing import share_tour
+        _,study=self._system_ops_output(name,identifier,job)
+        return share_tour(study,self.cache)
+
+    def package_system_ops(self,name,identifier,job,options=None):
+        from system_ops_export import validate_options
+        from system_ops_continuation import read_parent
+        root,study=self._system_ops_output(name,identifier,job)
+        if self.system_ops_status(name,identifier,job)['state']!='finished':raise ValueError('Finish the system tour before packaging')
+        report,rows,hashes=read_parent(study,identifier)
+        options=validate_options(options or {},report['parent'])
+        with self.lock:
+            for key,proc in self.system_package_jobs.items():
+                if proc.poll() is None:raise ValueError('A system package is already being built')
+            export=secrets.token_hex(6);output=study/'packages'/export;output.mkdir(parents=True)
+            request=dict(study_folder=str(study),study_hashes=hashes,cache=str(self.cache),options=options,
+                candidate_file=str(study/'source_candidate.json'),config_file=str(study/'source_config.json'))
+            atomic_json(output/'request.json',request)
+            atomic_json(output/'status.json',dict(state='running',message='Preparing the Celestia system-tour package...',started_unix=time.time()))
+            try:
+                with (output/'worker.log').open('w',encoding='utf-8') as log:
+                    self.system_package_jobs[(name,identifier,job,export)]=subprocess.Popen(worker_command('system_ops_export','--request',str(output/'request.json')),
+                        cwd=HERE,stdout=log,stderr=subprocess.STDOUT,env=worker_environment(output/'worker.log'),creationflags=subprocess.CREATE_NO_WINDOW if os.name=='nt' else 0)
+            except Exception as error:
+                atomic_json(output/'status.json',dict(state='failed',message=str(error)));raise
+        return self.system_package_status(name,identifier,job,export)
+
+    def stop_system_package(self,name,identifier,job,export):
+        status=self.system_package_status(name,identifier,job,export)
+        _,study=self._system_ops_output(name,identifier,job);output=study/'packages'/export
+        if status['state'] in ('running','stopping'):
+            (output/'stop.request').touch()
+            saved=read_system_json(output/'status.json',{})
+            atomic_json(output/'status.json',dict(saved,state='stopping',message='Stopping package export; the saved tour is unchanged.'))
+            process=self.system_package_jobs.get((name,identifier,job,export))
+            if process is not None:
+                def finish():
+                    try:process.wait(timeout=10.)
+                    except subprocess.TimeoutExpired:
+                        process.terminate()
+                        try:process.wait(timeout=3.)
+                        except subprocess.TimeoutExpired:process.kill();process.wait(timeout=3.)
+                    with self.lock:
+                        latest=read_system_json(output/'status.json',{})
+                        if latest.get('state') in ('running','stopping') and output.is_dir():
+                            try:atomic_json(output/'status.json',dict(latest,state='stopped',message='Package export stopped; the saved tour is unchanged.',updated_unix=time.time()))
+                            except FileNotFoundError:pass
+                threading.Thread(target=finish,daemon=True).start()
+        return self.system_package_status(name,identifier,job,export)
+
+    def system_package_status(self,name,identifier,job,export):
+        root,study=self._system_ops_output(name,identifier,job)
+        if not isinstance(export,str) or not re.fullmatch(r'[a-f0-9]{12}',export):raise ValueError('Invalid package ID')
+        output=(study/'packages'/export).resolve()
+        if not output.is_relative_to(root):raise ValueError('Package folder is outside this run')
+        status=read_system_json(output/'status.json',dict(state='none'))
+        process=self.system_package_jobs.get((name,identifier,job,export))
+        if status.get('state') in ('running','stopping') and (process is None or process.poll() is not None):
+            if process is None:(output/'stop.request').touch()
+            status=dict(status,state='failed',message='Package worker interrupted; saved tour is unchanged.')
+            atomic_json(output/'status.json',status)
+        result=read_system_json(output/'report.json',{})
+        return dict(status,export=export,job=job,file_base=output.relative_to(root).as_posix(),package_filename=result.get('package_filename'),report=result)
+
     def target_moon(self,name,identifier,moon_id,mode='approach',altitude_km=1000.,max_added_mps=700.,effort='quick',inclination_deg=None,target_latitude_deg=None,target_longitude_deg=None,allow_projection=False):
         from moon_targets import validate_options
         if not re.fullmatch(r'[a-f0-9]{12}',identifier):raise ValueError('Invalid candidate ID')
@@ -913,6 +1396,23 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(self.app.update_check.snapshot())
             if url.path=='/api/cache':
                 return self.json(self.app.cache_status())
+            if url.path=='/api/electric/presets':
+                from electric_propulsion import study_presets,vehicle_presets,MASS_SCALED_FIELDS
+                from electric_search import REFERENCE_VEHICLES
+                return self.json(dict(missions=study_presets(),vehicles=vehicle_presets(),recommended_vehicles=REFERENCE_VEHICLES,mass_scaled_fields=MASS_SCALED_FIELDS,jobs=self.app.electric_catalog()))
+            if url.path=='/api/system-ops/library':
+                index=self.app.tour_index();index.updated=0.;index.refresh()
+                return self.json(dict(candidates=[dict(candidate=identifier,summary=index.summary(identifier),studies=items) for identifier,items in index.by_id.items()]))
+            if url.path=='/api/arrival-inclination':
+                return self.json(self.app.arrival_inclination(params.get('run',[''])[0],params.get('candidate',[''])[0]))
+            if url.path=='/api/system-ops/info':
+                return self.json(self.app.system_ops_info(params.get('run',[''])[0],params.get('candidate',[''])[0]))
+            if url.path=='/api/system-ops/status':
+                return self.json(self.app.system_ops_status(params.get('run',[''])[0],params.get('candidate',[''])[0],params.get('job',[None])[0]))
+            if url.path=='/api/system-ops/attempts':
+                return self.json(self.app.system_ops_attempts(params.get('run',[''])[0],params.get('candidate',[''])[0],params.get('job',[''])[0],params.get('offset',[0])[0],params.get('limit',[100])[0]))
+            if url.path=='/api/electric/status':
+                return self.json(self.app.electric_status(params.get('run',[''])[0],params.get('job',[''])[0],params.get('candidate',[None])[0]))
             if url.path=='/api/runs':
                 return self.json(self.app.catalog())
             if url.path=='/api/preset':
@@ -939,9 +1439,11 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError('File is outside this run')
             elif url.path in ('/gui_assets/launch_mass_c3.png','/gui_assets/rolamgas-icon.png','/gui_assets/launch_performance_curves.json','/gui_assets/international_launch_performance.png','/gui_assets/launch_energy_reference.json','/gui_assets/interface_theme.css'):
                 path=RESOURCE_ROOT/'gui_assets'/url.path.rsplit('/',1)[-1]
+            elif url.path in tuple('/gui_assets/planet_textures/2k_'+name+'.jpg' for name in ('jupiter','saturn','uranus','neptune')):
+                path=RESOURCE_ROOT/'gui_assets'/'planet_textures'/url.path.rsplit('/',1)[-1]
             elif url.path in ('/gui_assets/fonts/Orbitron-Variable.ttf','/gui_assets/fonts/Exo2-Variable.ttf','/gui_assets/fonts/Exo2-Italic-Variable.ttf','/gui_assets/fonts/Greyscale_Basic_Bold.ttf','/gui_assets/fonts/Greyscale_Basic_Bold_Italic.ttf','/gui_assets/fonts/Greyscale_Basic_Regular.ttf','/gui_assets/fonts/Greyscale_Basic_Regular_Italic.ttf'):
                 path=RESOURCE_ROOT/'gui_assets'/'fonts'/url.path.rsplit('/',1)[-1]
-            elif url.path in ('/','/gui.html','/gui.js','/mission_metrics.js','/launch_energy_review.js','/gui.css'):
+            elif url.path in ('/','/gui.html','/gui.js','/electric_gui.js','/system_ops_gl.js','/system_ops_view.js','/system_ops_gui.js','/browser_lifecycle.js','/mission_metrics.js','/launch_energy_review.js','/gui.css'):
                 path = RESOURCE_ROOT/('gui.html' if url.path=='/' else url.path[1:])
             else:
                 self.send_error(404)
@@ -966,10 +1468,21 @@ class Handler(BaseHTTPRequestHandler):
         try:
             origin = self.headers.get('Origin','')
             allowed = (f'http://127.0.0.1:{self.server.server_port}',f'http://localhost:{self.server.server_port}')
+            # Unload beacons cannot set a custom header. Accept the session
+            # token in their small JSON body only on this lifecycle endpoint.
+            if self.path=='/api/browser-tab':
+                size=int(self.headers.get('Content-Length','0'))
+                if not 0<size<=4096:raise ValueError('Invalid tab event size')
+                value=json.loads(self.rfile.read(size))
+                if not isinstance(value,dict):raise ValueError('Invalid tab event')
+                token=self.headers.get('X-Explorer-Token') or value.get('token')
+                if not isinstance(token,str) or not secrets.compare_digest(token,self.app.token) or (origin and origin not in allowed):
+                    return self.json(dict(error='Invalid local application session'),403)
+                return self.json(self.app.browser_tabs.update(value.get('tab'),value.get('event','alive'),value.get('visible',True)))
             if self.headers.get('X-Explorer-Token')!=self.app.token or (origin and origin not in allowed):
                 return self.json(dict(error='Invalid local application session'),403)
             size = int(self.headers.get('Content-Length','0'))
-            maximum=1024*1024 if self.path in ('/api/options/export','/api/options/import','/api/trajectory/import') else 200000
+            maximum=110000000 if self.path=='/api/system-ops/import' else 1024*1024 if self.path in ('/api/options/export','/api/options/import','/api/trajectory/import') else 200000
             if not 0<size<=maximum:
                 raise ValueError('Invalid request size')
             value = json.loads(self.rfile.read(size))
@@ -993,7 +1506,10 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/recover':
                 return self.json(self.app.recover(value['run']))
             if self.path=='/api/refine':
-                return self.json(self.app.refine_candidate(value['run'],value['candidate'],value.get('days',30.),value.get('objective'),value.get('prefer_outbound_encounters')))
+                return self.json(self.app.refine_candidate(value['run'],value['candidate'],value.get('days',30.),value.get('objective'),value.get('prefer_outbound_encounters'),value.get('inclination_target')))
+            if self.path=='/api/system-ops/transfer':return self.json(self.app.transfer_system_ops(value['run'],value['candidate'],value['job']))
+            if self.path=='/api/system-ops/import':return self.json(self.app.import_system_mission(value['document']))
+            if self.path=='/api/system-ops/share':return self.json(self.app.share_system_mission(value['run'],value['candidate'],value['job']))
             if self.path=='/api/share-candidate':
                 return self.json(self.app.share_candidate(value['run'],value['candidate'],value.get('confirmed',False)))
             if self.path=='/api/return-earth':
@@ -1011,6 +1527,30 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(self.app.render_candidate(value['run'],value['candidate']))
             if self.path=='/api/integrate':
                 return self.json(self.app.integrate(value['run'],value['candidate'],value.get('arrival_altitude_km'),value.get('powered_flybys'),value.get('post_flyby_months',0.),value.get('arrival_inclination_deg'),value.get('refine_patches',True),value.get('patch_epoch_shift_days',2.)))
+            if self.path=='/api/system-ops/scene':
+                return self.json(self.app.system_scene(value['run'],value['candidate'],value.get('job'),value.get('display_moon_ids')))
+            if self.path=='/api/system-ops/scene-stop':
+                if hasattr(self.app,'system_scenes'):self.app.system_scenes.cancel(value.get('key'))
+                return self.json(dict(state='stopped'))
+            if self.path=='/api/system-ops/scene-status':
+                return self.json(self.app.system_scene_status(value['key']))
+            if self.path=='/api/system-ops/start':
+                return self.json(self.app.start_system_ops(value['run'],value['candidate'],value.get('options'),value.get('continue_from_job'),value.get('disposal_options')))
+            if self.path=='/api/system-ops/truncate':
+                return self.json(self.app.truncate_system_ops(value['run'],value['candidate'],value['job'],value['keep_encounters'],value.get('limits')))
+            if self.path=='/api/system-ops/package':
+                return self.json(self.app.package_system_ops(value['run'],value['candidate'],value['job'],value.get('options')))
+            if self.path=='/api/system-ops/package-stop':
+                return self.json(self.app.stop_system_package(value['run'],value['candidate'],value['job'],value['export']))
+            if self.path=='/api/system-ops/package-status':
+                return self.json(self.app.system_package_status(value['run'],value['candidate'],value['job'],value['export']))
+            if self.path=='/api/system-ops/stop':
+                return self.json(self.app.stop_system_ops(value['run'],value['candidate'],value['job']))
+            if self.path=='/api/electric/start':
+                if value.get('search') is not None:return self.json(self.app.start_electric_search(value.get('options'),value['search']))
+                return self.json(self.app.start_electric(value.get('options'),value.get('run'),value.get('candidate'),value.get('preset')))
+            if self.path=='/api/electric/cancel':
+                return self.json(self.app.cancel_electric(value['run'],value['job']))
             if self.path=='/api/integration/cancel':
                 return self.json(self.app.cancel_integration(value['run'],value['candidate']))
             if self.path=='/api/target-moon':
@@ -1029,15 +1569,30 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/open-package-folder':
                 return self.json(self.app.open_package_folder(value['run'],value['candidate']))
             if self.path=='/api/shutdown':
-                self.app.close_moon_jobs()
-                if self.app.process is not None and self.app.process.poll() is None:
-                    self.app.stop(self.app.active)
                 self.json(dict(closing=True))
-                threading.Thread(target=self.server.shutdown,daemon=True).start()
+                request_server_close(self.server)
                 return
             self.send_error(404)
         except Exception as exc:
             self.json(dict(error=str(exc)),400)
+
+
+def request_server_close(server):
+    with server.app.lock:
+        if server.app._closing_requested:return
+        server.app._closing_requested=True
+    def close():
+        try:server.app.close_workers()
+        finally:server.shutdown()
+    threading.Thread(target=close,daemon=True).start()
+
+
+def watch_browser_tabs(server,finished):
+    while not finished.wait(.5):
+        if server.app.browser_tabs.should_close() is True:
+            print('Last RoLaMGAS tab closed; saving work and shutting down.',flush=True)
+            request_server_close(server)
+            return
 
 
 def main():
@@ -1066,12 +1621,17 @@ def main():
     url = f'http://127.0.0.1:{server.server_port}/'
     atomic_json(instance_file,dict(url=url,version=APP_VERSION,instance_id=server.instance_id,pid=os.getpid(),runtime_path=runtime_path()))
     print('RoLaMGAS: '+url,flush=True)
+    browser_finished=threading.Event()
+    browser_watch=threading.Thread(target=watch_browser_tabs,args=(server,browser_finished),daemon=True)
+    browser_watch.start()
     if not args.no_browser:
         webbrowser.open(url)
     try:
         server.serve_forever(poll_interval=.25)
     finally:
-        app.close_moon_jobs()
+        browser_finished.set()
+        browser_watch.join(timeout=1.)
+        app.close_workers()
         app.close_renderer()
         server.server_close()
         if read_json(instance_file,{}).get('instance_id')==server.instance_id:

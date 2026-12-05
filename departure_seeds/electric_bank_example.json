@@ -1,0 +1,29 @@
+{
+  "targets": [
+    "Mercury",
+    "Venus",
+    "Earth",
+    "Mars",
+    "Jupiter",
+    "Saturn",
+    "Uranus",
+    "Neptune"
+  ],
+  "c3_values": [
+    6.25,
+    10,
+    20,
+    30,
+    45
+  ],
+  "wet_mass_kg": 6000,
+  "spacecraft_mode": "scaled_reference",
+  "launch_start": "2030-01-01",
+  "launch_end": "2050-12-31",
+  "max_attempts": 12,
+  "launch_step_days": 90,
+  "search_iterations": 60,
+  "polish_iterations": 20,
+  "max_flight_years": 25,
+  "max_arrival_vinf_kms": 15
+}

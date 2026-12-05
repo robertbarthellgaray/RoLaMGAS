@@ -143,6 +143,22 @@ class Model:
 
     def active_variables(self,values):return np.asarray(values)[self.free_indices]
 
+    def canonical_variables(self,values):
+        """Remove optimizer coordinates which cannot change this physical path."""
+        x=np.asarray(values,dtype=float).copy()
+        if self.extension:x=self.expand_variables(self.active_variables(x))
+        windows=self.config.get('event_windows_jd')
+        for i in range(self.prefix_count if self.extension else 0,self.n):
+            if windows:a,b=windows[i]
+            elif i==0:a,b=self.config['launch_jd']
+            elif i==self.n-1 and self.config.get('arrival_window_jd'):a,b=self.config['arrival_window_jd']
+            else:a,b=self.route['leg_days'][i-1]
+            if a==b:x[i]=.5
+        for j in range(len(self.dsm_legs)):
+            k=self.n+4*j
+            if np.max(np.abs(x[k+1:k+4]-.5))<1e-14:x[k]=.5
+        return x
+
     def dates(self, x):
         if self.extension:
             dates=list(self.extension['prefix']['dates_jd_tdb'])
@@ -203,6 +219,7 @@ class Model:
     def launch_c3(self,x,branches):return self.launch_solution(x,branches)['c3']
 
     def evaluate(self, x, branches,enforce_c3=True):
+        x=self.canonical_variables(x)
         if self.extension:
             x=self.expand_variables(self.active_variables(x))
             if [list(b) for b in branches[:self.prefix_count-1]]!=self.extension['prefix']['branches']:

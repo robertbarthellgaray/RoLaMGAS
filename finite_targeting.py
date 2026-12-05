@@ -85,6 +85,20 @@ def match_finite_patches(nodes,candidate,config,ep,status=lambda text:None,max_n
             for key in ['peri_in_velocity','peri_out_velocity']:
                 velocity=old[key];energy=float(velocity@velocity-2*mu/old['rp'])
                 velocities.append(rotation.apply(velocity)/np.linalg.norm(velocity)*np.sqrt(energy*speed_factor**2+2*mu/rp))
+            if old.get('arrival_plane_target'):
+                # Match the finite SOI coast by adjusting the asymptote, while
+                # enforcing the closest possible reference-plane normal at
+                # every trial. Free rigid rotations would lose the plane;
+                # freezing the whole terminal state leaves needless SOI burns.
+                from arrival_geometry import closest_plane_axis,unit
+                from integrate_export import rotate
+                old_ni=np.sqrt(old['peri_in_velocity']@old['peri_in_velocity']-2*mu/old['rp'])
+                alpha=np.arcsin(1/(1+old['rp']*old_ni*old_ni/mu))
+                direction=rotation.apply(np.sin(alpha)*old['peri_position']/old['rp']+np.cos(alpha)*unit(old['peri_in_velocity']))
+                h=closest_plane_axis(direction,old['arrival_plane_target']['pole_vector'])
+                ni=old_ni*speed_factor;alpha=np.arcsin(1/(1+rp*ni*ni/mu));tangent=rotate(direction,h,alpha)
+                position=rp*np.cross(tangent,h)
+                velocities=[np.linalg.norm(v)*tangent for v in velocities]
             result[i]=retarget_node(old,ep,position,*velocities,date,numerical)
         points={leg:np.asarray(dsms[leg]['position_km'])+1e6*x[offset:offset+3] for leg,offset in dsm_indices.items()}
         return result,points

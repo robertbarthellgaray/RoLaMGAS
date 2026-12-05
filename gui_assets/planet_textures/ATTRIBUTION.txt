@@ -1,0 +1,8 @@
+Planet textures: Solar System Scope / INOVE
+Source: https://www.solarsystemscope.com/textures/
+Original downloads: https://www.solarsystemscope.com/textures/download/2k_{jupiter,saturn,uranus,neptune}.jpg
+License: Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+Original JPEG files are bundled without image modifications. Rendered with
+lighting and pole alignment. The display does not establish an exact surface
+longitude or rotation phase. One 2048x1024 RGBA texture is resident at a time.

@@ -112,6 +112,19 @@ def target_plane_axis(direction,pole,reference,inclination_deg):
     return unit(max(choices,key=lambda h:float(h@reference)))
 
 
+def validate_plane_target(value):
+    if value is None:return None
+    if not isinstance(value,dict) or value.get('mode')!='minimize_reference_inclination':raise ValueError('Invalid arrival plane target')
+    return dict(mode='minimize_reference_inclination',pole_vector=np.round(unit(value.get('pole_vector')),14).tolist(),name=str(value.get('name') or 'Selected reference plane')[:160])
+
+
+def closest_plane_axis(direction,pole):
+    """Closest directed orbit normal in the plane normal to the asymptote."""
+    s,k=unit(direction),unit(pole);projected=k-float(k@s)*s
+    if np.linalg.norm(projected)<1e-10:raise ValueError('Incoming asymptote is parallel to the target pole; no preferred B-plane side')
+    return unit(projected)
+
+
 def capture_assessment(body,date,mu,incoming,position,velocity,requested=None):
     """Describe the arrival plane and an unapplied, coplanar circular capture."""
     pole=planet_pole(body,date);r=np.asarray(position,dtype=float);v=np.asarray(velocity,dtype=float)

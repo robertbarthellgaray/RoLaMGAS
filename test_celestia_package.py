@@ -47,7 +47,7 @@ class CelestiaPackageTests(unittest.TestCase):
                     ssc=archive.read(next(n for n in names if n.endswith('.ssc'))).decode()
                     self.assertIn('NormalizeMesh true',ssc)
                     self.assertIn('Mesh "'+filename+'"',ssc)
-                    self.assertTrue(any(n.endswith('/data/trajectory_0123456789ab.xyzv') for n in names))
+                    self.assertTrue(any(n.endswith('/data/spacecraft.xyzv') for n in names))
 
     def test_impact_report_cannot_be_silently_packaged(self):
         with tempfile.TemporaryDirectory() as folder:

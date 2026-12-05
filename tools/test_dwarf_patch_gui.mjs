@@ -13,7 +13,7 @@ test('queued package retains the selected target patch and catalog while integra
  vm.runInContext(source,ctx);await vm.runInContext('exportPackage()',ctx);
  assert.equal(payload.patch_target,true);assert.equal(payload.dwarf_catalog_path,'/opt/Celestia/data/dwarfplanets.ssc');
  assert.equal(payload.refine_patches,true);assert.equal(payload.patch_epoch_shift_days,0);
- assert.equal(payload.patch_days,730.5);assert.equal(payload.patch_step_days,1);assert.equal(ctx.state.pendingPackage.patch.step,1);
+ assert.equal(payload.patch_days,730.5);assert.equal(payload.patch_step_days,null);assert.equal(ctx.state.pendingPackage.patch.step,null); // Automatic checked interpolation is retained.
  elements.patchArrivalPlanet.checked=false;elements.dwarfCatalogPath.value='';
  assert.equal(ctx.state.pendingPackage.patch.planet,true);assert.equal(ctx.state.pendingPackage.patch.catalog,'/opt/Celestia/data/dwarfplanets.ssc');
  elements.jplPatchDays.value='60';assert.equal(ctx.state.pendingPackage.patch.days,730.5);

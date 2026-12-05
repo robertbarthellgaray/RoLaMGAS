@@ -90,8 +90,11 @@ class MoonExportTests(unittest.TestCase):
             self.assertEqual(result['moon_branch'],branch)
             self.assertEqual(result['additional_patch_burns_kms'],.002)
             with zipfile.ZipFile(out/result['filename']) as archive:
-                xyzv=next(n for n in archive.namelist() if n.endswith('/data/trajectory_'+ident+'.xyzv'))
-                self.assertEqual(archive.read(xyzv),(out/'trajectory.xyzv').read_bytes())
+                xyzv=sorted(n for n in archive.namelist() if '/data/' in n and n.endswith('.xyzv'))
+                self.assertTrue(xyzv,'Selected moon branch must supply the spacecraft playback')
+                rows=np.vstack([np.loadtxt(archive.open(name),ndmin=2) for name in xyzv])
+                rows=rows[np.argsort(rows[:,0])]
+                np.testing.assert_allclose(rows[[0,-1]],np.loadtxt(out/'trajectory.xyzv'),rtol=1e-12,atol=1e-7)
                 self.assertTrue(any(n.endswith('/reports/moon_report.json') for n in archive.namelist()))
             # Selection persists across reopening an application and does not
             # overwrite the parent trajectory folder or launch a worker.

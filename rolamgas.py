@@ -19,7 +19,13 @@ def self_check():
     compiled=bool(kepler.signatures) and bool(lamberthub.izzo2015.signatures)
     if not numpy.isfinite(error) or error>=1. or not compiled:
         raise RuntimeError('Compiled Lambert/Kepler self-check failed: '+str(error)+' km')
-    required=('gui.html','gui.js','mission_metrics.js','gui.css','sequence_database.json','gui_assets/launch_mass_c3.png','gui_assets/rolamgas-icon.png','departure_seeds/juice_departure.json','departure_seeds/eevee_chain.json','departure_seeds/historical_missions.json',
+    from low_thrust import ElectricVehicle,initial_state,_propagate,thrust_capacity
+    from ephemeris import MU_SUN
+    electric_vehicle=ElectricVehicle();electric_state=initial_state(numpy.r_[r0,va],electric_vehicle)
+    electric_end,_,_=_propagate(electric_state,numpy.array([0.,1.]),numpy.zeros((1,3)),electric_vehicle.vector(),.125,MU_SUN*DAY**2/AU**3)
+    if not numpy.isfinite(electric_end).all() or not _propagate.signatures or thrust_capacity(1.,0.,electric_vehicle.vector())<=0:
+        raise RuntimeError('Compiled electric-propulsion kernel self-check failed')
+    required=('gui.html','gui.js','electric_gui.js','system_ops_gui.js','browser_lifecycle.js','departure_seeds/electric_missions.json','mission_metrics.js','gui.css','sequence_database.json','gui_assets/launch_mass_c3.png','gui_assets/rolamgas-icon.png','departure_seeds/juice_departure.json','departure_seeds/eevee_chain.json','departure_seeds/historical_missions.json',
               'departure_seeds/mission_studies.json','departure_seeds/decadal_missions.json',
               'celestia_assets/dwarf_planet_orbits.json','celestia_assets/small_body_orbits.json','model_assets/LowPolySatPanels.3ds','model_assets/LowPolySatRTG.3ds','LICENSE')
     missing=[name for name in required if not (RESOURCE_ROOT/name).is_file()]
@@ -38,7 +44,7 @@ def self_check():
         raise RuntimeError('Verified TLS context self-check failed')
     return dict(name='RoLaMGAS',numpy=numpy.__version__,scipy=scipy.__version__,numba=numba.__version__,
         data_root=str(DATA_ROOT),scientific_self_check=dict(endpoint_error_km=error,
-        numba_kernels_compiled=compiled),bundled_resource_count=len(required),baseline_planets=len(BODIES),
+        numba_kernels_compiled=compiled,electric_propulsion_kernel_compiled=True),bundled_resource_count=len(required),baseline_planets=len(BODIES),
         certificate_verification=True,certificate_context=type(context).__module__+'.'+type(context).__name__,
         decadal_timing_seeds=sum(bool(r.get('seed_eligible')) for r in json.loads((RESOURCE_ROOT/'departure_seeds/decadal_missions.json').read_text(encoding='utf-8'))['missions']))
 
@@ -55,7 +61,7 @@ def main():
         sys.stderr=sys.stdout
     if len(sys.argv)>2 and sys.argv[1]=='--rolamgas-module':
         module=sys.argv[2]
-        if module not in ('gui_worker','integrate_export','moon_screen','moon_targeting','moon_continuation','titan_entry','mission_search','baseline_cache'):
+        if module not in ('gui_worker','system_ops_worker','system_ops_export','integrate_export','electric_propulsion','electric_search','moon_screen','moon_targeting','moon_continuation','titan_entry','mission_search','baseline_cache'):
             raise ValueError('Unsupported worker module')
         sys.argv=[module+'.py',*sys.argv[3:]]
         import runpy

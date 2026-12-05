@@ -101,12 +101,14 @@ def normalize(config, config_dir=HERE):
              branch_families=16, workers=max(1,min(4,(os.cpu_count() or 2)-1)), batches=1,
              seed=502, keep=100, cache='cache', max_ephemeris_step_days=1., sequences=[],
              route_overrides={},target_object=None,custom_leg_days=list(OTHER_DEFAULT_DAYS),search_objective='feasibility',cost_refinements=3,powered_flybys=False,
-             local_refinement=None,mercury_resonant_seeds=True,earth_return_seeds=True,historical_mission_seeds=True,append_flyby=None,
+             arrival_plane_objective=None,local_refinement=None,mercury_resonant_seeds=True,earth_return_seeds=True,historical_mission_seeds=True,append_flyby=None,
              arrival_date=None,arrival_tolerance_days=0.,transfer_direction='prograde',mission_profile='custom',c3_seed_boundary='minimum',max_venus_c3=30.,prefer_outbound_encounters=True,moon_target=None)
     unknown = set(config)-set(c)-{'event_windows','launch_jd','event_windows_jd','arrival_window_jd','effective_min_c3'}
     if unknown:
         raise ValueError(f'Unknown configuration keys: {sorted(unknown)}')
     c.update(config)
+    from arrival_plane_objective import normalize_target
+    c['arrival_plane_objective']=normalize_target(c.get('arrival_plane_objective'))
     from moon_targets import moon_intent
     c['moon_target']=moon_intent(c.get('moon_target'),c['target_object'].get('name',c['target']) if isinstance(c.get('target_object'),dict) else c['target'])
     if 'c3_seed_boundary' not in config:c['c3_seed_boundary']='maximum' if c['mission_profile']=='flyby' else 'minimum'
@@ -121,8 +123,9 @@ def normalize(config, config_dir=HERE):
             raise ValueError('Local refinement needs one sequence and explicit date windows')
         if not all(math.isfinite(float(v)) and 0<=v<=1 for v in local.get('seed_x',[])):
             raise ValueError('Local refinement seed must be finite and within bounds')
-    if c['search_objective'] not in ('feasibility','balanced','c3','dsm','arrival','time','outer_time'):
+    if c['search_objective'] not in ('feasibility','balanced','c3','dsm','arrival','time','outer_time','inclination'):
         raise ValueError('Search objective must be feasibility, balanced, c3, dsm, arrival, time or outer_time')
+    if c['search_objective']=='inclination' and c['target'] not in BODIES:raise ValueError('Arrival inclination refinement requires a planet with a known equator')
     if c['mission_profile'] not in ('custom','orbiter','flyby','inner'):
         raise ValueError('Mission profile must be custom, orbiter, flyby or inner')
     if c['transfer_direction'] not in ('prograde','retrograde','both'):
@@ -337,6 +340,15 @@ def branch_families(route, limit, seed, preferred=None):
     return [[list(v) for v in b] for b in selected[:limit]]
 
 
+def scientific_candidate_key(q):
+    """Physical dates, states and burn vectors; never unused solver coordinates."""
+    def rounded(values,digits):return [round(float(v),digits) for v in values]
+    arcs=[(round(s['start_jd'],8),round(s['end_jd'],8),rounded(s['r'],3),rounded(s['v'],9)) for s in q.get('segments',[])]
+    burns=[b for b in q.get('dsms',[])+q.get('event_burns',[]) if b.get('magnitude_kms',0)>1e-10]
+    data=[q['sequence'],q.get('bodies',[]),q.get('branches',[]),rounded(q['dates_jd_tdb'],8),arcs,burns]
+    return json.dumps(data,sort_keys=True,separators=(',',':'))
+
+
 def candidate_key(q):
     return q['launch_c3_km2_s2']/100 + q['total_dsm_kms'] + q['arrival_vinf_kms']/20 + q['duration_years']/100
 
@@ -344,6 +356,9 @@ def candidate_key(q):
 def objective_key(c):
     from encounter_preferences import preference_penalty,first_outer_years
     objective=c.get('search_objective')
+    if objective=='inclination':
+        from arrival_plane_objective import candidate_score
+        return lambda q:candidate_score(q,c.get('arrival_plane_objective'))
     if objective=='c3':return lambda q:q['launch_c3_km2_s2']+10*preference_penalty(q,c)
     if objective=='arrival':return lambda q:q['arrival_vinf_kms']+preference_penalty(q,c)
     if objective=='time':return lambda q:q['duration_years']+preference_penalty(q,c)
@@ -392,6 +407,11 @@ def job_search(job):
     venus_points,venus_stats=seed_venus_returns(historical_points+list(samples[:4]),model,branch)
     departure_seeds=departure_seeds+historical_points
     for i,point in enumerate(departure_seeds[:len(samples)]):samples[i]=point
+    distinct_samples={}
+    for sample in samples:
+        point=model.canonical_variables(sample);distinct_samples.setdefault(tuple(point),point)
+    samples=np.array(list(distinct_samples.values()))
+    if len(samples)<nsamples:print(f'{route["id"]}: {nsamples} requested samples reduce to {len(samples)} distinct trials after fixed/unused controls are removed.',flush=True)
     from cost_refinement import boundary_seed,feasibility_refine
     ranked, accepted, near = [], [], []
     boundary_seeds=[]
@@ -402,6 +422,7 @@ def job_search(job):
         if projected is not None and all(np.linalg.norm(projected[:model.n]-previous[:model.n])>.01 for previous in boundary_seeds):
             boundary_seeds.append(projected)
 
+    recorded={}
     def record(x,cost_refinement=None,known_source=None):
         try:
             q = model.evaluate(x,branch)
@@ -409,6 +430,12 @@ def job_search(job):
             return
         score = float(np.linalg.norm(model.residual(x,branch)))
         q['screening_residual_norm'] = score
+        physical_key=scientific_candidate_key(q)
+        if physical_key in recorded:return recorded[physical_key]
+        recorded[physical_key]=q
+        if c.get('arrival_plane_objective'):
+            from arrival_plane_objective import candidate_target_summary
+            q['arrival_plane_target_result']=candidate_target_summary(q,c['arrival_plane_objective'])
         if cost_refinement is not None:q['cost_refinement']=cost_refinement
         if known_source:q.update(known_source)
         q['discovered_unix'] = time.time()
@@ -510,7 +537,7 @@ def job_search(job):
                 if polished['cost_refinement']['objective_after']<=polished['cost_refinement']['objective_before']:
                     record(polished['x'],polished['cost_refinement'])
     return dict(job_id=identifier,sequence=route['id'],branch=branch,seed=seed,
-                random_evaluations=nsamples,valid_random_evaluations=valid,refinements=len(starts)+len(warm_starts)+historical_stats['refinement_attempted']+venus_stats['refinement_attempted'],known_seed_refinements=len(warm_starts),mercury_resonant_seed_rows=resonant_rows,
+                random_evaluations=len(samples),requested_random_evaluations=nsamples,collapsed_random_samples=nsamples-len(samples),valid_random_evaluations=valid,refinements=len(starts)+len(warm_starts)+historical_stats['refinement_attempted']+venus_stats['refinement_attempted'],known_seed_refinements=len(warm_starts),mercury_resonant_seed_rows=resonant_rows,
                 appended_return_roots=len(root_seeds),earth_return_departure_seeds=departure_seed_stats,historical_mission_seeds=historical_stats,
                 venus_resonant_shooting_seeds=venus_stats,
                 c3_seed_boundary=c.get('c3_seed_boundary','minimum'),c3_boundary_seed_count=len(boundary_seeds),
@@ -549,9 +576,11 @@ def summarize(jobs, c, reused=None, reused_near=None):
     near = sorted([q for job in jobs for q in job['near_misses'] if in_energy_range(q)],key=lambda q:q['screening_residual_norm'])
     seen=set();diagnostics=[]
     for q in near:
-        key=json.dumps([q['sequence'],q['branches'],q['dates_jd_tdb'],q['x']],sort_keys=True)
+        key=scientific_candidate_key(q)
         if key not in seen:diagnostics.append(q);seen.add(key)
     near=diagnostics
+    chosen_keys={scientific_candidate_key(p) for p in chosen}
+    near=[q for q in near if scientific_candidate_key(q) not in chosen_keys]
     for q in chosen+near:
         identity = json.dumps([q['sequence'],q['branches'],q['dates_jd_tdb'],q['x']],sort_keys=True)
         q['id'] = hashlib.sha256(identity.encode()).hexdigest()[:12]

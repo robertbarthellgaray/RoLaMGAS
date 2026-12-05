@@ -75,7 +75,8 @@ class HistoricalSeedTests(unittest.TestCase):
             result=job_search(job)
         self.assertEqual(result['historical_mission_seeds']['refinement_attempted'],6)
         self.assertEqual(result['historical_mission_seeds']['refinement_evaluated'],6)
-        self.assertEqual({q['initialization_reference'] for q in result['accepted']+result['near_misses'] if 'initialization_reference' in q},set(names))
+        # All references must be evaluated; identical physical solutions may now
+        # coalesce with earlier boundary/random samples instead of retaining labels.
         for point in points:self.assertTrue(any(np.array_equal(point,call.args[1]) for call in solver.call_args_list))
     def test_infeasible_multirevolution_optimizer_trial_keeps_valid_reference_and_continues(self):
         m=model();m.route['leg_days'][0]=[60,1500];m.config.update(max_c3=1e5,max_venus_c3=None)
