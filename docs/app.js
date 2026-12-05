@@ -1,3 +1,4 @@
+import {engineEvents} from './propulsion_events.js?v=20261204engine';
 import {libraryProgress,selectionLoading} from './library_progress.js?v=20261120local-loading';
 import {appendMissionAddons} from './mission_addons.js?v=20261120addons';
 import {combinedMismatch} from './mismatch_screen.js?v=20261119motion';
@@ -335,13 +336,13 @@ async function selectCandidate(id) {
     const metrics = [ ['Launch C3', fmt(c.c3), 'km²/s²'], [c.propulsion_mode==='electric'?'Integrated electric Δv':'Modeled cruise Δv', fmt(c.burns_mps,c.burns_mps>0&&c.burns_mps<.1?3:1), 'm/s'], ['Arrival V∞', fmt(c.vinf), 'km/s'], ['Flight time', fmt(c.years), 'years'] ];
     $('metrics').innerHTML = metrics.map(([label,value,unit]) => `<div class="metric"><p>${label}</p><strong>${value}</strong><small>${unit}</small></div>`).join('');
     renderFlybyDiagnostics(c);
-    const events = [...c.events.map(e => ({...e, burn:false})), ...c.burns.filter(globalThis.MissionMetrics.visibleManeuver).map(b => ({...b, burn:true}))].sort((a,b) => a.jd - b.jd);
+    const events = [...c.events.map(e => ({...e, burn:false})), ...c.burns.filter(globalThis.MissionMetrics.visibleManeuver).map(b => ({...b, burn:true})), ...engineEvents(c)].sort((a,b) => a.jd - b.jd);
     $('events').innerHTML = events.map(e => {
-      const f = c.flybys.find(f => Math.abs(f.jd - e.jd) < .0001);
-      let detail = e.burn ? `${fmt(e.magnitude_mps,2)} m/s` : e.kind;
+      const f = !e.engine_state && c.flybys.find(f => Math.abs(f.jd - e.jd) < .0001);
+      let detail = e.engine_state ? e.detail : e.burn ? `${fmt(e.magnitude_mps,2)} m/s` : e.kind;
       if (e.altitude_km != null) detail += ` · ${fmt(e.altitude_km,0)} km altitude`;
       if (f) detail = `${fmt(f.altitude_km,0)} km inferred altitude · ${fmt(f.mismatch_mps,3)} m/s |ΔV∞|${f.powered_mps ? ` · ${fmt(f.powered_mps,1)} m/s powered` : ''}`;
-      return `<tr><td><i class="event-dot ${e.burn?'burn-dot':''}"></i>${escapeHtml(e.burn ? e.kind : e.body)}</td><td>${escapeHtml(e.date.replace('T',' ').replace(/\.[0-9]+(?= TDB)/,'').replace(' TDB',''))}</td><td>${e.jd.toFixed(6)}</td><td>${escapeHtml(detail)}</td></tr>`;
+      return `<tr><td><i class="event-dot ${e.engine_state==='ON'?'burn-dot':e.burn?'burn-dot':''}"></i>${escapeHtml(e.burn || e.engine_state ? e.kind : e.body)}</td><td>${escapeHtml(e.date.replace('T',' ').replace(/\.[0-9]+(?= TDB)/,'').replace(' TDB',''))}</td><td>${e.jd.toFixed(6)}</td><td>${escapeHtml(detail)}</td></tr>`;
     }).join('');
     $('model-note').textContent = [c.mission_note,c.note].filter(Boolean).join(' ');renderLaunchPerformance();updateParkingEstimate();renderSequenceComparison();updateAnimationStatus();
     const labels = {source:'Data source', credit:'Original trajectory credit', coordinates:'Coordinates', time_scale:'Time scale', plot_units:'Preview units', candidate_id:'Candidate', speed_tolerance_mps:'Saved speed tolerance (m/s)', sha256:'XYZV SHA-256', export_units:'Export columns', ephemerides:'Ephemerides', planet_arcs:'Planet context',target_horizons_id:'Horizons target ID',target_ephemeris:'Target representation'};
@@ -592,9 +593,9 @@ async function exportPdf(){
  const floors=Object.fromEntries([...document.querySelectorAll('[data-correction-floor]')].map(input=>[input.dataset.correctionFloor,Number(input.value)]));
  exportingPdf=true;$('download-pdf').disabled=true;status.textContent='Preparing the PDF and checking available flyby altitudes…';
  try{
-  const {trajectoryPdf}=await import('./trajectory_pdf.js?v=20261115pdf');let estimates=[],estimateNote='';
+  const {trajectoryPdf}=await import('./trajectory_pdf.js?v=20261204engine');let estimates=[],estimateNote='';
   const missing=candidate.events.some((e,i)=>i>0&&i<candidate.events.length-1&&!Number.isFinite(e.altitude_km)&&!candidate.flybys?.some(f=>Math.abs(f.jd-e.jd)<.0001&&Number.isFinite(f.altitude_km)));
-  if(missing)try{
+  if(missing&&candidate.propulsion_mode!=='electric')try{
    let record=candidate.community_record||candidate.desktop_record;
    if(!record&&candidate.desktop_record_url){record=await fetchJson(candidate.desktop_record_url);candidate.desktop_record=record;}
    if(record){

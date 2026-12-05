@@ -1,3 +1,4 @@
+import {engineEvents} from './propulsion_events.js?v=20261204engine';
 // PDF reports use the selected candidate's saved numbers and optional, labeled
 // JPL-context flyby estimates. No trajectory search or propagation is performed.
 const finite=value=>typeof value==='number'&&Number.isFinite(value);
@@ -20,12 +21,14 @@ export function reportModel(candidate,{title='',estimates=[],estimateNote='',sou
   return {name:event.body||event.kind||'Encounter',jd:event.jd,date:event.date||'',altitude,altitudeBasis,isFlyby:index>0&&index<c.events.length-1,details:details.join('\n')};
  });
  const burns=(c.burns||[]).filter(nonzeroBurn).map(b=>({name:b.kind||'DSM',jd:b.jd,date:b.date||'',altitude:null,altitudeBasis:'',details:`Δv ${number(b.magnitude_mps,3)} m/s`,burn:true}));
- const rows=[...events,...burns].sort((a,b)=>a.jd-b.jd),notes=[];
+ const engine=engineEvents(c).map(e=>({name:e.kind,jd:e.jd,date:e.date,altitude:null,altitudeBasis:'',isFlyby:false,engine_state:e.engine_state,details:e.detail}));
+ const rows=[...events,...burns,...engine].sort((a,b)=>a.jd-b.jd),notes=[];
+ if(engine.length)notes.push('Thruster ON / OFF dates are from the saved duty-averaged electric propulsion model, not flight telemetry.');
  if(events.some(e=>e.altitudeBasis==='Inferred'))notes.push('Inferred altitudes come from saved asymptotic flyby turns; they are not propagated closest approaches.');
  if(events.some(e=>e.altitudeBasis==='Estimated'))notes.push('Estimated altitudes use interpolated JPL context and a common-periapsis construction; they are not finite-radius validation.');
  if(events.some((e,i)=>i>0&&i<events.length-1&&e.altitude===null))notes.push('Not available means no usable flyby altitude was saved or could be estimated for this encounter.');
  if(estimateNote)notes.push(estimateNote);
- notes.push('DSM / cruise Δv is the saved modeled cruise budget. Launch injection and capture are excluded; unresolved flyby gaps are not correction burns.');
+ notes.push(c.propulsion_mode==='electric'?'Electric Δv is the integrated thrust acceleration over the saved cruise. Launch injection, capture and separate chemical corrections are excluded.':'DSM / cruise Δv is the saved modeled cruise budget. Launch injection and capture are excluded; unresolved flyby gaps are not correction burns.');
  const mismatch=c.validation?.max_vinf_mismatch_mps??c.community_record?.metrics?.max_vinf_mismatch_mps??c.mismatch_max_mps;
  if(finite(mismatch)&&mismatch>100)notes.push(`Unresolved flyby continuity: maximum saved V∞ speed gap ${number(mismatch,2)} m/s.`);
  if(c.research_altitude_exception)notes.push(c.research_altitude_exception);
@@ -33,7 +36,7 @@ export function reportModel(candidate,{title='',estimates=[],estimateNote='',sou
  if(c.trajectory_files?.finite_radius)notes.push('Figures describe the selected preview candidate. Its finite-radius trajectory download can have adjusted dates and additional patch burns.');
  return {sequence:c.sequence||c.title||'Trajectory',title,id:String(c.id||''),target:c.target||'',rows,notes,
   metrics:[{label:'Launch C3',value:number(c.c3,3),unit:'km²/s²'},
-   {label:'DSM / cruise Δv',value:number(c.burns_mps,finite(c.burns_mps)&&c.burns_mps>0&&c.burns_mps<.1?3:1),unit:'m/s'},
+   {label:c.propulsion_mode==='electric'?'Electric thrust Δv':'DSM / cruise Δv',value:number(c.burns_mps,finite(c.burns_mps)&&c.burns_mps>0&&c.burns_mps<.1?3:1),unit:'m/s'},
    {label:'Arrival V∞',value:number(c.vinf,3),unit:'km/s'},
    {label:'Flight time',value:number(c.years,3),unit:'years'}],
   dates:`${c.launch_date||''} → ${c.arrival_date||''} · TDB`,sourceUrl,credit:c.provenance?.credit||'',model:c.model||'Saved trajectory'};
