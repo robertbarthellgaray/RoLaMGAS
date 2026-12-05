@@ -10,7 +10,7 @@ from system_arrival_cache import find,remember,signature,sha
 
 class ArrivalCacheTests(unittest.TestCase):
     def setUp(self):
-        self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup);self.root=Path(self.temp.name)
+        self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup);self.root=Path(self.temp.name).resolve()
         self.job=self.root/'runs/first/system_ops/0123456789ab/abcdef012345';self.job.mkdir(parents=True)
         atomic_json(self.job/'source_candidate.json',dict(id='0123456789ab',bodies=['Earth','Uranus']))
         atomic_json(self.job/'source_config.json',dict(cache='old/cache',max_dsm_kms=1))

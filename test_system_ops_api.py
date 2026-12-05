@@ -20,7 +20,7 @@ JOB='abcdef123456'
 
 class SystemOpsApiTests(unittest.TestCase):
     def setUp(self):
-        self.temp=tempfile.TemporaryDirectory();self.root=Path(self.temp.name)
+        self.temp=tempfile.TemporaryDirectory();self.root=Path(self.temp.name).resolve()
         self.here=patch('gui.HERE',self.root);self.here.start()
         self.data=patch('gui.ensure_data');self.data.start()
         from gui import App
