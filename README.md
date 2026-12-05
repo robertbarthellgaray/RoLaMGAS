@@ -24,8 +24,8 @@ API key or subscription is required.
 
 ## Desktop app
 
-Download the v0.3.0-test42 package for your platform: Windows ZIP, Apple Silicon or
-Intel Mac DMG, or Debian/Ubuntu x64 DEB. They open the same local browser GUI.
+The approved Windows v0.3.0-test42 ZIP is available now. Apple Silicon/Intel Mac
+DMGs and Debian/Ubuntu x64 DEBs remain at [v0.2.10-test5](https://github.com/robertbarthellgaray/RoLaMGAS/releases/tag/rolamgas-v0.2.10-test5) for now.
 On Windows, extract the ZIP and open RoLaMGAS.exe inside the folder.
 The Mac preview is unsigned/not notarized. See [platform instructions](SHARING.md).
 Python and the scientific dependencies are bundled. The eight-planet baseline
