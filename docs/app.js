@@ -137,6 +137,7 @@ function launchGroupMarkup(group){
   </button>`).join('')}</div></details>`;
 }
 function renderList(revealId=null) {
+  if(!galleryReady)return;
   renderPlanetContext();
   const {all,rows,hidden,inferiors,monthly}=gallerySelection(),sort=$('sort').value;
   currentInferiors=inferiors;
@@ -671,7 +672,7 @@ async function syncShared(){
 try {
  loading.start(11);
  const loadSaved=path=>loading.file(fetchJson(path));
- const [data,archive,settings,names,historical,annotations,performance,publications,removals,physical,energyReference]=await Promise.all([loadSaved('data/index.json?v=20261113c'),loadSaved('data/community_seed_catalog.json?v=20261119earth').catch(()=>({candidates:[]})),loadSaved('community_config.json').catch(()=>({})),loadSaved('data/body_names.json?v=20261114names').catch(()=>({})),loadSaved('data/historical_labels.json?v=20261108b').catch(()=>({missions:[]})),loadSaved('data/mission_annotations.json?v=20261204electric2').catch(()=>({missions:{}})),loadSaved('data/launch_performance_curves.json?v=20261122silverbird').catch(()=>null),loadSaved('data/publication_dates.json?v=20261113c').catch(()=>({candidates:{}})),loadSaved('data/library_removals.json?v=20261115pdf').catch(()=>({removed:{}})),loadSaved('data/body_physical.json?v=20261116live').catch(()=>({bodies:{}})),loadSaved('data/launch_energy_reference.json?v=20261118energy2').catch(()=>null)]);
+ const [data,archive,settings,names,historical,annotations,performance,publications,removals,physical,energyReference]=await Promise.all([loadSaved('data/index.json?v=20261113c'),loadSaved('data/community_seed_catalog.json?v=20261119earth').catch(()=>({candidates:[]})),loadSaved('community_config.json').catch(()=>({})),loadSaved('data/body_names.json?v=20261114names').catch(()=>({})),loadSaved('data/historical_labels.json?v=20261108b').catch(()=>({missions:[]})),loadSaved('data/mission_annotations.json?v=20261204uopname').catch(()=>({missions:{}})),loadSaved('data/launch_performance_curves.json?v=20261122silverbird').catch(()=>null),loadSaved('data/publication_dates.json?v=20261113c').catch(()=>({candidates:{}})),loadSaved('data/library_removals.json?v=20261115pdf').catch(()=>({removed:{}})),loadSaved('data/body_physical.json?v=20261116live').catch(()=>({bodies:{}})),loadSaved('data/launch_energy_reference.json?v=20261118energy2').catch(()=>null)]);
  loading.preparing();
  await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
  launchEnergyReference=energyReference;bodyPhysical=physical;registerBodyPhysical(physical);registerBodyNames(names);registerBodyCategories(names);historicalProfiles=historical.missions||[];ownerMissions=annotations.missions||{};launchPerformance=performance;publicationHistory=publications.candidates||{};
@@ -692,6 +693,7 @@ try {
  if(filters.mission&&!filters.target){const referenced=catalog.find(c=>c.id===resolved);if(referenced&&applyTargetHash(referenced.target))makeDestinations();}
  if(catalog.some(c=>c.id===resolved)||sharedRecords.has(resolved))await selectCandidate(resolved);
  else if(filters.mission&&sharedEndpoint){try{const found=await fetchJson(sharedEndpoint+'/v1/candidates?resolve_id='+encodeURIComponent(filters.mission));if(found.candidate){displayAliases[filters.mission]=found.candidate.id;addShared([found.candidate]);updateCounts();await selectCandidate(canonicalId(found.candidate.id));}else if(libraryRemovals[filters.mission])$('plot-message').textContent='This trajectory was removed: '+libraryRemovals[filters.mission].reason;}catch{}}
+ if(filters.mission&&!filters.target&&selected&&applyTargetHash(selected.target))makeDestinations();
  galleryReady=true;renderList();if(!sharedEndpoint)loading.complete(catalog.length);syncShared();setInterval(()=>{if(!document.hidden)syncShared()},30000);
 } catch(e) {
  loading.failed();$('trajectory-loading').hidden=true;$('result-count').textContent='Catalog unavailable';$('candidate-list').innerHTML=`<p class="empty">${escapeHtml(e.message)} Reload the page to retry.</p>`;$('mission-view').setAttribute('aria-busy','false');

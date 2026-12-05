@@ -789,7 +789,7 @@
       "note": "EVEdvEdvX; 0.886 km/s cruise DSMs plus 1.208 km/s ideal arrival cancellation. Feasible iterate; optimizer reached its iteration limit. Sun-only Lambert coasts and instantaneous flyby screening; not a Rosetta recreation or n-body-validated comet proximity orbit."
     },
     "926482bb7fe3eb80aeb4362eedef37fb32fd12710c98dee9c2f8938ffcaa2a29": {
-      "label": "UOP2026 - ELECTRIC",
+      "label": "Uranus Orbiter and Probe - Solar Electric Propulsion Study (2026)",
       "mission_kind": "reconstruction",
       "featured_priority": 9,
       "moon_tour_available": true,
