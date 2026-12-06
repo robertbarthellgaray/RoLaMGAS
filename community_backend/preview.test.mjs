@@ -22,7 +22,10 @@ test('full archive remains browsable beyond the live API result cap',()=>{
 test('interactive playback and CSV/XYZV keep analytic two-body velocities',()=>{
  const AU=149597870.7,mu=132712440041.27942,v=Math.sqrt(mu/AU),period=2*Math.PI*Math.sqrt(AU**3/mu),[r,speed]=state([AU,0,0],[0,v,0],period/4);
  assert.ok(Math.abs(r[0])<.01);assert.ok(Math.abs(speed[0]+v)<1e-8);assert.ok(Math.abs(speed[1])<1e-8);
- const record=JSON.parse(readFileSync(new URL('../docs/data/community_seed_catalog.json',import.meta.url),'utf8')).candidates[0],c=caseFor(record);
+ // The refreshed archive can begin with an electric mission. This check is
+ // specifically for analytic chemical Lambert coasts, independent of ordering.
+ const record=JSON.parse(readFileSync(new URL('../docs/data/community_seed_catalog.json',import.meta.url),'utf8')).candidates.find(r=>r.propulsion_mode!=='electric'&&r.segments?.length);
+ assert.ok(record,'Archive contains an analytic chemical trajectory');const c=caseFor(record);
  assert.equal(c.events.length,record.body_ids.length);assert.equal(c.paths.length,record.segments.length);
  const csv=trajectoryText(record,'csv').trim().split('\n'),rows=csv.slice(1).map(line=>line.split(',').map(Number));
  assert.equal(rows[0].length,7);assert.ok(rows.flat().every(Number.isFinite));assert.ok(rows.every((row,i)=>!i||row[0]>rows[i-1][0]));
