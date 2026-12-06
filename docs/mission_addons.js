@@ -28,6 +28,27 @@ export const MISSION_ADDONS = [
     "mission_ids": [
       "c16155480c4d"
     ]
+  },
+  {
+    "title": "Dragonfly",
+    "source_url": "https://celestia.mobi/resources/item/1C974AAE-D374-4254-B232-045151449537",
+    "mission_ids": [
+      "dragonfly-titan-entry-2035"
+    ]
+  },
+  {
+    "title": "Triton Ocean World Surveyor",
+    "source_url": "https://celestia.mobi/resources/item/C9396B5D-51D1-4E4D-9217-1C3C2499DF89",
+    "mission_ids": [
+      "8e3abb6cbaf4d3feb87d2eec8548ae6a31b70ce0a4e2b1b9e67decde99cccff3"
+    ]
+  },
+  {
+    "title": "Uranus Orbiter and Probe v2026",
+    "source_url": "https://celestia.mobi/resources/item/792077BC-7F69-4451-A7FB-CA49AE0205F6",
+    "mission_ids": [
+      "926482bb7fe3eb80aeb4362eedef37fb32fd12710c98dee9c2f8938ffcaa2a29"
+    ]
   }
 ];
 export function missionAddons(candidate,resolve=id=>id){

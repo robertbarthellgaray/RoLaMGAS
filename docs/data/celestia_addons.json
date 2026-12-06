@@ -132,7 +132,10 @@
       "image_height": 720,
       "image_sha256": "2b9590eabc1af56b299450877397e9e4074d105a7c6d8ed2603d782e73222d09",
       "image_note": "Resized to a maximum of 1280 × 720 pixels for the gallery.",
-      "dependencies": []
+      "dependencies": [],
+      "mission_ids": [
+        "dragonfly-titan-entry-2035"
+      ]
     },
     {
       "id": "C9396B5D-51D1-4E4D-9217-1C3C2499DF89",
@@ -148,7 +151,10 @@
       "image_height": 720,
       "image_sha256": "2ff184303153a2488f8145aff8586713554b2b9312ba3beddd874d7b3b6fb7cd",
       "image_note": "Resized to a maximum of 1280 × 720 pixels for the gallery.",
-      "dependencies": []
+      "dependencies": [],
+      "mission_ids": [
+        "8e3abb6cbaf4d3feb87d2eec8548ae6a31b70ce0a4e2b1b9e67decde99cccff3"
+      ]
     },
     {
       "id": "792077BC-7F69-4451-A7FB-CA49AE0205F6",
@@ -164,7 +170,10 @@
       "image_height": 720,
       "image_sha256": "fd516d002b9371e94dae2424c8733b6a607780f652b90a88b34c4a10c74af9ed",
       "image_note": "Resized to a maximum of 1280 × 720 pixels for the gallery.",
-      "dependencies": []
+      "dependencies": [],
+      "mission_ids": [
+        "926482bb7fe3eb80aeb4362eedef37fb32fd12710c98dee9c2f8938ffcaa2a29"
+      ]
     }
   ],
   "updated_at": "2026-12-06T20:08:17.881749+00:00"
