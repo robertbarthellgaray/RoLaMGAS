@@ -1,7 +1,7 @@
 {
   "author_page": "https://celestia.mobi/resources/author/MartianBuilder",
   "retrieved_at": "2026-11-20T19:36:37.433147+00:00",
-  "spacecraft_count": 5,
+  "spacecraft_count": 8,
   "assets": [
     {
       "id": "1955C443-C52C-419B-9736-6703F37ADE65",
@@ -116,6 +116,56 @@
       "mission_ids": [
         "c16155480c4d"
       ]
+    },
+    {
+      "id": "1C974AAE-D374-4254-B232-045151449537",
+      "slug": "dragonfly",
+      "title": "Dragonfly",
+      "authors": [
+        "MartianBuilder",
+        "DaveBowman2001"
+      ],
+      "source_url": "https://celestia.mobi/resources/item/1C974AAE-D374-4254-B232-045151449537",
+      "image_source_url": "https://celestia.mobi/resources/item/1C974AAE-D374-4254-B232-045151449537/cover.jpg",
+      "image": "images/celestia/dragonfly.jpg",
+      "image_width": 1280,
+      "image_height": 720,
+      "image_sha256": "2b9590eabc1af56b299450877397e9e4074d105a7c6d8ed2603d782e73222d09",
+      "image_note": "Resized to a maximum of 1280 × 720 pixels for the gallery.",
+      "dependencies": []
+    },
+    {
+      "id": "C9396B5D-51D1-4E4D-9217-1C3C2499DF89",
+      "slug": "triton-ocean-world-surveyor",
+      "title": "Triton Ocean World Surveyor",
+      "authors": [
+        "MartianBuilder"
+      ],
+      "source_url": "https://celestia.mobi/resources/item/C9396B5D-51D1-4E4D-9217-1C3C2499DF89",
+      "image_source_url": "https://celestia.mobi/resources/item/C9396B5D-51D1-4E4D-9217-1C3C2499DF89/cover.jpg",
+      "image": "images/celestia/triton-ocean-world-surveyor.jpg",
+      "image_width": 1280,
+      "image_height": 720,
+      "image_sha256": "2ff184303153a2488f8145aff8586713554b2b9312ba3beddd874d7b3b6fb7cd",
+      "image_note": "Resized to a maximum of 1280 × 720 pixels for the gallery.",
+      "dependencies": []
+    },
+    {
+      "id": "792077BC-7F69-4451-A7FB-CA49AE0205F6",
+      "slug": "uranus-orbiter-probe-sep",
+      "title": "Uranus Orbiter and Probe v2026",
+      "authors": [
+        "MartianBuilder"
+      ],
+      "source_url": "https://celestia.mobi/resources/item/792077BC-7F69-4451-A7FB-CA49AE0205F6",
+      "image_source_url": "https://celestia.mobi/resources/item/792077BC-7F69-4451-A7FB-CA49AE0205F6/cover.jpg",
+      "image": "images/celestia/uranus-orbiter-probe-sep.jpg",
+      "image_width": 1280,
+      "image_height": 720,
+      "image_sha256": "fd516d002b9371e94dae2424c8733b6a607780f652b90a88b34c4a10c74af9ed",
+      "image_note": "Resized to a maximum of 1280 × 720 pixels for the gallery.",
+      "dependencies": []
     }
-  ]
+  ],
+  "updated_at": "2026-12-06T20:08:17.881749+00:00"
 }

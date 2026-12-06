@@ -15,7 +15,7 @@ test('mission links are visible external addon pages rather than downloads',()=>
 });
 test('INFINITY showcase retains artwork attribution, image integrity and two-way links',()=>{
  const data=JSON.parse(read('data/celestia_addons.json')),addon=data.assets.find(a=>a.slug==='infinity'),html=read('celestia.html');
- assert.equal(data.spacecraft_count,5);assert.equal(addon.id,'BB56D66D-38AC-4712-ACB5-492916136ED3');assert.equal(addon.trajectory_credit,'ReachStar on Bilibili');
+ assert.equal(data.spacecraft_count,8);assert.equal(addon.id,'BB56D66D-38AC-4712-ACB5-492916136ED3');assert.equal(addon.trajectory_credit,'ReachStar on Bilibili');
  assert.equal(createHash('sha256').update(fs.readFileSync(new URL('../docs/'+addon.image,import.meta.url))).digest('hex'),addon.image_sha256);
  assert.ok(html.includes(addon.source_url));assert.ok(html.includes('Original trajectory: ReachStar on Bilibili'));
  for(const a of data.assets.filter(a=>a.mission_ids?.length))assert.ok(html.includes('./#mission='+a.mission_ids[0]));
@@ -24,3 +24,12 @@ test('INFINITY showcase retains artwork attribution, image integrity and two-way
 test('an exact curated association survives a repository same-day duplicate alias',()=>{
  assert.equal(missionAddons({id:'deduplicated-case'},id=>id==='c16155480c4d'?'deduplicated-case':id)[0].title,'INFINITY');
 });
+
+ test('new Dragonfly, T-OWS and solar-electric UOP cards include images, credits and install links',()=>{
+ const data=JSON.parse(read('data/celestia_addons.json')),html=read('celestia.html');
+ for(const slug of ['dragonfly','triton-ocean-world-surveyor','uranus-orbiter-probe-sep']){
+ const addon=data.assets.find(a=>a.slug===slug);assert.ok(addon);assert.ok(html.includes(addon.source_url));assert.ok(html.includes('celaddon://item?item='+addon.id));
+ assert.equal(createHash('sha256').update(fs.readFileSync(new URL('../docs/'+addon.image,import.meta.url))).digest('hex'),addon.image_sha256);
+ for(const author of addon.authors)assert.ok(html.includes('resources/author/'+author));
+ }
+ });

@@ -1,3 +1,4 @@
+import {comparisonMarker} from './chart_markers.js?v=20261206electric';
 import {engineEvents} from './propulsion_events.js?v=20261204engine';
 import {libraryProgress,selectionLoading} from './library_progress.js?v=20261120local-loading';
 import {appendMissionAddons} from './mission_addons.js?v=20261120addons';
@@ -176,15 +177,15 @@ function drawTradeoff(rows=visibleRows()){
  const available=matchingRows(true),palette=sequenceColors(targetRows()),m=MissionMetrics.chartModel(rows,webChartOptions(),palette);
  $('chart-sampling-note').hidden=!m.sampledDates;
  $('chart-color-legend').hidden=m.color==='sequence'||!m.points.length;$('chart-color-legend').innerHTML=MissionMetrics.chartColorLegend(m);
- $('tradeoff-legend').innerHTML=`<button type="button" data-sequence="" aria-pressed="${!selectedSequences.size}">All sequences</button>`+[...palette].filter(([sequence])=>available.some(c=>c.sequence===sequence)).map(([sequence,color])=>`<button type="button" data-sequence="${escapeHtml(sequence)}" aria-pressed="${selectedSequences.has(sequence)}" aria-label="${selectedSequences.has(sequence)?'Remove':'Select'} ${escapeHtml(sequence)} trajectories">${m.color==='sequence'?`<i class="sequence-swatch" style="background:${color}"></i>`:''}${escapeHtml(sequence)}</button>`).join('');
+ $('tradeoff-legend').innerHTML=`<span class="propulsion-marker-key" aria-label="Marker shapes: circles are chemical propulsion, squares are electric propulsion">○ Chemical · □ Electric</span><button type="button" data-sequence="" aria-pressed="${!selectedSequences.size}">All sequences</button>`+[...palette].filter(([sequence])=>available.some(c=>c.sequence===sequence)).map(([sequence,color])=>`<button type="button" data-sequence="${escapeHtml(sequence)}" aria-pressed="${selectedSequences.has(sequence)}" aria-label="${selectedSequences.has(sequence)?'Remove':'Select'} ${escapeHtml(sequence)} trajectories">${m.color==='sequence'?`<i class="sequence-swatch" style="background:${color}"></i>`:''}${escapeHtml(sequence)}</button>`).join('');
  if(!m.points.length){$('tradeoff-svg').innerHTML='';$('tradeoff-status').textContent=minimumYear()>maximumYear()?'The first launch year must be at or before the last year.':rows.length?'No trajectories have valid data for the selected axes and color.':'No trajectories match these filters. Select another sequence or reset the filters.';return}
  const w=1000,h=340,left=108,right=36,top=22,bottom=65;
  let svg=MissionMetrics.chartGrid(m,{w,h,left,right,top,bottom});
  svg+=m.points.map(p=>{const c=p.row,text=`${c.sequence}, departure ${c.launch_date}, arrival ${c.arrival_date}, C3 ${fmt(c.c3)}, ${fmt(c.years,3)} years, arrival V∞ ${fmt(c.vinf,3)} km/s, modeled cruise Δv ${fmt(MissionMetrics.chartValue(c,'burns'),1)} m/s${currentInferiors.has(c.id)?'; Clearly inferior alternative':''}`;
-  return `<circle class="tradeoff-point" data-candidate="${escapeHtml(c.id)}" tabindex="0" role="button" aria-pressed="${c.id===selected?.id}" aria-label="${escapeHtml(text)}; open trajectory and downloads" cx="${left+MissionMetrics.chartPosition(p.x,m.xDomain)*(w-left-right)}" cy="${h-bottom-MissionMetrics.chartPosition(p.y,m.yDomain)*(h-top-bottom)}" r="5" fill="${p.fill}"><title>${escapeHtml(text)}</title></circle>`;
+  return comparisonMarker({row:c,x:left+MissionMetrics.chartPosition(p.x,m.xDomain)*(w-left-right),y:h-bottom-MissionMetrics.chartPosition(p.y,m.yDomain)*(h-top-bottom),fill:p.fill,selected:c.id===selected?.id,label:text});
  }).join('');
  $('tradeoff-svg').innerHTML=svg;$('tradeoff-svg').setAttribute('aria-label',`${MissionMetrics.chartMetrics[m.x].label} versus ${MissionMetrics.chartMetrics[m.y].label}; select a point to inspect and download`);
- $('tradeoff-status').textContent=`${target} · ${m.points.length} trajectories · ${Math.min(...m.points.map(p=>launchYear(p.row)))}–${Math.max(...m.points.map(p=>launchYear(p.row)))} launches. Select a dot to inspect and download.${m.skipped?' '+m.skipped+' missing selected data.':''}`;
+ $('tradeoff-status').textContent=`${target} · ${m.points.length} trajectories · ${Math.min(...m.points.map(p=>launchYear(p.row)))}–${Math.max(...m.points.map(p=>launchYear(p.row)))} launches. Select a point to inspect and download.${m.skipped?' '+m.skipped+' missing selected data.':''}`;
 }
 
 function renderFlybyDiagnostics(c){

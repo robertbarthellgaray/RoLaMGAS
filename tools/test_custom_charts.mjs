@@ -1,5 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import vm from 'node:vm';
 import '../mission_metrics.js';
+import {comparisonMarker} from '../docs/chart_markers.js';
 import {chartSettingsFromHash,withChartSettings} from '../docs/library_analysis.js';
 const m=globalThis.MissionMetrics;
 const rows=[{id:'a',sequence:'EVEEJ',status:'passes_configured_patched_conic_screen',dates_jd_tdb:[2462502.5,2465424.5],launch_c3_km2_s2:12,arrival_vinf_kms:5,total_dsm_kms:.2},
@@ -66,7 +67,9 @@ test('website uses shared chart values and keeps sequence filters independent of
  const elements={};for(const id of ['chart-x','chart-y','chart-color','tradeoff-chart','tradeoff-svg','chart-color-legend','chart-sampling-note','tradeoff-legend','tradeoff-status'])elements[id]={value:'',setAttribute(){},replaceChildren(){}};
  elements['chart-x'].value='departure';elements['chart-y'].value='arrival';elements['chart-color'].value='c3';
  const publicRows=rows.map(r=>({...r,start:r.dates_jd_tdb[0],end:r.dates_jd_tdb.at(-1),c3:r.launch_c3_km2_s2,years:m.chartValue(r,'years'),vinf:r.arrival_vinf_kms,burns_mps:r.total_dsm_kms*1000,launch_date:'2030-01-01',arrival_date:'2038-01-01'}));
- const context=vm.createContext({MissionMetrics:m,$:id=>elements[id],selectedTarget:()=> 'Jupiter',visibleRows:()=>publicRows,matchingRows:()=>publicRows,targetRows:()=>publicRows,sequenceColors:()=>new Map([['EVEEJ','red'],['EJ','blue']]),selectedSequences:new Set(),currentInferiors:new Set(),selected:null,escapeHtml:s=>String(s).replaceAll('<','&lt;'),fmt:v=>String(v),launchYear:r=>new Date((r.start-2440587.5)*86400000).getUTCFullYear()});
+ publicRows[0].propulsion_mode='electric';
+ const context=vm.createContext({comparisonMarker,MissionMetrics:m,$:id=>elements[id],selectedTarget:()=> 'Jupiter',visibleRows:()=>publicRows,matchingRows:()=>publicRows,targetRows:()=>publicRows,sequenceColors:()=>new Map([['EVEEJ','red'],['EJ','blue']]),selectedSequences:new Set(),currentInferiors:new Set(),selected:null,escapeHtml:s=>String(s).replaceAll('<','&lt;'),fmt:v=>String(v),launchYear:r=>new Date((r.start-2440587.5)*86400000).getUTCFullYear()});
  const source=fs.readFileSync(new URL('../docs/app.js',import.meta.url),'utf8');vm.runInContext(source.slice(source.indexOf('function webChartOptions()'),source.indexOf('function renderFlybyDiagnostics(c)')),context);vm.runInContext('drawTradeoff()',context);
  assert.equal((elements['tradeoff-svg'].innerHTML.match(/class="tradeoff-point"/g)||[]).length,2);assert.match(elements['tradeoff-legend'].innerHTML,/data-sequence="EVEEJ"/);assert.doesNotMatch(elements['tradeoff-legend'].innerHTML,/sequence-swatch/);assert.equal(elements['chart-sampling-note'].hidden,false);
+ assert.match(elements['tradeoff-svg'].innerHTML,/<rect[^>]+data-candidate="a"/);assert.match(elements['tradeoff-svg'].innerHTML,/<circle[^>]+data-candidate="b"/);
 });
