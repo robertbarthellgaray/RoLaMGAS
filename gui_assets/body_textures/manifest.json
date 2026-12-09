@@ -1,0 +1,126 @@
+{
+  "textures": {
+    "Phobos": {
+      "url": "/gui_assets/body_textures/phobos.jpg",
+      "license": "CC-BY-3.0",
+      "attribution": "SPDX-FileCopyrightText: 2019 Askaniy Anpilogov\nSPDX-FileCopyrightText: Stooke. P., Stooke Small Bodies Maps V3.0. MULTI-SA-MULTI-6-STOOKEMAPS-V3.0. NASA Planetary Data System, 2015\n\nSPDX-License-Identifier: CC-BY-3.0\n",
+      "sha256": "4afe31f173751d62bc721cef24493a5defe68c96caac27c9ee507331fd942fd1",
+      "source": "C:\\Program Files\\Celestia\\textures\\lores\\phobos.jpg"
+    },
+    "Deimos": {
+      "url": "/gui_assets/body_textures/deimos.jpg",
+      "license": "CC0-1.0",
+      "attribution": "SPDX-FileCopyrightText: Stooke. P., Stooke Small Bodies Maps V3.0. MULTI-SA-MULTI-6-STOOKEMAPS-V3.0. NASA Planetary Data System, 2015.\n\nSPDX-License-Identifier: CC0-1.0\n",
+      "sha256": "fbb2eb8547afe52af43ba18aae7e7c8d15e3d1f1ddd2acad4cdcb7ba5b3a99f4",
+      "source": "C:\\Program Files\\Celestia\\textures\\lores\\deimos.jpg"
+    },
+    "Io": {
+      "url": "/gui_assets/body_textures/io.png",
+      "license": "CC-BY-4.0",
+      "attribution": "SPDX-FileCopyrightText: 2024-2025 ItzImcool\nSPDX-FileCopyrightText: NASA/JPL-Caltech/ASI/USGS\nSPDX-FileCopyrightText: NASA / JPL / SwRI / MSSS / Gerald Eichst\u00e4dt / Jason Perry / John Rogers\nSPDX-FileCopyrightText: 2026 AstroChara\n\nSPDX-License-Identifier: CC-BY-4.0\n",
+      "sha256": "7927385bfc333bf56d09cb49d02aeb5e8587ff8ada16481fd7f19394afc33f1b",
+      "source": "C:\\Program Files\\Celestia\\textures\\lores\\io.png"
+    },
+    "Ganymede": {
+      "url": "/gui_assets/body_textures/ganymede.jpg",
+      "license": "CC-BY-3.0",
+      "attribution": "SPDX-FileCopyrightText: 2019 Askaniy Anpilogov\nSPDX-FileCopyrightText: NASA/JPL-Caltech/ASI/USGS\nSPDX-FileCopyrightText: NASA/JPL-Caltech/Bj\u00f6rn J\u00f3nsson\nSPDX-FileCopyrightText: NASA/JPL-Caltech/SwRI/MSSS/Brian Swift\n\nSPDX-License-Identifier: CC-BY-3.0\n",
+      "sha256": "2fd1109b047e3a57056f0aa598b2e3b8f743a0ccab49eecc685f4763004e2b67",
+      "source": "C:\\Program Files\\Celestia\\textures\\lores\\ganymede.jpg"
+    },
+    "Titan": {
+      "url": "/gui_assets/body_textures/titan.png",
+      "license": "CC-BY-3.0",
+      "attribution": "SPDX-FileCopyrightText: 2026 Askaniy Anpilogov, Pedro Garcia, AstroChara\nSPDX-FileCopyrightText: Martonchik & Orton (1994)\nSPDX-FileCopyrightText: Karkoschka et al. (2016)\nSPDX-FileCopyrightText: Seignovert et al. (2019)\nSPDX-FileCopyrightText: NASA/JPL-Caltech/ASI/USGS\nSPDX-FileCopyrightText: Caltech-JPL/Univ. of Arizona/LPG-Univ. of Nantes-CNRS\n\nSPDX-License-Identifier: CC-BY-3.0\n",
+      "sha256": "271c8a7082a0f35027bf1f87977faef08ed988cc8240f4ac6f5ca5b3b9a34e40",
+      "source": "C:\\Program Files\\Celestia\\textures\\lores\\titan.png"
+    },
+    "Ariel": {
+      "url": "/gui_assets/body_textures/ariel.jpg",
+      "license": "CC-BY-SA-4.0",
+      "attribution": "SPDX-FileCopyrightText: 2024-2026 ItzImcool\nSPDX-FileCopyrightText: 2020 Paul Schenk\nSPDX-FileCopyrightText: NASA / JPL / Ted Stryk\n\nSPDX-License-Identifier: CC-BY-SA-4.0\n",
+      "sha256": "f83074c822988a826945be90d7ecb3ecfb909218b6e1359497bb0e711c558160",
+      "source": "C:\\Program Files\\Celestia\\textures\\lores\\ariel.jpg"
+    },
+    "Umbriel": {
+      "url": "/gui_assets/body_textures/umbriel.jpg",
+      "license": "CC-BY-SA-4.0",
+      "attribution": "SPDX-FileCopyrightText: 2025-2026 ItzImcool\nSPDX-FileCopyrightText: 2020 Paul Schenk\nSPDX-FileCopyrightText: 2006 Phil Stooke\nSPDX-FileCopyrightText: NASA / JPL / Ted Stryk\n\nSPDX-License-Identifier: CC-BY-SA-4.0\n",
+      "sha256": "706004ba55d9dae34edaea094f8057902493b40ac5917ed1360b03fadf6d69aa",
+      "source": "C:\\Program Files\\Celestia\\textures\\lores\\umbriel.jpg"
+    },
+    "Titania": {
+      "url": "/gui_assets/body_textures/titania.jpg",
+      "license": "CC-BY-SA-4.0",
+      "attribution": "SPDX-FileCopyrightText: 2025-2026 ItzImcool\nSPDX-FileCopyrightText: 2020 Paul Schenk\nSPDX-FileCopyrightText: NASA / JPL / Ted Stryk\n\nSPDX-License-Identifier: CC-BY-SA-4.0\n",
+      "sha256": "574c192acf1b109426b0ae3318278553fa747a4ff1caa660954335b2a9159a24",
+      "source": "C:\\Program Files\\Celestia\\textures\\lores\\titania.jpg"
+    },
+    "Oberon": {
+      "url": "/gui_assets/body_textures/oberon.jpg",
+      "license": "CC-BY-SA-4.0",
+      "attribution": "SPDX-FileCopyrightText: 2025-2026 ItzImcool\nSPDX-FileCopyrightText: 2020 Paul Schenk\nSPDX-FileCopyrightText: NASA / JPL / Ted Stryk\n\nSPDX-License-Identifier: CC-BY-SA-4.0\n",
+      "sha256": "2d17583e24da61f22e4a913e62378fd69f43bb565959d2f6964f3429456b89b0",
+      "source": "C:\\Program Files\\Celestia\\textures\\lores\\oberon.jpg"
+    },
+    "Miranda": {
+      "url": "/gui_assets/body_textures/miranda.jpg",
+      "license": "CC-BY-SA-4.0",
+      "attribution": "SPDX-FileCopyrightText: 2025-2026 ItzImcool\nSPDX-FileCopyrightText: 2020 Paul Schenk\nSPDX-FileCopyrightText: NASA / JPL / Ted Stryk\n\nSPDX-License-Identifier: CC-BY-SA-4.0\n",
+      "sha256": "f09f4d09a56256c06fd184e8a1aeeaccef4474c2ef782a062ca5d9cb5e2385fa",
+      "source": "C:\\Program Files\\Celestia\\textures\\lores\\miranda.jpg"
+    },
+    "Triton": {
+      "url": "/gui_assets/body_textures/triton.jpg",
+      "license": "CC-BY-3.0",
+      "attribution": "SPDX-FileCopyrightText: 2018 Askaniy Anpilogov\nSPDX-FileCopyrightText: NASA/JPL-Caltech/ASI/USGS\n\nSPDX-License-Identifier: CC-BY-3.0\n",
+      "sha256": "198160e9b03d9cf89924ab1568bb99f98b3ea277e8ad9fa29081d5f91ecbc99d",
+      "source": "C:\\Program Files\\Celestia\\textures\\lores\\triton.jpg"
+    },
+    "Pluto": {
+      "url": "/gui_assets/body_textures/pluto.jpg",
+      "license": "CC-BY-SA-4.0",
+      "attribution": "SPDX-License-Identifier: CC-BY-SA-4.0\nAttribution: NASA/JPL/SwRI; Wikimedia contributors snowfall-the-cat / Renerpho\nSource: https://commons.wikimedia.org/wiki/File:Pluto-map-sept-16-2015.jpg\nLicense: https://creativecommons.org/licenses/by-sa/4.0/\nChanges: Wikimedia 1280 x 640 thumbnail; no further image modifications.\n",
+      "sha256": "611910a5044cabab58d296a319512df4090aba89e15c689a087c7f2fbcd4b35e",
+      "source": "https://commons.wikimedia.org/wiki/File:Pluto-map-sept-16-2015.jpg"
+    },
+    "Charon": {
+      "url": "/gui_assets/body_textures/charon.jpg",
+      "license": "LicenseRef-Public-Domain",
+      "attribution": "SPDX-License-Identifier: LicenseRef-Public-Domain\nAttribution: NASA/Johns Hopkins University Applied Physics Laboratory/Southwest Research Institute\nSource: https://commons.wikimedia.org/wiki/File:Charon_map_iau1803c.jpg\nLicense: https://commons.wikimedia.org/wiki/Template:PD-USGov-NASA\nChanges: Wikimedia 1280 x 640 thumbnail; no further image modifications.\n",
+      "sha256": "ffe1e54ce83023c5107450708d808b2fc426ce8d5f5f476aeeb562be119bed47",
+      "source": "https://commons.wikimedia.org/wiki/File:Charon_map_iau1803c.jpg"
+    },
+    "Ceres": {
+      "url": "/gui_assets/body_textures/ceres.jpg",
+      "license": "LicenseRef-Public-Domain",
+      "attribution": "SPDX-License-Identifier: LicenseRef-Public-Domain\nAttribution: NASA/JPL-Caltech/UCLA/MPS/DLR/IDA; longitude recentering by PlanetUser\nSource: https://commons.wikimedia.org/wiki/File:PIA20354-Ceres-DwarfPlanet-MercatorMap-HAMO-20160322-0DegreeLongitude.jpg\nLicense: https://commons.wikimedia.org/wiki/Template:PD-USGov-NASA\nChanges: Wikimedia 1280 x 640 thumbnail; no further image modifications.\n",
+      "sha256": "5678531c05d3b17343716e4e8937379de1c830cf1b17e56df9be3636bc45946e",
+      "source": "https://commons.wikimedia.org/wiki/File:PIA20354-Ceres-DwarfPlanet-MercatorMap-HAMO-20160322-0DegreeLongitude.jpg"
+    },
+    "Europa": {
+      "url": "/gui_assets/body_textures/europa.jpg",
+      "license": "LicenseRef-Public-Domain",
+      "attribution": "SPDX-FileCopyrightText: NASA/JPL/USGS; Archinal, Colvin, Davies, Gitlin, Kirk and Weller. Voyager/Galileo SSI global mosaic, USGS Astrogeology.\nSPDX-License-Identifier: LicenseRef-Public-Domain\nSource: https://astrogeology.usgs.gov/search/map/europa_voyager_galileo_ssi_global_mosaic_500m\nDownload: https://astrogeology.usgs.gov/ckan/dataset/4080036f-afc5-422e-abe9-1c0c8e4f98ea/resource/3647e7b3-425e-4dcf-951b-cc4a22fb0129/download/europa_voyager_galileossi_global_mosaic_500m_1024.jpg\nUSGS-produced image/data, public domain; copied unchanged from the 1024 x 512 global preview.\nUnmapped polar areas remain unmapped. No fictional details added.\nhttps://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits\n",
+      "sha256": "96453723e4dd7d7b709cbc097282b9292360908139c72a617b0d26d9ae9ce5f9",
+      "source": "https://astrogeology.usgs.gov/search/map/europa_voyager_galileo_ssi_global_mosaic_500m",
+      "download": "https://astrogeology.usgs.gov/ckan/dataset/4080036f-afc5-422e-abe9-1c0c8e4f98ea/resource/3647e7b3-425e-4dcf-951b-cc4a22fb0129/download/europa_voyager_galileossi_global_mosaic_500m_1024.jpg"
+    },
+    "Callisto": {
+      "url": "/gui_assets/body_textures/callisto.jpg",
+      "license": "LicenseRef-Public-Domain",
+      "attribution": "SPDX-FileCopyrightText: NASA/JPL/USGS; USGS Astrogeology Science Center. Voyager/Galileo SSI global mosaic.\nSPDX-License-Identifier: LicenseRef-Public-Domain\nSource: https://astrogeology.usgs.gov/search/map/callisto_galileo_voyager_global_mosaic_1km\nDownload: https://astrogeology.usgs.gov/ckan/dataset/a80abd68-7ed9-440e-829a-76376779164f/resource/ac628525-cb1c-4742-928b-5a0a60f372cd/download/callisto_voyager_galileossi_global_mosaic_1024.jpg\nUSGS-produced image/data, public domain; copied unchanged from the 1024 x 512 global preview.\nUnmapped polar areas remain unmapped. No fictional details added.\nhttps://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits\n",
+      "sha256": "ec3202dca0a0182c885f88f37a6ce484f344785e4c3135fc8c43d53f87e879c7",
+      "source": "https://astrogeology.usgs.gov/search/map/callisto_galileo_voyager_global_mosaic_1km",
+      "download": "https://astrogeology.usgs.gov/ckan/dataset/a80abd68-7ed9-440e-829a-76376779164f/resource/ac628525-cb1c-4742-928b-5a0a60f372cd/download/callisto_voyager_galileossi_global_mosaic_1024.jpg"
+    }
+  },
+  "skipped": [
+    "Enceladus",
+    "Rhea",
+    "Dione",
+    "Tethys",
+    "Iapetus",
+    "Mimas"
+  ]
+}

@@ -65,7 +65,7 @@ class InclinationTargetTests(unittest.TestCase):
         from electric_search import candidate_row,rank_key,normalize_search
         target=self.target(170)
         def row(identifier,v):
-            node=dict(body='Neptune',periapsis_jd_tdb=2468756.,peri_r_km=[1,0,0],peri_v_kms=v)
+            node=dict(body='Neptune',periapsis_jd_tdb=2468756.,peri_r_km=[1,0,0],peri_v_kms=v,vinf_kms=5.)
             plan=dict(nodes=[dict(periapsis_jd_tdb=2460000.),node],sequence='EN',source_seed_id='x')
             report=dict(arrival_vinf_kms=5,launch_c3_km2_s2=30,propellant_kg=100,initial_mass_kg=2000,integrated_thrust_delta_v_kms=1)
             search=normalize_search(dict(target='Neptune',objective='inclination',arrival_plane_objective=target))

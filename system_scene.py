@@ -29,7 +29,8 @@ class SystemScenes:
     def __init__(self,root,cache):
         self.root=Path(root);self.cache=Path(cache);self.lock=threading.RLock();self.jobs={}
     def start(self,parent,start,end=None,previous=None,display_moon_ids=None):
-        if parent not in BODIES:raise ValueError('Unsupported system preview')
+        from system_bodies import ensure_parent,body_pole,has_known_pole
+        parent=ensure_parent(parent)
         start=float(start);end=float(end if end is not None else start+20.)
         if not math.isfinite(start+end) or not .01<=end-start<=3653.:raise ValueError('Invalid system preview time range')
         from system_ops import viewable_moons
@@ -39,7 +40,7 @@ class SystemScenes:
         ids=sorted(set(str(v) for v in ids))
         if any(v not in available for v in ids):raise ValueError('Display moon does not belong to this system')
         moons=[available[v] for v in ids]
-        key=hashlib.sha256(json.dumps(['selectable-moons-v2',parent,start,end,ids],sort_keys=True).encode()).hexdigest()[:12]
+        key=hashlib.sha256(json.dumps(['independent-lighting-v4',parent,start,end,ids],sort_keys=True).encode()).hexdigest()[:12]
         with self.lock:
             saved=self.jobs.get(key)
             if saved and saved['thread'].is_alive():return self.status(key)
@@ -50,10 +51,12 @@ class SystemScenes:
             def progress(message,**extra):atomic_json(folder/'status.json',dict(state='running',message=message,**extra))
             def run():
                 try:
-                    from system_ops_ephemerides import load
-                    from arrival_plane_objective import regular_pole
-                    from arrival_geometry import planet_pole
-                    preview=dict(planet_pole_vector=planet_pole(parent,start).tolist(),parent=parent,planet_radius_km=BODIES[parent][2],pole_vector=regular_pole(parent,start).tolist(),paths=[],events=[],scene_only=True,start_jd_tdb=start,end_jd_tdb=end,moon_tracks=[],moon_orbits=[],sunlight=[],display_moon_ids=ids,unavailable_moons=[])
+                    from system_ops_ephemerides import load,illumination,sample_sunlight
+                    pole=body_pole(parent,start);view_pole=-pole if parent=='Uranus' else pole
+                    preview=dict(view_reference_name=parent+' equator' if has_known_pole(parent) else 'Ecliptic J2000 (equator unknown)',planet_pole_vector=pole.tolist(),parent=parent,planet_radius_km=BODIES[parent][2],pole_vector=view_pole.tolist(),paths=[],events=[],scene_only=True,start_jd_tdb=start,end_jd_tdb=end,moon_tracks=[],moon_orbits=[],sunlight=[],display_moon_ids=ids,unavailable_moons=[])
+                    direction,_=illumination(self.cache,parent,start,end,progress,stop.is_set)
+                    preview['sunlight']=sample_sunlight(direction,start,end)
+                    atomic_json(folder/'preview.json',preview)
                     for index,moon in enumerate(moons,1):
                         if stop.is_set():raise InterruptedError('System preview paused; downloaded chunks retained')
                         progress(f'Loading JPL display moon {index}/{len(moons)} · {moon["name"]}…')

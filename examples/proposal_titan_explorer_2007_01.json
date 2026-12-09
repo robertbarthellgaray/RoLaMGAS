@@ -1,0 +1,147 @@
+{
+  "target": "Saturn",
+  "launch_start": "2015-02-01",
+  "launch_end": "2015-02-01T23:59:59",
+  "max_years": 10.0,
+  "vinf_tolerance_mps": 20.0,
+  "min_c3": 7.800000000000001,
+  "max_c3": 25.0,
+  "max_arrival_vinf_kms": 8.97,
+  "max_dsm_kms": 0.7,
+  "max_single_dsm_kms": 0.7,
+  "max_powered_flyby_kms": 0.2,
+  "dsm_velocity_box_kms": 6.0,
+  "minimum_altitude_km": {
+    "Mercury": 200.0,
+    "Venus": 200.0,
+    "Earth": 200.0,
+    "Mars": 200.0,
+    "Jupiter": 10000.0,
+    "Saturn": 10000.0,
+    "Uranus": 1000.0,
+    "Neptune": 1000.0
+  },
+  "samples_per_sequence": 3000,
+  "refinements_per_sequence": 36,
+  "max_nfev": 250,
+  "branch_families": 16,
+  "batches": 1,
+  "seed": 502,
+  "keep": 100,
+  "max_ephemeris_step_days": 1.0,
+  "sequences": [
+    "EVEEJS"
+  ],
+  "route_overrides": {
+    "EVEEJS": {
+      "leg_days": [
+        [
+          45,
+          700
+        ],
+        [
+          45,
+          900
+        ],
+        [
+          300,
+          1200
+        ],
+        [
+          300,
+          1800
+        ],
+        [
+          700,
+          2200
+        ]
+      ],
+      "branch_options": [
+        [
+          [
+            0,
+            true
+          ],
+          [
+            1,
+            true
+          ],
+          [
+            1,
+            false
+          ]
+        ],
+        [
+          [
+            0,
+            true
+          ],
+          [
+            1,
+            true
+          ],
+          [
+            1,
+            false
+          ]
+        ],
+        [
+          [
+            0,
+            true
+          ],
+          [
+            1,
+            true
+          ],
+          [
+            1,
+            false
+          ],
+          [
+            2,
+            true
+          ],
+          [
+            2,
+            false
+          ]
+        ],
+        [
+          [
+            0,
+            true
+          ]
+        ],
+        [
+          [
+            0,
+            true
+          ]
+        ]
+      ]
+    }
+  },
+  "target_object": null,
+  "custom_leg_days": [
+    30.0,
+    18262.5
+  ],
+  "search_objective": "feasibility",
+  "cost_refinements": 3,
+  "powered_flybys": false,
+  "arrival_plane_objective": null,
+  "mercury_resonant_seeds": true,
+  "earth_return_seeds": true,
+  "historical_mission_seeds": true,
+  "arrival_date": "2024-10-19",
+  "arrival_tolerance_days": 3.0,
+  "transfer_direction": "prograde",
+  "mission_profile": "custom",
+  "c3_seed_boundary": "minimum",
+  "max_venus_c3": 30.0,
+  "prefer_outbound_encounters": true,
+  "moon_target": null,
+  "display_name": "Titan Explorer 2015-02-01 EVEEJS [EVEEJS] \u00b7 initial guess",
+  "source_reference_note": "Paper path EVEEJS maps to app sequence EVEEJS. Intermediate leg durations are analyst initializations, not published encounter dates. JPL Earth/Venus departure-energy root computed at C3=12: 370.440595 days on M=1 low path. Full chain remains unverified. Titan aerocapture concept. This seed ends at a Saturn-center heliocentric arrival; target Titan separately with parent-centered gravity. Aerocapture and system operations are not reproduced."
+}

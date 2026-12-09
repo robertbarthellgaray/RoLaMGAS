@@ -1,0 +1,3728 @@
+{
+  "schema_version": 1,
+  "kind": "Audited physical records; every reuse must pass current local screening",
+  "missions": [
+    {
+      "id": "2aeb84da9ca5",
+      "name": "CALYPSO 2035 Jupiter\u2013Uranus prefix \u2014 JPL reconstruction",
+      "sequence": "EJU",
+      "bodies": [
+        "Earth",
+        "Jupiter",
+        "Uranus"
+      ],
+      "dsm_legs": [],
+      "dates": [
+        "2035-07-11T14:55:04.851611",
+        "2036-11-17T17:08:54.118460",
+        "2041-11-03T14:55:04.851611"
+      ],
+      "planet_leg_days": [
+        495.0929313292727,
+        1811.9070686707273
+      ],
+      "c3": 120.15088004284604,
+      "vinf": 12.387975363456446,
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "launch_repeat_days": 398.8840476278754,
+      "reference_kind": "Numerically reconstructed proposal (not a flown mission); newly evaluated for every query",
+      "record": {
+        "schema_version": 1,
+        "sequence": "EJU",
+        "body_ids": [
+          "399",
+          "599",
+          "799"
+        ],
+        "dates_jd_tdb": [
+          2464520.1215839307,
+          2465015.21451526,
+          2466827.1215839307
+        ],
+        "branches": [
+          [
+            0,
+            true
+          ],
+          [
+            0,
+            true
+          ]
+        ],
+        "dsm_controls": [],
+        "segments": [
+          {
+            "start_jd": 2464520.1215839307,
+            "end_jd": 2465015.21451526,
+            "r": [
+              48706687.251953974,
+              -144076448.6648852,
+              11284.307861981872
+            ],
+            "v": [
+              36.74461256988904,
+              15.64324185487379,
+              -0.671223199778662
+            ]
+          },
+          {
+            "start_jd": 2465015.21451526,
+            "end_jd": 2466827.1215839307,
+            "r": [
+              151851067.18362564,
+              745184338.6844255,
+              -6494368.6916178
+            ],
+            "v": [
+              -13.092589564842251,
+              15.545169716779922,
+              0.23220581462239548
+            ]
+          }
+        ],
+        "metrics": {
+          "launch_c3_km2_s2": 120.15088004284604,
+          "total_dsm_kms": 0.0,
+          "arrival_vinf_kms": 12.387975363456446,
+          "duration_years": 6.316221765913758
+        }
+      },
+      "reference_events": [
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2464520.1215839307,
+          "date": "2035-07-11T14:55:04 TDB",
+          "planet_state_km_kms": [
+            48706687.251953974,
+            -144076448.6648852,
+            11284.307861981872,
+            27.733793780013798,
+            9.437756395188936,
+            -0.0019138628371178255
+          ]
+        },
+        {
+          "body": "Jupiter",
+          "julian_date_tdb": 2465015.21451526,
+          "date": "2036-11-17T17:08:54 TDB",
+          "planet_state_km_kms": [
+            151851067.18362564,
+            745184338.6844255,
+            -6494368.6916178,
+            -12.968216669535025,
+            3.2209828554091384,
+            0.27677044822911884
+          ]
+        },
+        {
+          "body": "Uranus",
+          "julian_date_tdb": 2466827.1215839307,
+          "date": "2041-11-03T14:55:04 TDB",
+          "planet_state_km_kms": [
+            -1741435051.70299,
+            2150107369.025652,
+            30546842.673380457,
+            -5.33581591988735,
+            -4.615674601998458,
+            0.051722195587236376
+          ]
+        }
+      ],
+      "validation": {
+        "maximum_dop853_endpoint_error_km": 0.0008938094029932446,
+        "maximum_velocity_difference_kms": 3.07309857814369e-11,
+        "passed": true,
+        "nbody_validated": false
+      },
+      "sources": [
+        "https://science.nasa.gov/wp-content/uploads/2023/10/calypso-ariel-kbo-flyby.pdf"
+      ],
+      "source_proposal_id": "calypso_eju",
+      "notes": "Reconstructed proposal prefix; excludes Ariel and KBO until finite bridge is connected"
+    },
+    {
+      "id": "a87240eb7994",
+      "name": "Hughes Neptune 2032-03-23 EJN \u2014 JPL reconstruction",
+      "sequence": "EJN",
+      "bodies": [
+        "Earth",
+        "Jupiter",
+        "Neptune"
+      ],
+      "dsm_legs": [],
+      "dates": [
+        "2032-03-23T00:08:39.863887",
+        "2033-09-13T10:58:19.089999",
+        "2045-09-07T06:30:15.863898"
+      ],
+      "planet_leg_days": [
+        539.4511484503746,
+        4376.813851549756
+      ],
+      "c3": 100.00000000015784,
+      "vinf": 8.699802415976034,
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "launch_repeat_days": 398.8840476278754,
+      "reference_kind": "Numerically reconstructed proposal (not a flown mission); newly evaluated for every query",
+      "record": {
+        "schema_version": 1,
+        "sequence": "EJN",
+        "body_ids": [
+          "399",
+          "599",
+          "899"
+        ],
+        "dates_jd_tdb": [
+          2463314.506016943,
+          2463853.9571653935,
+          2468230.7710169433
+        ],
+        "branches": [
+          [
+            0,
+            true
+          ],
+          [
+            0,
+            true
+          ]
+        ],
+        "dsm_controls": [],
+        "segments": [
+          {
+            "start_jd": 2463314.506016943,
+            "end_jd": 2463853.9571653935,
+            "r": [
+              -148958128.71881816,
+              -6449354.169658635,
+              1898.8346211674216
+            ],
+            "v": [
+              2.8012833143394857,
+              -39.54919594592857,
+              -1.4920945242152566
+            ]
+          },
+          {
+            "start_jd": 2463853.9571653935,
+            "end_jd": 2468230.7710169433,
+            "r": [
+              670997789.5173076,
+              -333039199.16189116,
+              -13627270.823717283
+            ],
+            "v": [
+              16.574993904077715,
+              9.752968042377333,
+              -0.6162752452881229
+            ]
+          }
+        ],
+        "metrics": {
+          "launch_c3_km2_s2": 100.00000000015784,
+          "total_dsm_kms": 0.0,
+          "arrival_vinf_kms": 8.699802415976034,
+          "duration_years": 13.460000000000356
+        }
+      },
+      "reference_events": [
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2463314.506016943,
+          "date": "2032-03-23T00:08:39 TDB",
+          "planet_state_km_kms": [
+            -148958128.71881816,
+            -6449354.169658635,
+            1898.8346211674216,
+            0.8098169035843452,
+            -29.864066136638026,
+            0.0020012264592661143
+          ]
+        },
+        {
+          "body": "Jupiter",
+          "julian_date_tdb": 2463853.9571653935,
+          "date": "2033-09-13T10:58:19 TDB",
+          "planet_state_km_kms": [
+            670997789.5173076,
+            -333039199.16189116,
+            -13627270.823717283,
+            5.654755366634456,
+            12.324718343182683,
+            -0.17779378311636895
+          ]
+        },
+        {
+          "body": "Neptune",
+          "julian_date_tdb": 2468230.7710169433,
+          "date": "2045-09-07T06:30:15 TDB",
+          "planet_state_km_kms": [
+            3170060317.074849,
+            3133825892.011552,
+            -137596443.23408446,
+            -3.848212352393375,
+            3.9099000591102104,
+            0.009008442427732756
+          ]
+        }
+      ],
+      "validation": {
+        "maximum_dop853_endpoint_error_km": 0.0015366082420012598,
+        "maximum_velocity_difference_kms": 5.399613750951012e-11,
+        "passed": true,
+        "nbody_validated": false
+      },
+      "sources": [
+        "https://engineering.purdue.edu/AAC/wp-content/uploads/2012/09/Ballistic_Trajectories_to_Neptune-AAS-13-805.pdf"
+      ],
+      "source_proposal_id": "hughes_2013_03",
+      "notes": "Published proposal / reusable numerical initialization; not a flown mission"
+    },
+    {
+      "id": "729ec4006417",
+      "name": "Hughes Neptune 2022-04-20 ESN \u2014 JPL reconstruction",
+      "sequence": "ESN",
+      "bodies": [
+        "Earth",
+        "Saturn",
+        "Neptune"
+      ],
+      "dsm_legs": [],
+      "dates": [
+        "2022-04-20T00:36:32.232567",
+        "2025-02-25T23:32:19.856279",
+        "2035-04-05T15:58:08.232578"
+      ],
+      "planet_leg_days": [
+        1042.9554123114794,
+        3690.684587688651
+      ],
+      "c3": 144.00000000009146,
+      "vinf": 8.701291137525038,
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "launch_repeat_days": 378.09191019025775,
+      "reference_kind": "Numerically reconstructed proposal (not a flown mission); newly evaluated for every query",
+      "record": {
+        "schema_version": 1,
+        "sequence": "ESN",
+        "body_ids": [
+          "399",
+          "699",
+          "899"
+        ],
+        "dates_jd_tdb": [
+          2459689.525373062,
+          2460732.4807853736,
+          2464423.1653730622
+        ],
+        "branches": [
+          [
+            0,
+            true
+          ],
+          [
+            0,
+            true
+          ]
+        ],
+        "dsm_controls": [],
+        "segments": [
+          {
+            "start_jd": 2459689.525373062,
+            "end_jd": 2460732.4807853736,
+            "r": [
+              -130622414.24612711,
+              -74277585.26520437,
+              4571.052332747306
+            ],
+            "v": [
+              18.39176631926918,
+              -36.991198600627015,
+              -2.438388917985811
+            ]
+          },
+          {
+            "start_jd": 2460732.4807853736,
+            "end_jd": 2464423.1653730622,
+            "r": [
+              1420556535.046307,
+              -217998275.8636106,
+              -52750121.65545526
+            ],
+            "v": [
+              12.712584229659173,
+              6.03893225500128,
+              -0.3849439152966448
+            ]
+          }
+        ],
+        "metrics": {
+          "launch_c3_km2_s2": 144.00000000009146,
+          "total_dsm_kms": 0.0,
+          "arrival_vinf_kms": 8.701291137525038,
+          "duration_years": 12.960000000000356
+        }
+      },
+      "reference_events": [
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2459689.525373062,
+          "date": "2022-04-20T00:36:32 TDB",
+          "planet_state_km_kms": [
+            -130622414.24612711,
+            -74277585.26520437,
+            4571.052332747306,
+            14.228571495190776,
+            -26.00435943422011,
+            0.002343346799794685
+          ]
+        },
+        {
+          "body": "Saturn",
+          "julian_date_tdb": 2460732.4807853736,
+          "date": "2025-02-25T23:32:19 TDB",
+          "planet_state_km_kms": [
+            1420556535.046307,
+            -217998275.8636106,
+            -52750121.65545526,
+            0.9217114100652503,
+            9.532963435443017,
+            -0.20318292369558588
+          ]
+        },
+        {
+          "body": "Neptune",
+          "julian_date_tdb": 2464423.1653730622,
+          "date": "2035-04-05T15:58:08 TDB",
+          "planet_state_km_kms": [
+            4150756179.054887,
+            1636366444.071228,
+            -129344118.47508468,
+            -2.0357031709516717,
+            5.100406229166005,
+            -0.057233071534405065
+          ]
+        }
+      ],
+      "validation": {
+        "maximum_dop853_endpoint_error_km": 0.0029171756749727736,
+        "maximum_velocity_difference_kms": 4.563017889496591e-11,
+        "passed": true,
+        "nbody_validated": false
+      },
+      "sources": [
+        "https://engineering.purdue.edu/AAC/wp-content/uploads/2012/09/Ballistic_Trajectories_to_Neptune-AAS-13-805.pdf"
+      ],
+      "source_proposal_id": "hughes_2013_04",
+      "notes": "Published proposal / reusable numerical initialization; not a flown mission"
+    },
+    {
+      "id": "d1cd1d1bb258",
+      "name": "Hughes Neptune 2031-02-07 EMJN (independently re-solved unpowered alternative; source uses PF) \u2014 JPL reconstruction",
+      "sequence": "EMJN",
+      "bodies": [
+        "Earth",
+        "Mars",
+        "Jupiter",
+        "Neptune"
+      ],
+      "dsm_legs": [],
+      "dates": [
+        "2031-02-07T00:34:10.351220",
+        "2031-05-15T02:30:56.495476",
+        "2032-12-21T14:55:46.572004",
+        "2044-10-10T23:47:22.351082"
+      ],
+      "planet_leg_days": [
+        97.08108963258564,
+        586.5172462561168,
+        4311.369164109696
+      ],
+      "c3": 72.15000000061043,
+      "vinf": 9.364634597291912,
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "launch_repeat_days": 779.9359058582556,
+      "reference_kind": "Numerically reconstructed proposal (not a flown mission); newly evaluated for every query",
+      "record": {
+        "schema_version": 1,
+        "sequence": "EMJN",
+        "body_ids": [
+          "399",
+          "499",
+          "599",
+          "899"
+        ],
+        "dates_jd_tdb": [
+          2462904.523730917,
+          2463001.6048205495,
+          2463588.1220668056,
+          2467899.4912309153
+        ],
+        "branches": [
+          [
+            0,
+            true
+          ],
+          [
+            0,
+            true
+          ],
+          [
+            0,
+            true
+          ]
+        ],
+        "dsm_controls": [],
+        "segments": [
+          {
+            "start_jd": 2462904.523730917,
+            "end_jd": 2463001.6048205495,
+            "r": [
+              -108919430.86586665,
+              99494279.6148593,
+              -5963.167852019413
+            ],
+            "v": [
+              -24.963318585856296,
+              -29.36562777940354,
+              0.01718829409612567
+            ]
+          },
+          {
+            "start_jd": 2463001.6048205495,
+            "end_jd": 2463588.1220668056,
+            "r": [
+              -153500905.2140025,
+              -174604459.71202847,
+              103569.7052532059
+            ],
+            "v": [
+              9.294792596837006,
+              -28.265799442999537,
+              -0.2865082935769375
+            ]
+          },
+          {
+            "start_jd": 2463588.1220668056,
+            "end_jd": 2467899.4912309153,
+            "r": [
+              490205353.5780524,
+              -581498503.2050787,
+              -8549855.432999812
+            ],
+            "v": [
+              17.980357498435442,
+              7.649526462501286,
+              -0.6515632728434301
+            ]
+          }
+        ],
+        "metrics": {
+          "launch_c3_km2_s2": 72.15000000061043,
+          "total_dsm_kms": 0.0,
+          "arrival_vinf_kms": 9.364634597291912,
+          "duration_years": 13.675475701569878
+        }
+      },
+      "reference_events": [
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2462904.523730917,
+          "date": "2031-02-07T00:34:10 TDB",
+          "planet_state_km_kms": [
+            -108919430.86586665,
+            99494279.6148593,
+            -5963.167852019413,
+            -20.56711405703352,
+            -22.097673738575935,
+            0.002029079530208743
+          ]
+        },
+        {
+          "body": "Mars",
+          "julian_date_tdb": 2463001.6048205495,
+          "date": "2031-05-15T02:30:56 TDB",
+          "planet_state_km_kms": [
+            -153500905.2140025,
+            -174604459.71202847,
+            103569.7052532059,
+            19.106825830708747,
+            -13.922217612976679,
+            -0.7601481819462036
+          ]
+        },
+        {
+          "body": "Jupiter",
+          "julian_date_tdb": 2463588.1220668056,
+          "date": "2032-12-21T14:55:46 TDB",
+          "planet_state_km_kms": [
+            490205353.5780524,
+            -581498503.2050787,
+            -8549855.432999812,
+            9.84012737720801,
+            9.039469124725837,
+            -0.2577668667354518
+          ]
+        },
+        {
+          "body": "Neptune",
+          "julian_date_tdb": 2467899.4912309153,
+          "date": "2044-10-10T23:47:22 TDB",
+          "planet_state_km_kms": [
+            3278152288.282411,
+            3020079343.902564,
+            -137748619.78402898,
+            -3.704843173426204,
+            4.036659970749497,
+            0.0017480578941005977
+          ]
+        }
+      ],
+      "validation": {
+        "maximum_dop853_endpoint_error_km": 0.0023486479118481644,
+        "maximum_velocity_difference_kms": 1.6246721662089214e-11,
+        "passed": true,
+        "nbody_validated": false
+      },
+      "sources": [
+        "https://engineering.purdue.edu/AAC/wp-content/uploads/2012/09/Ballistic_Trajectories_to_Neptune-AAS-13-805.pdf"
+      ],
+      "source_proposal_id": "hughes_2013_05_ballistic_alternative",
+      "notes": "Published proposal / reusable numerical initialization; not a flown mission"
+    },
+    {
+      "id": "dc14d67489f8",
+      "name": "Hughes Neptune 2058-06-20 EJSN \u2014 JPL reconstruction",
+      "sequence": "EJSN",
+      "bodies": [
+        "Earth",
+        "Jupiter",
+        "Saturn",
+        "Neptune"
+      ],
+      "dsm_legs": [],
+      "dates": [
+        "2058-06-20T00:11:51.657818",
+        "2059-09-25T21:14:17.200862",
+        "2061-03-08T02:34:12.917826",
+        "2071-11-17T00:15:27.657813"
+      ],
+      "planet_leg_days": [
+        462.87668452598155,
+        529.2221726500429,
+        3905.9036428239197
+      ],
+      "c3": 121.00000000023154,
+      "vinf": 8.313269026048212,
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "launch_repeat_days": 398.8840476278754,
+      "reference_kind": "Numerically reconstructed proposal (not a flown mission); newly evaluated for every query",
+      "record": {
+        "schema_version": 1,
+        "sequence": "EJSN",
+        "body_ids": [
+          "399",
+          "599",
+          "699",
+          "899"
+        ],
+        "dates_jd_tdb": [
+          2472899.5082367803,
+          2473362.3849213063,
+          2473891.6070939563,
+          2477797.5107367802
+        ],
+        "branches": [
+          [
+            0,
+            true
+          ],
+          [
+            0,
+            true
+          ],
+          [
+            0,
+            true
+          ]
+        ],
+        "dsm_controls": [],
+        "segments": [
+          {
+            "start_jd": 2472899.5082367803,
+            "end_jd": 2473362.3849213063,
+            "r": [
+              -4872635.308147482,
+              -151930046.614261,
+              20221.635074403162
+            ],
+            "v": [
+              40.165690417766115,
+              0.2253311082888696,
+              -1.136797213650516
+            ]
+          },
+          {
+            "start_jd": 2473362.3849213063,
+            "end_jd": 2473891.6070939563,
+            "r": [
+              478537319.4661805,
+              573169990.7227268,
+              -13101909.73883637
+            ],
+            "v": [
+              -1.7966243975059104,
+              19.309953788551745,
+              -0.5608304685271401
+            ]
+          },
+          {
+            "start_jd": 2473891.6070939563,
+            "end_jd": 2477797.5107367802,
+            "r": [
+              314981898.44248873,
+              1316357793.2606103,
+              -35316007.23282605
+            ],
+            "v": [
+              -3.606252298237691,
+              13.627867045968602,
+              -0.19667841353868895
+            ]
+          }
+        ],
+        "metrics": {
+          "launch_c3_km2_s2": 121.00000000023154,
+          "total_dsm_kms": 0.0,
+          "arrival_vinf_kms": 8.313269026048212,
+          "duration_years": 13.409999999999847
+        }
+      },
+      "reference_events": [
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2472899.5082367803,
+          "date": "2058-06-20T00:11:51 TDB",
+          "planet_state_km_kms": [
+            -4872635.308147482,
+            -151930046.614261,
+            20221.635074403162,
+            29.30156319900823,
+            -1.0714036711086465,
+            -0.0013595505547219853
+          ]
+        },
+        {
+          "body": "Jupiter",
+          "julian_date_tdb": 2473362.3849213063,
+          "date": "2059-09-25T21:14:17 TDB",
+          "planet_state_km_kms": [
+            478537319.4661805,
+            573169990.7227268,
+            -13101909.73883637,
+            -10.20587823388336,
+            8.995381546471778,
+            0.19051882651948066
+          ]
+        },
+        {
+          "body": "Saturn",
+          "julian_date_tdb": 2473891.6070939563,
+          "date": "2061-03-08T02:34:12 TDB",
+          "planet_state_km_kms": [
+            314981898.44248873,
+            1316357793.2606103,
+            -35316007.23282605,
+            -9.921012283191853,
+            2.229820805536288,
+            0.35716883232792196
+          ]
+        },
+        {
+          "body": "Neptune",
+          "julian_date_tdb": 2477797.5107367802,
+          "date": "2071-11-17T00:15:27 TDB",
+          "planet_state_km_kms": [
+            -987666539.9334602,
+            4367663279.078423,
+            -67170319.17838861,
+            -5.34303193782235,
+            -1.1582664529661182,
+            0.14747031513374897
+          ]
+        }
+      ],
+      "validation": {
+        "maximum_dop853_endpoint_error_km": 0.0010253201133191684,
+        "maximum_velocity_difference_kms": 3.969477359149921e-11,
+        "passed": true,
+        "nbody_validated": false
+      },
+      "sources": [
+        "https://engineering.purdue.edu/AAC/wp-content/uploads/2012/09/Ballistic_Trajectories_to_Neptune-AAS-13-805.pdf"
+      ],
+      "source_proposal_id": "hughes_2013_06",
+      "notes": "Published proposal / reusable numerical initialization; not a flown mission"
+    },
+    {
+      "id": "fae1dd7074c2",
+      "name": "Saturn 2040-11 EVEES \u00b7 original numerical example \u2014 JPL-checked",
+      "sequence": "EVEES",
+      "bodies": [
+        "Earth",
+        "Venus",
+        "Earth",
+        "Earth",
+        "Saturn"
+      ],
+      "dsm_legs": [],
+      "dates": [
+        "2040-11-01T00:00:00.000000",
+        "2041-09-12T21:46:11.989551",
+        "2043-05-14T21:17:50.926800",
+        "2046-01-14T22:06:56.253331",
+        "2052-10-31T13:14:21.747113"
+      ],
+      "planet_leg_days": [
+        315.907083212398,
+        608.9803117737174,
+        976.0340894274414,
+        2481.6301561780274
+      ],
+      "c3": 39.99999999883391,
+      "vinf": 5.476263940130388,
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "launch_repeat_days": 583.9227210492573,
+      "reference_kind": "Original locally generated reference; newly evaluated for every query",
+      "record": {
+        "schema_version": 1,
+        "sequence": "EVEES",
+        "body_ids": [
+          "399",
+          "299",
+          "399",
+          "399",
+          "699"
+        ],
+        "dates_jd_tdb": [
+          2466459.5,
+          2466775.4070832124,
+          2467384.387394986,
+          2468360.4214844136,
+          2470842.0516405916
+        ],
+        "branches": [
+          [
+            1,
+            true
+          ],
+          [
+            1,
+            true
+          ],
+          [
+            0,
+            true
+          ],
+          [
+            0,
+            true
+          ]
+        ],
+        "dsm_controls": [],
+        "segments": [
+          {
+            "start_jd": 2466459.5,
+            "end_jd": 2466775.4070832124,
+            "r": [
+              116022804.2776672,
+              92665818.01508346,
+              -10091.77782147378
+            ],
+            "v": [
+              -19.630108145551166,
+              16.920227064910822,
+              0.7404928306270868
+            ]
+          },
+          {
+            "start_jd": 2466775.4070832124,
+            "end_jd": 2467384.387394986,
+            "r": [
+              -23584977.03333178,
+              104908550.32520449,
+              2806515.8529656376
+            ],
+            "v": [
+              -38.24708265969564,
+              -17.743409947436515,
+              0.6971927064517595
+            ]
+          },
+          {
+            "start_jd": 2467384.387394986,
+            "end_jd": 2468360.4214844136,
+            "r": [
+              -90178561.1385441,
+              -121354523.74986424,
+              12542.27421618721
+            ],
+            "v": [
+              18.75146983331391,
+              -31.097154135629438,
+              0.0031865083963350015
+            ]
+          },
+          {
+            "start_jd": 2468360.4214844136,
+            "end_jd": 2470842.0516405916,
+            "r": [
+              -60462814.217123635,
+              134152219.49470833,
+              -13759.904747436454
+            ],
+            "v": [
+              -31.159088230132863,
+              -25.779674341323375,
+              1.7314120576836236
+            ]
+          }
+        ],
+        "metrics": {
+          "launch_c3_km2_s2": 39.99999999883391,
+          "total_dsm_kms": 0.0,
+          "arrival_vinf_kms": 5.476263940130388,
+          "duration_years": 11.998772458840751
+        }
+      },
+      "reference_events": [
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2466459.5,
+          "date": "2040-11-01T00:00:00 TDB",
+          "planet_state_km_kms": [
+            116022804.2776672,
+            92665818.01508346,
+            -10091.77782147378,
+            -19.07441857610472,
+            23.17649224740285,
+            -0.001366365973119343
+          ]
+        },
+        {
+          "body": "Venus",
+          "julian_date_tdb": 2466775.4070832124,
+          "date": "2041-09-12T21:46:11 TDB",
+          "planet_state_km_kms": [
+            -23584977.03333178,
+            104908550.32520449,
+            2806515.8529656376,
+            -34.287725587133004,
+            -7.874872331542384,
+            1.8694043527663322
+          ]
+        },
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2467384.387394986,
+          "date": "2043-05-14T21:17:50 TDB",
+          "planet_state_km_kms": [
+            -90178561.1385441,
+            -121354523.74986424,
+            12542.27421618721,
+            23.43468994677042,
+            -17.87306090756605,
+            0.0021680895318122134
+          ]
+        },
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2468360.4214844136,
+          "date": "2046-01-14T22:06:56 TDB",
+          "planet_state_km_kms": [
+            -60462814.217123635,
+            134152219.49470833,
+            -13759.904747436454,
+            -27.637559796997195,
+            -12.363887668980444,
+            0.001142415183845638
+          ]
+        },
+        {
+          "body": "Saturn",
+          "julian_date_tdb": 2470842.0516405916,
+          "date": "2052-10-31T13:14:21 TDB",
+          "planet_state_km_kms": [
+            1274123033.0855646,
+            -717987467.4103626,
+            -38339386.886559345,
+            4.2162449663533375,
+            8.39430389680636,
+            -0.3139437581346316
+          ]
+        }
+      ],
+      "validation": {
+        "maximum_dop853_endpoint_error_km": 0.009406049615655577,
+        "maximum_velocity_difference_kms": 2.272255403413165e-09,
+        "passed": true,
+        "nbody_validated": false
+      },
+      "sources": [],
+      "source_proposal_id": "saturn_2040-11_EVEES",
+      "notes": "Original locally solved Saturn diagnostic; not a published proposal reconstruction"
+    },
+    {
+      "id": "e48078553bd1",
+      "name": "Saturn 2043-10 EVEES \u00b7 original numerical example \u2014 JPL-checked",
+      "sequence": "EVEES",
+      "bodies": [
+        "Earth",
+        "Venus",
+        "Earth",
+        "Earth",
+        "Saturn"
+      ],
+      "dsm_legs": [],
+      "dates": [
+        "2043-10-01T00:00:00.000000",
+        "2044-10-27T04:55:05.421165",
+        "2046-06-09T09:26:32.062819",
+        "2049-02-12T20:36:30.685174",
+        "2054-04-14T08:11:41.691681"
+      ],
+      "planet_leg_days": [
+        392.2049238560721,
+        590.1885027969256,
+        979.4652618328109,
+        1886.4827662790194
+      ],
+      "c3": 40.00000000078085,
+      "vinf": 6.003656154700575,
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "launch_repeat_days": 583.9227210492573,
+      "reference_kind": "Original locally generated reference; newly evaluated for every query",
+      "record": {
+        "schema_version": 1,
+        "sequence": "EVEES",
+        "body_ids": [
+          "399",
+          "299",
+          "399",
+          "399",
+          "699"
+        ],
+        "dates_jd_tdb": [
+          2467523.5,
+          2467915.704923856,
+          2468505.893426653,
+          2469485.358688486,
+          2471371.841454765
+        ],
+        "branches": [
+          [
+            1,
+            false
+          ],
+          [
+            1,
+            true
+          ],
+          [
+            0,
+            true
+          ],
+          [
+            0,
+            true
+          ]
+        ],
+        "dsm_controls": [],
+        "segments": [
+          {
+            "start_jd": 2467523.5,
+            "end_jd": 2467915.704923856,
+            "r": [
+              148670085.5917073,
+              18545297.02010439,
+              -3159.617186787538
+            ],
+            "v": [
+              0.8916344725958747,
+              25.953693130363035,
+              1.4515198765277897
+            ]
+          },
+          {
+            "start_jd": 2467915.704923856,
+            "end_jd": 2468505.893426653,
+            "r": [
+              -68882457.12910017,
+              82339693.49841899,
+              5109009.436380684
+            ],
+            "v": [
+              -26.493471905735205,
+              -32.55704683574825,
+              1.1685666527610383
+            ]
+          },
+          {
+            "start_jd": 2468505.893426653,
+            "end_jd": 2469485.358688486,
+            "r": [
+              -31318626.72892983,
+              -148589729.88756543,
+              16035.469032889476
+            ],
+            "v": [
+              30.299753040245662,
+              -19.835409519833377,
+              0.0018662123637286719
+            ]
+          },
+          {
+            "start_jd": 2469485.358688486,
+            "end_jd": 2471371.841454765,
+            "r": [
+              -119304733.31623401,
+              87054800.23871715,
+              -8299.373596898271
+            ],
+            "v": [
+              -15.546749390288998,
+              -37.13947699560487,
+              3.4256608317339294
+            ]
+          }
+        ],
+        "metrics": {
+          "launch_c3_km2_s2": 40.00000000078085,
+          "total_dsm_kms": 0.0,
+          "arrival_vinf_kms": 6.003656154700575,
+          "duration_years": 10.53618468108098
+        }
+      },
+      "reference_events": [
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2467523.5,
+          "date": "2043-10-01T00:00:00 TDB",
+          "planet_state_km_kms": [
+            148670085.5917073,
+            18545297.02010439,
+            -3159.617186787538,
+            -4.168754905218902,
+            29.457998651173,
+            -0.001856249084923434
+          ]
+        },
+        {
+          "body": "Venus",
+          "julian_date_tdb": 2467915.704923856,
+          "date": "2044-10-27T04:55:05 TDB",
+          "planet_state_km_kms": [
+            -68882457.12910017,
+            82339693.49841899,
+            5109009.436380684,
+            -26.984272339104336,
+            -22.660793819098302,
+            1.244135880299331
+          ]
+        },
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2468505.893426653,
+          "date": "2046-06-09T09:26:32 TDB",
+          "planet_state_km_kms": [
+            -31318626.72892983,
+            -148589729.88756543,
+            16035.469032889476,
+            28.67219824423502,
+            -6.248443591652808,
+            0.0014819791064946805
+          ]
+        },
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2469485.358688486,
+          "date": "2049-02-12T20:36:30 TDB",
+          "planet_state_km_kms": [
+            -119304733.31623401,
+            87054800.23871715,
+            -8299.373596898271,
+            -18.032443951967167,
+            -24.17532756978875,
+            0.003864764348270814
+          ]
+        },
+        {
+          "body": "Saturn",
+          "julian_date_tdb": 2471371.841454765,
+          "date": "2054-04-14T08:11:41 TDB",
+          "planet_state_km_kms": [
+            1407403368.6833405,
+            -307373693.6207583,
+            -50761205.483611606,
+            1.5407698775711376,
+            9.41977733101578,
+            -0.22422375439626221
+          ]
+        }
+      ],
+      "validation": {
+        "maximum_dop853_endpoint_error_km": 0.009374509686940658,
+        "maximum_velocity_difference_kms": 1.8130329628469096e-09,
+        "passed": true,
+        "nbody_validated": false
+      },
+      "sources": [],
+      "source_proposal_id": "saturn_2043-10_EVEES",
+      "notes": "Original locally solved Saturn diagnostic; not a published proposal reconstruction"
+    },
+    {
+      "id": "cc2dddf48640",
+      "name": "Saturn 2043-12 EVEES \u00b7 original numerical example \u2014 JPL-checked",
+      "sequence": "EVEES",
+      "bodies": [
+        "Earth",
+        "Venus",
+        "Earth",
+        "Earth",
+        "Saturn"
+      ],
+      "dsm_legs": [],
+      "dates": [
+        "2043-12-01T00:00:00.000000",
+        "2044-10-29T01:50:55.339077",
+        "2046-06-09T05:54:59.965739",
+        "2049-02-14T17:22:28.278880",
+        "2054-05-27T10:54:45.943499"
+      ],
+      "planet_leg_days": [
+        333.0770293874666,
+        588.1694979937747,
+        981.477411031723,
+        1927.7307600071654
+      ],
+      "c3": 49.99999899978445,
+      "vinf": 5.905636944514985,
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "launch_repeat_days": 583.9227210492573,
+      "reference_kind": "Original locally generated reference; newly evaluated for every query",
+      "record": {
+        "schema_version": 1,
+        "sequence": "EVEES",
+        "body_ids": [
+          "399",
+          "299",
+          "399",
+          "399",
+          "699"
+        ],
+        "dates_jd_tdb": [
+          2467584.5,
+          2467917.5770293875,
+          2468505.7465273812,
+          2469487.223938413,
+          2471414.95469842
+        ],
+        "branches": [
+          [
+            1,
+            true
+          ],
+          [
+            1,
+            true
+          ],
+          [
+            0,
+            true
+          ],
+          [
+            0,
+            true
+          ]
+        ],
+        "dsm_controls": [],
+        "segments": [
+          {
+            "start_jd": 2467584.5,
+            "end_jd": 2467917.5770293875,
+            "r": [
+              55145255.95747899,
+              136846902.4582213,
+              -13800.1799537316
+            ],
+            "v": [
+              -26.76243897132036,
+              4.239837000362419,
+              1.442301364025254
+            ]
+          },
+          {
+            "start_jd": 2467917.5770293875,
+            "end_jd": 2468505.7465273812,
+            "r": [
+              -73148818.65360996,
+              78560897.12882319,
+              5303011.323118619
+            ],
+            "v": [
+              -25.235697629028344,
+              -33.53113535767024,
+              1.071855482783535
+            ]
+          },
+          {
+            "start_jd": 2468505.7465273812,
+            "end_jd": 2469487.223938413,
+            "r": [
+              -31682443.195672452,
+              -148509968.6105086,
+              16016.552371566047
+            ],
+            "v": [
+              30.393092713413623,
+              -19.70066665836646,
+              0.001808251463404655
+            ]
+          },
+          {
+            "start_jd": 2469487.223938413,
+            "end_jd": 2471414.95469842,
+            "r": [
+              -122146522.50095353,
+              83113288.64509088,
+              -7684.23653559485
+            ],
+            "v": [
+              -14.687020365191644,
+              -37.45298529560206,
+              3.556878035426295
+            ]
+          }
+        ],
+        "metrics": {
+          "launch_c3_km2_s2": 49.99999899978445,
+          "total_dsm_kms": 0.0,
+          "arrival_vinf_kms": 5.905636944514985,
+          "duration_years": 10.487213411143408
+        }
+      },
+      "reference_events": [
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2467584.5,
+          "date": "2043-12-01T00:00:00 TDB",
+          "planet_state_km_kms": [
+            55145255.95747899,
+            136846902.4582213,
+            -13800.1799537316,
+            -28.12583807755569,
+            11.02656043052371,
+            -0.0004484269644740024
+          ]
+        },
+        {
+          "body": "Venus",
+          "julian_date_tdb": 2467917.5770293875,
+          "date": "2044-10-29T01:50:55 TDB",
+          "planet_state_km_kms": [
+            -73148818.65360996,
+            78560897.12882319,
+            5303011.323118619,
+            -25.75598799579216,
+            -24.052260196218715,
+            1.1540924372173373
+          ]
+        },
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2468505.7465273812,
+          "date": "2046-06-09T05:54:59 TDB",
+          "planet_state_km_kms": [
+            -31682443.195672452,
+            -148509968.6105086,
+            16016.552371566047,
+            28.657377331600706,
+            -6.320204933851848,
+            0.0014986401087149677
+          ]
+        },
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2469487.223938413,
+          "date": "2049-02-14T17:22:28 TDB",
+          "planet_state_km_kms": [
+            -122146522.50095353,
+            83113288.64509088,
+            -7684.23653559485,
+            -17.23206698082973,
+            -24.73526207910603,
+            0.003743828494784148
+          ]
+        },
+        {
+          "body": "Saturn",
+          "julian_date_tdb": 2471414.95469842,
+          "date": "2054-05-27T10:54:45 TDB",
+          "planet_state_km_kms": [
+            1412714264.8604016,
+            -272192105.2354355,
+            -51581610.28634888,
+            1.308936317304963,
+            9.469787491367123,
+            -0.21658794244248084
+          ]
+        }
+      ],
+      "validation": {
+        "maximum_dop853_endpoint_error_km": 0.004828946019624085,
+        "maximum_velocity_difference_kms": 1.1065265994600157e-09,
+        "passed": true,
+        "nbody_validated": false
+      },
+      "sources": [],
+      "source_proposal_id": "saturn_2043-12_EVEES",
+      "notes": "Original locally solved Saturn diagnostic; not a published proposal reconstruction"
+    },
+    {
+      "id": "877a60d7c0a6",
+      "name": "Saturn low-C3 EVEEdvS 2040-09 \u2014 JPL-checked",
+      "sequence": "EVEEdvS",
+      "bodies": [
+        "Earth",
+        "Venus",
+        "Earth",
+        "Earth",
+        "Saturn"
+      ],
+      "dsm_legs": [
+        3
+      ],
+      "dates": [
+        "2040-09-23T04:04:15.705902",
+        "2041-09-09T06:21:28.245799",
+        "2043-04-21T22:25:48.826388",
+        "2046-01-04T20:13:41.865401",
+        "2050-08-02T13:52:55.241545"
+      ],
+      "planet_leg_days": [
+        351.0952840265818,
+        589.6696826457046,
+        988.9082527663559,
+        1670.7355714831501
+      ],
+      "c3": 15.781998466266392,
+      "vinf": 6.74228011757456,
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "launch_repeat_days": 583.9227210492573,
+      "reference_kind": "Original locally generated reference; newly evaluated for every query",
+      "record": {
+        "schema_version": 1,
+        "sequence": "EVEEdvS",
+        "body_ids": [
+          "399",
+          "299",
+          "399",
+          "399",
+          "699"
+        ],
+        "dates_jd_tdb": [
+          2466420.6696262257,
+          2466771.7649102523,
+          2467361.434592898,
+          2468350.3428456644,
+          2470021.0784171475
+        ],
+        "branches": [
+          [
+            1,
+            true
+          ],
+          [
+            1,
+            true
+          ],
+          [
+            0,
+            true
+          ],
+          [
+            0,
+            true
+          ]
+        ],
+        "dsm_controls": [
+          {
+            "leg_index": 3,
+            "fraction": 0.1,
+            "departure_offset_kms": [
+              -0.3099920405434453,
+              1.3855567548861534,
+              -0.4504686591496041
+            ]
+          }
+        ],
+        "segments": [
+          {
+            "start_jd": 2466420.6696262257,
+            "end_jd": 2466771.7649102523,
+            "r": [
+              150105430.313969,
+              489252.6112696295,
+              -1393.2001115666892
+            ],
+            "v": [
+              -0.6532841755122336,
+              25.730465781138715,
+              0.5307790436431532
+            ]
+          },
+          {
+            "start_jd": 2466771.7649102523,
+            "end_jd": 2467361.434592898,
+            "r": [
+              -12689780.219497181,
+              106829050.01211502,
+              2204478.682417597
+            ],
+            "v": [
+              -40.67855619265409,
+              -10.509103917301585,
+              0.27312629481308415
+            ]
+          },
+          {
+            "start_jd": 2467361.434592898,
+            "end_jd": 2468350.3428456644,
+            "r": [
+              -128701246.03425357,
+              -77688126.72841282,
+              8803.935961495297
+            ],
+            "v": [
+              7.113215020646074,
+              -35.7779270986154,
+              0.0035513374648897763
+            ]
+          },
+          {
+            "start_jd": 2468350.3428456644,
+            "end_jd": 2468517.4164028126,
+            "r": [
+              -35560631.940527156,
+              142744535.60612175,
+              -14114.477073490014
+            ],
+            "v": [
+              -35.92468929084477,
+              -18.285974013823093,
+              0.5113071105884708
+            ]
+          },
+          {
+            "start_jd": 2468517.4164028126,
+            "end_jd": 2470021.0784171475,
+            "r": [
+              -163727644.23146373,
+              -290275104.77739805,
+              2999612.456678216
+            ],
+            "v": [
+              6.749735825454579,
+              -24.593073351789393,
+              -0.0872054328974359
+            ]
+          }
+        ],
+        "metrics": {
+          "launch_c3_km2_s2": 15.781998466266392,
+          "total_dsm_kms": 0.6999999999990147,
+          "arrival_vinf_kms": 6.74228011757456,
+          "duration_years": 9.857382042222566
+        }
+      },
+      "reference_events": [
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2466420.6696262257,
+          "date": "2040-09-23T04:04:15 TDB",
+          "planet_state_km_kms": [
+            150105430.313969,
+            489252.6112696295,
+            -1393.2001115666892,
+            -0.5763818621608424,
+            29.66624910936484,
+            -0.003724551971388574
+          ]
+        },
+        {
+          "body": "Venus",
+          "julian_date_tdb": 2466771.7649102523,
+          "date": "2041-09-09T06:21:28 TDB",
+          "planet_state_km_kms": [
+            -12689780.219497181,
+            106829050.01211502,
+            2204478.682417597,
+            -34.896624355030404,
+            -4.320941198355131,
+            1.9535142044282727
+          ]
+        },
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2467361.434592898,
+          "date": "2043-04-21T22:25:48 TDB",
+          "planet_state_km_kms": [
+            -128701246.03425357,
+            -77688126.72841282,
+            8803.935961495297,
+            14.908399062344484,
+            -25.603393765655674,
+            0.0035278207557507928
+          ]
+        },
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2468350.3428456644,
+          "date": "2046-01-04T20:13:41 TDB",
+          "planet_state_km_kms": [
+            -35560631.940527156,
+            142744535.60612175,
+            -14114.477073490014,
+            -29.40069581542747,
+            -7.311419284875895,
+            0.000439821388835427
+          ]
+        },
+        {
+          "body": "Saturn",
+          "julian_date_tdb": 2470021.0784171475,
+          "date": "2050-08-02T13:52:55 TDB",
+          "planet_state_km_kms": [
+            854654966.9353606,
+            -1219176913.2383902,
+            -12931363.594103659,
+            7.3785002249208755,
+            5.51963243125611,
+            -0.3893998714059523
+          ]
+        }
+      ],
+      "validation": {
+        "maximum_dop853_endpoint_error_km": 0.0048211845735881345,
+        "maximum_velocity_difference_kms": 1.4687733937411062e-09,
+        "passed": true,
+        "nbody_validated": false
+      },
+      "sources": [
+        "JPL Horizons cached geometric vectors; local constrained optimization"
+      ],
+      "source_proposal_id": "saturn_low_2040-11_EVEEdvS",
+      "notes": "Original optimized 2040s Saturn trajectory; Sun-only Lambert arcs and flyby screens, not a finite-SOI export"
+    },
+    {
+      "id": "412beb0ad2ec",
+      "name": "Saturn low-C3 EVEES 2040-09 \u2014 JPL-checked",
+      "sequence": "EVEES",
+      "bodies": [
+        "Earth",
+        "Venus",
+        "Earth",
+        "Earth",
+        "Saturn"
+      ],
+      "dsm_legs": [],
+      "dates": [
+        "2040-09-30T22:40:00.811507",
+        "2041-09-12T12:22:09.096673",
+        "2043-04-29T21:34:13.179328",
+        "2046-01-10T10:49:28.749364",
+        "2050-07-18T04:05:17.139928"
+      ],
+      "planet_leg_days": [
+        346.5709292264655,
+        594.3833805862814,
+        986.5522635420784,
+        1649.719310075976
+      ],
+      "c3": 17.190469704444244,
+      "vinf": 6.8495421624664345,
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "launch_repeat_days": 583.9227210492573,
+      "reference_kind": "Original locally generated reference; newly evaluated for every query",
+      "record": {
+        "schema_version": 1,
+        "sequence": "EVEES",
+        "body_ids": [
+          "399",
+          "299",
+          "399",
+          "399",
+          "699"
+        ],
+        "dates_jd_tdb": [
+          2466428.444453837,
+          2466775.0153830633,
+          2467369.3987636496,
+          2468355.9510271917,
+          2470005.6703372677
+        ],
+        "branches": [
+          [
+            1,
+            true
+          ],
+          [
+            1,
+            true
+          ],
+          [
+            0,
+            true
+          ],
+          [
+            0,
+            true
+          ]
+        ],
+        "dsm_controls": [],
+        "segments": [
+          {
+            "start_jd": 2466428.444453837,
+            "end_jd": 2466775.0153830633,
+            "r": [
+              148392557.60187238,
+              20360106.09797471,
+              -3788.981100199431
+            ],
+            "v": [
+              -4.049827609251297,
+              25.342601159373604,
+              0.6562632026134451
+            ]
+          },
+          {
+            "start_jd": 2466775.0153830633,
+            "end_jd": 2467369.3987636496,
+            "r": [
+              -22423164.570472017,
+              105168646.98261483,
+              2743079.70540198
+            ],
+            "v": [
+              -39.416955015210156,
+              -14.68187034963167,
+              0.38371456378541396
+            ]
+          },
+          {
+            "start_jd": 2467369.3987636496,
+            "end_jd": 2468355.9510271917,
+            "r": [
+              -117293610.42501515,
+              -94539911.86559363,
+              10859.748806494097
+            ],
+            "v": [
+              11.597011681134036,
+              -34.526583040689275,
+              0.003498039896271685
+            ]
+          },
+          {
+            "start_jd": 2468355.9510271917,
+            "end_jd": 2470005.6703372677,
+            "r": [
+              -49608941.97636613,
+              138506138.1760226,
+              -14006.127516725743
+            ],
+            "v": [
+              -34.467157430419604,
+              -21.638864622103853,
+              1.3072962696722772
+            ]
+          }
+        ],
+        "metrics": {
+          "launch_c3_km2_s2": 17.190469704444244,
+          "total_dsm_kms": 0.0,
+          "arrival_vinf_kms": 6.8495421624664345,
+          "duration_years": 9.793910700700346
+        }
+      },
+      "reference_events": [
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2466428.444453837,
+          "date": "2040-09-30T22:40:00 TDB",
+          "planet_state_km_kms": [
+            148392557.60187238,
+            20360106.09797471,
+            -3788.981100199431,
+            -4.525559922313914,
+            29.408257705965248,
+            -0.002967649143998243
+          ]
+        },
+        {
+          "body": "Venus",
+          "julian_date_tdb": 2466775.0153830633,
+          "date": "2041-09-12T12:22:09 TDB",
+          "planet_state_km_kms": [
+            -22423164.570472017,
+            105168646.98261483,
+            2743079.70540198,
+            -34.370743021458665,
+            -7.495811200287236,
+            1.879418025388952
+          ]
+        },
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2467369.3987636496,
+          "date": "2043-04-29T21:34:13 TDB",
+          "planet_state_km_kms": [
+            -117293610.42501515,
+            -94539911.86559363,
+            10859.748806494097,
+            18.198062944654446,
+            -23.307366447185505,
+            0.002090544271460636
+          ]
+        },
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2468355.9510271917,
+          "date": "2046-01-10T10:49:28 TDB",
+          "planet_state_km_kms": [
+            -49608941.97636613,
+            138506138.1760226,
+            -14006.127516725743,
+            -28.534771495636946,
+            -10.167217270090052,
+            0.00025924094261774844
+          ]
+        },
+        {
+          "body": "Saturn",
+          "julian_date_tdb": 2470005.6703372677,
+          "date": "2050-07-18T04:05:17 TDB",
+          "planet_state_km_kms": [
+            844803077.3650012,
+            -1226482896.7563162,
+            -12411911.221269943,
+            7.424009019524397,
+            5.454373151909214,
+            -0.3901368490495498
+          ]
+        }
+      ],
+      "validation": {
+        "maximum_dop853_endpoint_error_km": 0.0074740709212995984,
+        "maximum_velocity_difference_kms": 2.229839410292401e-09,
+        "passed": true,
+        "nbody_validated": false
+      },
+      "sources": [
+        "JPL Horizons cached geometric vectors; local constrained optimization"
+      ],
+      "source_proposal_id": "saturn_low_2040-11_EVEES",
+      "notes": "Original optimized 2040s Saturn trajectory; Sun-only Lambert arcs and flyby screens, not a finite-SOI export"
+    },
+    {
+      "id": "a32612f20751",
+      "name": "Saturn low-C3 EVdvEES 2043-10 \u2014 JPL-checked",
+      "sequence": "EVdvEES",
+      "bodies": [
+        "Earth",
+        "Venus",
+        "Earth",
+        "Earth",
+        "Saturn"
+      ],
+      "dsm_legs": [
+        1
+      ],
+      "dates": [
+        "2043-10-23T06:49:04.600323",
+        "2044-11-09T22:15:46.033479",
+        "2046-06-09T04:06:36.841367",
+        "2049-02-16T20:27:36.701548",
+        "2054-07-10T08:25:26.812734"
+      ],
+      "planet_leg_days": [
+        383.6435351059772,
+        576.2436436098069,
+        983.6812483817339,
+        1969.4984966572374
+      ],
+      "c3": 16.960647373970264,
+      "vinf": 5.817389559963811,
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "launch_repeat_days": 583.9227210492573,
+      "reference_kind": "Original locally generated reference; newly evaluated for every query",
+      "record": {
+        "schema_version": 1,
+        "sequence": "EVdvEES",
+        "body_ids": [
+          "399",
+          "299",
+          "399",
+          "399",
+          "699"
+        ],
+        "dates_jd_tdb": [
+          2467545.7840810223,
+          2467929.427616128,
+          2468505.671259738,
+          2469489.35250812,
+          2471458.851004777
+        ],
+        "branches": [
+          [
+            1,
+            false
+          ],
+          [
+            1,
+            true
+          ],
+          [
+            0,
+            true
+          ],
+          [
+            0,
+            true
+          ]
+        ],
+        "dsm_controls": [
+          {
+            "leg_index": 1,
+            "fraction": 0.502119345723082,
+            "departure_offset_kms": [
+              -1.5682567176875777,
+              0.6924475093752283,
+              -0.26931534069698704
+            ]
+          }
+        ],
+        "segments": [
+          {
+            "start_jd": 2467545.7840810223,
+            "end_jd": 2467929.427616128,
+            "r": [
+              130017240.76609594,
+              72502841.3901546,
+              -8715.737354011588
+            ],
+            "v": [
+              -12.144523131111894,
+              23.534911873902935,
+              1.8141302143858862
+            ]
+          },
+          {
+            "start_jd": 2467929.427616128,
+            "end_jd": 2468218.770697435,
+            "r": [
+              -94970545.8726007,
+              50030923.54434687,
+              6168403.372263202
+            ],
+            "v": [
+              -17.947357807175514,
+              -37.89081157635396,
+              0.20774870764272646
+            ]
+          },
+          {
+            "start_jd": 2468218.770697435,
+            "end_jd": 2468505.671259738,
+            "r": [
+              259052839.81918517,
+              -45674746.20516904,
+              -14988594.20656698
+            ],
+            "v": [
+              1.4194227691663026,
+              16.75393496243642,
+              0.11958903615443202
+            ]
+          },
+          {
+            "start_jd": 2468505.671259738,
+            "end_jd": 2469489.35250812,
+            "r": [
+              -31868780.78414728,
+              -148468748.0005459,
+              16006.780363380805
+            ],
+            "v": [
+              30.521911204398833,
+              -19.50933459266797,
+              0.001750901418360784
+            ]
+          },
+          {
+            "start_jd": 2469489.35250812,
+            "end_jd": 2471458.851004777,
+            "r": [
+              -125230192.41074842,
+              78507948.82868949,
+              -7021.407564682379
+            ],
+            "v": [
+              -13.708387402195783,
+              -37.783728006290254,
+              3.729463462350163
+            ]
+          }
+        ],
+        "metrics": {
+          "launch_c3_km2_s2": 16.960647373970264,
+          "total_dsm_kms": 0.7000000000464046,
+          "arrival_vinf_kms": 5.817389559963811,
+          "duration_years": 10.713393357302547
+        }
+      },
+      "reference_events": [
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2467545.7840810223,
+          "date": "2043-10-23T06:49:04 TDB",
+          "planet_state_km_kms": [
+            130017240.76609594,
+            72502841.3901546,
+            -8715.737354011588,
+            -14.981366943563327,
+            25.90412648448606,
+            -0.0024012845773824895
+          ]
+        },
+        {
+          "body": "Venus",
+          "julian_date_tdb": 2467929.427616128,
+          "date": "2044-11-09T22:15:46 TDB",
+          "planet_state_km_kms": [
+            -94970545.8726007,
+            50030923.54434687,
+            6168403.372263202,
+            -16.472468660873883,
+            -31.153599514797932,
+            0.5206332125857968
+          ]
+        },
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2468505.671259738,
+          "date": "2046-06-09T04:06:36 TDB",
+          "planet_state_km_kms": [
+            -31868780.78414728,
+            -148468748.0005459,
+            16006.780363380805,
+            28.649711152769925,
+            -6.356965130287048,
+            0.0015066247145183714
+          ]
+        },
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2469489.35250812,
+          "date": "2049-02-16T20:27:36 TDB",
+          "planet_state_km_kms": [
+            -125230192.41074842,
+            78507948.82868949,
+            -7021.407564682379,
+            -16.2994371143604,
+            -25.341984495464462,
+            0.003438644398437542
+          ]
+        },
+        {
+          "body": "Saturn",
+          "julian_date_tdb": 2471458.851004777,
+          "date": "2054-07-10T08:25:26 TDB",
+          "planet_state_km_kms": [
+            1417225601.106036,
+            -236196289.1864497,
+            -52384148.43921078,
+            1.0710867956060182,
+            9.512418341004029,
+            -0.2073876010015733
+          ]
+        }
+      ],
+      "validation": {
+        "maximum_dop853_endpoint_error_km": 0.0036918361643615448,
+        "maximum_velocity_difference_kms": 8.156418135475697e-10,
+        "passed": true,
+        "nbody_validated": false
+      },
+      "sources": [
+        "JPL Horizons cached geometric vectors; local constrained optimization"
+      ],
+      "source_proposal_id": "saturn_low_2043-10_EVdvEES",
+      "notes": "Original optimized 2040s Saturn trajectory; Sun-only Lambert arcs and flyby screens, not a finite-SOI export"
+    },
+    {
+      "id": "770df7ffdae3",
+      "name": "Saturn low-C3 EVEdvES 2043-10 \u2014 JPL-checked",
+      "sequence": "EVEdvES",
+      "bodies": [
+        "Earth",
+        "Venus",
+        "Earth",
+        "Earth",
+        "Saturn"
+      ],
+      "dsm_legs": [
+        2
+      ],
+      "dates": [
+        "2043-10-21T03:55:56.418085",
+        "2044-11-09T05:27:21.529553",
+        "2046-05-28T21:30:56.907208",
+        "2049-02-05T12:32:51.913424",
+        "2054-02-04T10:19:04.596836"
+      ],
+      "planet_leg_days": [
+        385.06348508642986,
+        565.6691594636068,
+        983.6263310904615,
+        1824.9070912431926
+      ],
+      "c3": 16.408082292863337,
+      "vinf": 6.2066924428403745,
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "launch_repeat_days": 583.9227210492573,
+      "reference_kind": "Original locally generated reference; newly evaluated for every query",
+      "record": {
+        "schema_version": 1,
+        "sequence": "EVEdvES",
+        "body_ids": [
+          "399",
+          "299",
+          "399",
+          "399",
+          "699"
+        ],
+        "dates_jd_tdb": [
+          2467543.6638474315,
+          2467928.727332518,
+          2468494.3964919816,
+          2469478.022823072,
+          2471302.929914315
+        ],
+        "branches": [
+          [
+            1,
+            false
+          ],
+          [
+            1,
+            true
+          ],
+          [
+            0,
+            true
+          ],
+          [
+            0,
+            true
+          ]
+        ],
+        "dsm_controls": [
+          {
+            "leg_index": 2,
+            "fraction": 0.5151417978771712,
+            "departure_offset_kms": [
+              0.9729287116240917,
+              1.0846104008097832,
+              -0.9540068052291684
+            ]
+          }
+        ],
+        "segments": [
+          {
+            "start_jd": 2467543.6638474315,
+            "end_jd": 2467928.727332518,
+            "r": [
+              132673386.3610231,
+              67710281.4539478,
+              -8214.74108581523
+            ],
+            "v": [
+              -11.369954458519237,
+              23.952131137043676,
+              1.827262672864051
+            ]
+          },
+          {
+            "start_jd": 2467928.727332518,
+            "end_jd": 2468494.3964919816,
+            "r": [
+              -93955392.1359059,
+              51905956.30541118,
+              6135699.2732795235
+            ],
+            "v": [
+              -18.9506050504139,
+              -37.31442359179146,
+              0.1721843486516251
+            ]
+          },
+          {
+            "start_jd": 2468494.3964919816,
+            "end_jd": 2469001.103528619,
+            "r": [
+              -59037430.4843828,
+              -139634240.4487072,
+              14972.07076414763
+            ],
+            "v": [
+              27.257198274753733,
+              -23.899515053039043,
+              -0.9514186843219827
+            ]
+          },
+          {
+            "start_jd": 2469001.103528619,
+            "end_jd": 2469478.022823072,
+            "r": [
+              457312830.96840686,
+              139522815.19255236,
+              -10185533.72206581
+            ],
+            "v": [
+              -3.0213063612463187,
+              10.080197486221445,
+              -0.1287377713799564
+            ]
+          },
+          {
+            "start_jd": 2469478.022823072,
+            "end_jd": 2471302.929914315,
+            "r": [
+              -106916834.15063041,
+              101619906.00329597,
+              -10526.84695118737
+            ],
+            "v": [
+              -18.493339392232023,
+              -35.8758972665759,
+              2.742164793422314
+            ]
+          }
+        ],
+        "metrics": {
+          "launch_c3_km2_s2": 16.408082292863337,
+          "total_dsm_kms": 0.6800342289513901,
+          "arrival_vinf_kms": 6.2066924428403745,
+          "duration_years": 10.292309560256511
+        }
+      },
+      "reference_events": [
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2467543.6638474315,
+          "date": "2043-10-21T03:55:56 TDB",
+          "planet_state_km_kms": [
+            132673386.3610231,
+            67710281.4539478,
+            -8214.74108581523,
+            -14.015353495182522,
+            26.413808324725114,
+            -0.003062886519608833
+          ]
+        },
+        {
+          "body": "Venus",
+          "julian_date_tdb": 2467928.727332518,
+          "date": "2044-11-09T05:27:21 TDB",
+          "planet_state_km_kms": [
+            -93955392.1359059,
+            51905956.30541118,
+            6135699.2732795235,
+            -17.082750822253647,
+            -30.824316394307164,
+            0.5603789492157879
+          ]
+        },
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2468494.3964919816,
+          "date": "2046-05-28T21:30:56 TDB",
+          "planet_state_km_kms": [
+            -59037430.4843828,
+            -139634240.4487072,
+            14972.07076414763,
+            26.9513167396293,
+            -11.724971505080406,
+            0.00021156748536430044
+          ]
+        },
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2469478.022823072,
+          "date": "2049-02-05T12:32:51 TDB",
+          "planet_state_km_kms": [
+            -106916834.15063041,
+            101619906.00329597,
+            -10526.84695118737,
+            -21.00892796508455,
+            -21.71610096162541,
+            0.002748866846073483
+          ]
+        },
+        {
+          "body": "Saturn",
+          "julian_date_tdb": 2471302.929914315,
+          "date": "2054-02-04T10:19:04 TDB",
+          "planet_state_km_kms": [
+            1397123662.7354665,
+            -363201714.0115412,
+            -49385105.93472933,
+            1.910464099685139,
+            9.33192154596531,
+            -0.23821858216875827
+          ]
+        }
+      ],
+      "validation": {
+        "maximum_dop853_endpoint_error_km": 0.005889138178662528,
+        "maximum_velocity_difference_kms": 9.38435288567924e-10,
+        "passed": true,
+        "nbody_validated": false
+      },
+      "sources": [
+        "JPL Horizons cached geometric vectors; local constrained optimization"
+      ],
+      "source_proposal_id": "saturn_low_2043-10_EVEdvES",
+      "notes": "Original optimized 2040s Saturn trajectory; Sun-only Lambert arcs and flyby screens, not a finite-SOI export"
+    },
+    {
+      "id": "1e100ec3119f",
+      "name": "Saturn low-C3 EVEEdvS 2043-10 \u2014 JPL-checked",
+      "sequence": "EVEEdvS",
+      "bodies": [
+        "Earth",
+        "Venus",
+        "Earth",
+        "Earth",
+        "Saturn"
+      ],
+      "dsm_legs": [
+        3
+      ],
+      "dates": [
+        "2043-10-19T20:25:34.892915",
+        "2044-11-08T18:47:06.330194",
+        "2046-05-27T22:53:00.260950",
+        "2049-02-16T10:25:32.312496",
+        "2054-01-13T02:56:30.541872"
+      ],
+      "planet_leg_days": [
+        385.9316138573922,
+        565.1707630874589,
+        995.4809265225194,
+        1791.6881739511155
+      ],
+      "c3": 16.42747726823045,
+      "vinf": 6.081047123697513,
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "launch_repeat_days": 583.9227210492573,
+      "reference_kind": "Original locally generated reference; newly evaluated for every query",
+      "record": {
+        "schema_version": 1,
+        "sequence": "EVEEdvS",
+        "body_ids": [
+          "399",
+          "299",
+          "399",
+          "399",
+          "699"
+        ],
+        "dates_jd_tdb": [
+          2467542.3510982976,
+          2467928.282712155,
+          2468493.4534752425,
+          2469488.934401765,
+          2471280.622575716
+        ],
+        "branches": [
+          [
+            1,
+            false
+          ],
+          [
+            1,
+            true
+          ],
+          [
+            0,
+            true
+          ],
+          [
+            0,
+            true
+          ]
+        ],
+        "dsm_controls": [
+          {
+            "leg_index": 3,
+            "fraction": 0.3223255488301201,
+            "departure_offset_kms": [
+              -1.1132784458104015,
+              0.41198026471275817,
+              -1.944393149325061
+            ]
+          }
+        ],
+        "segments": [
+          {
+            "start_jd": 2467542.3510982976,
+            "end_jd": 2467928.282712155,
+            "r": [
+              134228764.67988348,
+              64697366.27643584,
+              -7846.432252444501
+            ],
+            "v": [
+              -10.795858591940458,
+              24.218140840408207,
+              1.8334807675878102
+            ]
+          },
+          {
+            "start_jd": 2467928.282712155,
+            "end_jd": 2468493.4534752425,
+            "r": [
+              -93291768.88402992,
+              53085957.55297822,
+              6113689.305975057
+            ],
+            "v": [
+              -19.45397909701173,
+              -37.050179501884074,
+              0.16622137278375226
+            ]
+          },
+          {
+            "start_jd": 2468493.4534752425,
+            "end_jd": 2469488.934401765,
+            "r": [
+              -61225679.712798804,
+              -138661337.0606821,
+              14958.700628199369
+            ],
+            "v": [
+              26.904968910979782,
+              -24.353982624424063,
+              0.002292227080842643
+            ]
+          },
+          {
+            "start_jd": 2469488.934401765,
+            "end_jd": 2470066.441275766,
+            "r": [
+              -124638045.64886041,
+              79421312.8506703,
+              -7146.935815497556
+            ],
+            "v": [
+              -15.56834411227561,
+              -37.082573762803406,
+              2.5717093407540816
+            ]
+          },
+          {
+            "start_jd": 2470066.441275766,
+            "end_jd": 2471280.622575716,
+            "r": [
+              584235399.6538393,
+              -566578934.7743385,
+              10667802.31237605
+            ],
+            "v": [
+              12.893081577162405,
+              -1.6903485586947422,
+              -0.5935023441201829
+            ]
+          }
+        ],
+        "metrics": {
+          "launch_c3_km2_s2": 16.42747726823045,
+          "total_dsm_kms": 0.6999004256279644,
+          "arrival_vinf_kms": 6.081047123697513,
+          "duration_years": 10.234829506963685
+        }
+      },
+      "reference_events": [
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2467542.3510982976,
+          "date": "2043-10-19T20:25:34 TDB",
+          "planet_state_km_kms": [
+            134228764.67988348,
+            64697366.27643584,
+            -7846.432252444501,
+            -13.410289804443083,
+            26.711737694271207,
+            -0.0034191844310946743
+          ]
+        },
+        {
+          "body": "Venus",
+          "julian_date_tdb": 2467928.282712155,
+          "date": "2044-11-08T18:47:06 TDB",
+          "planet_state_km_kms": [
+            -93291768.88402992,
+            53085957.55297822,
+            6113689.305975057,
+            -17.46683657351255,
+            -30.608955310040596,
+            0.5855052654608441
+          ]
+        },
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2468493.4534752425,
+          "date": "2046-05-27T22:53:00 TDB",
+          "planet_state_km_kms": [
+            -61225679.712798804,
+            -138661337.0606821,
+            14958.700628199369,
+            26.76231374143377,
+            -12.156258260803394,
+            0.0001220049678383381
+          ]
+        },
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2469488.934401765,
+          "date": "2049-02-16T10:25:32 TDB",
+          "planet_state_km_kms": [
+            -124638045.64886041,
+            79421312.8506703,
+            -7146.935815497556,
+            -16.48420225138247,
+            -25.22551652039177,
+            0.0035102739316266764
+          ]
+        },
+        {
+          "body": "Saturn",
+          "julian_date_tdb": 2471280.622575716,
+          "date": "2054-01-13T02:56:30 TDB",
+          "planet_state_km_kms": [
+            1393327394.5969198,
+            -381155231.7073941,
+            -48922967.372898705,
+            2.02912580463991,
+            9.297976874707434,
+            -0.24132122467058753
+          ]
+        }
+      ],
+      "validation": {
+        "maximum_dop853_endpoint_error_km": 0.004036278245849326,
+        "maximum_velocity_difference_kms": 9.369864117011478e-10,
+        "passed": true,
+        "nbody_validated": false
+      },
+      "sources": [
+        "JPL Horizons cached geometric vectors; local constrained optimization"
+      ],
+      "source_proposal_id": "saturn_low_2043-10_EVEEdvS",
+      "notes": "Original optimized 2040s Saturn trajectory; Sun-only Lambert arcs and flyby screens, not a finite-SOI export"
+    },
+    {
+      "id": "bcf5179a5d2c",
+      "name": "Saturn EVEES 2043-10 \u2014 JPL-checked",
+      "sequence": "EVEES",
+      "bodies": [
+        "Earth",
+        "Venus",
+        "Earth",
+        "Earth",
+        "Saturn"
+      ],
+      "dsm_legs": [],
+      "dates": [
+        "2043-10-18T04:30:31.028317",
+        "2044-11-06T21:48:26.137405",
+        "2046-06-11T14:38:31.818212",
+        "2049-02-23T01:43:09.917341",
+        "2055-03-14T13:32:59.676636"
+      ],
+      "planet_leg_days": [
+        385.7207767255604,
+        581.7014546389692,
+        987.4615520732477,
+        2210.4929370288737
+      ],
+      "c3": 24.41012894438737,
+      "vinf": 5.57515520685115,
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "launch_repeat_days": 583.9227210492573,
+      "reference_kind": "Original locally generated reference; newly evaluated for every query",
+      "record": {
+        "schema_version": 1,
+        "sequence": "EVEES",
+        "body_ids": [
+          "399",
+          "299",
+          "399",
+          "399",
+          "699"
+        ],
+        "dates_jd_tdb": [
+          2467540.687859124,
+          2467926.4086358496,
+          2468508.1100904886,
+          2469495.571642562,
+          2471706.0645795907
+        ],
+        "branches": [
+          [
+            1,
+            false
+          ],
+          [
+            1,
+            true
+          ],
+          [
+            0,
+            true
+          ],
+          [
+            0,
+            true
+          ]
+        ],
+        "dsm_controls": [],
+        "segments": [
+          {
+            "start_jd": 2467540.687859124,
+            "end_jd": 2467926.4086358496,
+            "r": [
+              136100353.82578883,
+              60832762.549522184,
+              -7330.4717956033
+            ],
+            "v": [
+              -8.620892140800665,
+              24.787008666312047,
+              1.749452253024781
+            ]
+          },
+          {
+            "start_jd": 2467926.4086358496,
+            "end_jd": 2468508.1100904886,
+            "r": [
+              -90334268.76694947,
+              57965545.053970166,
+              6010370.674315726
+            ],
+            "v": [
+              -18.316692911580226,
+              -37.73405775724649,
+              0.7123974537598583
+            ]
+          },
+          {
+            "start_jd": 2468508.1100904886,
+            "end_jd": 2469495.571642562,
+            "r": [
+              -25807400.992793825,
+              -149682575.0463066,
+              16284.16473912567
+            ],
+            "v": [
+              31.53762361663216,
+              -17.82294753390638,
+              0.0015788012766533416
+            ]
+          },
+          {
+            "start_jd": 2469495.571642562,
+            "end_jd": 2471706.0645795907,
+            "r": [
+              -133233866.11802334,
+              64454254.45719932,
+              -5509.8945571998665
+            ],
+            "v": [
+              -10.171886917902562,
+              -38.81622164126236,
+              3.741063829500083
+            ]
+          }
+        ],
+        "metrics": {
+          "launch_c3_km2_s2": 24.41012894438737,
+          "total_dsm_kms": 0.0,
+          "arrival_vinf_kms": 5.57515520685115,
+          "duration_years": 11.404179932831351
+        }
+      },
+      "reference_events": [
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2467540.687859124,
+          "date": "2043-10-18T04:30:31 TDB",
+          "planet_state_km_kms": [
+            136100353.82578883,
+            60832762.549522184,
+            -7330.4717956033,
+            -12.63615253426808,
+            27.070462414325576,
+            -0.003731108099275183
+          ]
+        },
+        {
+          "body": "Venus",
+          "julian_date_tdb": 2467926.4086358496,
+          "date": "2044-11-06T21:48:26 TDB",
+          "planet_state_km_kms": [
+            -90334268.76694947,
+            57965545.053970166,
+            6010370.674315726,
+            -19.055075539164932,
+            -29.648435188417885,
+            0.6903704664894351
+          ]
+        },
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2468508.1100904886,
+          "date": "2046-06-11T14:38:31 TDB",
+          "planet_state_km_kms": [
+            -25807400.992793825,
+            -149682575.0463066,
+            16284.16473912567,
+            28.87339051659017,
+            -5.163264549108909,
+            0.0010660137353100663
+          ]
+        },
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2469495.571642562,
+          "date": "2049-02-23T01:43:09 TDB",
+          "planet_state_km_kms": [
+            -133233866.11802334,
+            64454254.45719932,
+            -5509.8945571998665,
+            -13.463983076934332,
+            -26.918108543256164,
+            0.002226024521696631
+          ]
+        },
+        {
+          "body": "Saturn",
+          "julian_date_tdb": 2471706.0645795907,
+          "date": "2055-03-14T13:32:59 TDB",
+          "planet_state_km_kms": [
+            1425478110.1995203,
+            -31257213.196357623,
+            -56258992.367870264,
+            -0.3051211085978732,
+            9.64487875953548,
+            -0.15461661258761777
+          ]
+        }
+      ],
+      "validation": {
+        "maximum_dop853_endpoint_error_km": 0.010148349341935509,
+        "maximum_velocity_difference_kms": 9.161960302408811e-10,
+        "passed": true,
+        "nbody_validated": false
+      },
+      "sources": [
+        "JPL Horizons cached geometric vectors; local constrained optimization"
+      ],
+      "source_proposal_id": "saturn_low_2043-10_EVEES",
+      "notes": "Original optimized 2040s Saturn trajectory; Sun-only Lambert arcs and flyby screens, not a finite-SOI export"
+    },
+    {
+      "id": "c3ca8e5a5c77",
+      "name": "Saturn low-C3 EVdvEES 2043-11 \u2014 JPL-checked",
+      "sequence": "EVdvEES",
+      "bodies": [
+        "Earth",
+        "Venus",
+        "Earth",
+        "Earth",
+        "Saturn"
+      ],
+      "dsm_legs": [
+        1
+      ],
+      "dates": [
+        "2043-11-18T18:47:02.211125",
+        "2044-11-17T22:45:43.225542",
+        "2046-06-11T14:36:55.082547",
+        "2049-02-23T01:43:26.452636",
+        "2055-03-14T11:28:22.367766"
+      ],
+      "planet_leg_days": [
+        365.1657524816692,
+        570.660553900525,
+        987.4628630797379,
+        2210.4062027214095
+      ],
+      "c3": 15.671442051853973,
+      "vinf": 5.575205954043233,
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "launch_repeat_days": 583.9227210492573,
+      "reference_kind": "Original locally generated reference; newly evaluated for every query",
+      "record": {
+        "schema_version": 1,
+        "sequence": "EVdvEES",
+        "body_ids": [
+          "399",
+          "299",
+          "399",
+          "399",
+          "699"
+        ],
+        "dates_jd_tdb": [
+          2467572.2826644806,
+          2467937.4484169623,
+          2468508.108970863,
+          2469495.5718339426,
+          2471705.978036664
+        ],
+        "branches": [
+          [
+            1,
+            true
+          ],
+          [
+            1,
+            true
+          ],
+          [
+            0,
+            true
+          ],
+          [
+            0,
+            true
+          ]
+        ],
+        "dsm_controls": [
+          {
+            "leg_index": 1,
+            "fraction": 0.889889720584103,
+            "departure_offset_kms": [
+              0.600358518629057,
+              -0.1418639246802289,
+              -0.4847423186680737
+            ]
+          }
+        ],
+        "segments": [
+          {
+            "start_jd": 2467572.2826644806,
+            "end_jd": 2467937.4484169623,
+            "r": [
+              83331931.75101513,
+              122161972.70675808,
+              -13323.077217340155
+            ],
+            "v": [
+              -22.126615648788125,
+              14.633123117637542,
+              1.6682059173220571
+            ]
+          },
+          {
+            "start_jd": 2467937.4484169623,
+            "end_jd": 2468445.2733778213,
+            "r": [
+              -103865765.1582284,
+              27349006.639212582,
+              6368755.863593386
+            ],
+            "v": [
+              -8.81242084057854,
+              -40.9617154840798,
+              -0.3409874276487882
+            ]
+          },
+          {
+            "start_jd": 2468445.2733778213,
+            "end_jd": 2468508.108970863,
+            "r": [
+              -103093829.63938414,
+              30749010.184081696,
+              6394795.056071254
+            ],
+            "v": [
+              -9.967953197790285,
+              -40.94237702158606,
+              0.17610766295941277
+            ]
+          },
+          {
+            "start_jd": 2468508.108970863,
+            "end_jd": 2469495.5718339426,
+            "r": [
+              -25810194.07502014,
+              -149682075.5479233,
+              16284.061604033608
+            ],
+            "v": [
+              31.537370304072763,
+              -17.823406681457644,
+              0.0015788549427084944
+            ]
+          },
+          {
+            "start_jd": 2469495.5718339426,
+            "end_jd": 2471705.978036664,
+            "r": [
+              -133234088.74822329,
+              64453809.357950814,
+              -5509.857749444545
+            ],
+            "v": [
+              -10.172270320707899,
+              -38.81609176636712,
+              3.7414253671734374
+            ]
+          }
+        ],
+        "metrics": {
+          "launch_c3_km2_s2": 15.671442051853973,
+          "total_dsm_kms": 0.5710818364240422,
+          "arrival_vinf_kms": 5.575205954043233,
+          "duration_years": 11.317441128496487
+        }
+      },
+      "reference_events": [
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2467572.2826644806,
+          "date": "2043-11-18T18:47:02 TDB",
+          "planet_state_km_kms": [
+            83331931.75101513,
+            122161972.70675808,
+            -13323.077217340155,
+            -25.08125346442292,
+            16.67108206196122,
+            -0.001608674638958295
+          ]
+        },
+        {
+          "body": "Venus",
+          "julian_date_tdb": 2467937.4484169623,
+          "date": "2044-11-17T22:45:43 TDB",
+          "planet_state_km_kms": [
+            -103865765.1582284,
+            27349006.639212582,
+            6368755.863593386,
+            -9.092156041309368,
+            -34.026074653700036,
+            0.05527873695782521
+          ]
+        },
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2468508.108970863,
+          "date": "2046-06-11T14:36:55 TDB",
+          "planet_state_km_kms": [
+            -25810194.07502014,
+            -149682075.5479233,
+            16284.061604033608,
+            28.873299369387396,
+            -5.163813532668152,
+            0.001066293753647273
+          ]
+        },
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2469495.5718339426,
+          "date": "2049-02-23T01:43:26 TDB",
+          "planet_state_km_kms": [
+            -133234088.74822329,
+            64453809.357950814,
+            -5509.857749444545,
+            -13.463893346240752,
+            -26.91815249663092,
+            0.0022259981014047664
+          ]
+        },
+        {
+          "body": "Saturn",
+          "julian_date_tdb": 2471705.978036664,
+          "date": "2055-03-14T11:28:22 TDB",
+          "planet_state_km_kms": [
+            1425480389.8493197,
+            -31329331.02108965,
+            -56257836.11108448,
+            -0.3046301762003363,
+            9.644901918144495,
+            -0.15465415035144714
+          ]
+        }
+      ],
+      "validation": {
+        "maximum_dop853_endpoint_error_km": 0.010407174283382717,
+        "maximum_velocity_difference_kms": 7.866738990155892e-10,
+        "passed": true,
+        "nbody_validated": false
+      },
+      "sources": [
+        "JPL Horizons cached geometric vectors; local constrained optimization"
+      ],
+      "source_proposal_id": "saturn_low_2043-12_EVdvEES",
+      "notes": "Original optimized 2040s Saturn trajectory; Sun-only Lambert arcs and flyby screens, not a finite-SOI export"
+    },
+    {
+      "id": "080f48eb4f48",
+      "name": "Saturn low-C3 EVEdvES 2043-11 \u2014 JPL-checked",
+      "sequence": "EVEdvES",
+      "bodies": [
+        "Earth",
+        "Venus",
+        "Earth",
+        "Earth",
+        "Saturn"
+      ],
+      "dsm_legs": [
+        2
+      ],
+      "dates": [
+        "2043-11-26T13:29:46.113171",
+        "2044-11-16T08:42:47.209665",
+        "2046-06-11T17:02:58.813045",
+        "2049-02-28T01:04:49.305559",
+        "2055-03-20T13:20:17.360070"
+      ],
+      "planet_leg_days": [
+        355.8007071353495,
+        572.3473565205932,
+        992.3346121818759,
+        2211.5107413716614
+      ],
+      "c3": 17.484286880261013,
+      "vinf": 5.559294868697341,
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "launch_repeat_days": 583.9227210492573,
+      "reference_kind": "Original locally generated reference; newly evaluated for every query",
+      "record": {
+        "schema_version": 1,
+        "sequence": "EVEdvES",
+        "body_ids": [
+          "399",
+          "299",
+          "399",
+          "399",
+          "699"
+        ],
+        "dates_jd_tdb": [
+          2467580.062339273,
+          2467935.863046408,
+          2468508.2104029288,
+          2469500.5450151106,
+          2471712.0557564823
+        ],
+        "branches": [
+          [
+            1,
+            true
+          ],
+          [
+            1,
+            true
+          ],
+          [
+            0,
+            true
+          ],
+          [
+            0,
+            true
+          ]
+        ],
+        "dsm_controls": [
+          {
+            "leg_index": 2,
+            "fraction": 0.355001380945114,
+            "departure_offset_kms": [
+              0.12694913501076943,
+              0.08745926890649969,
+              -0.8757958757414841
+            ]
+          }
+        ],
+        "segments": [
+          {
+            "start_jd": 2467580.062339273,
+            "end_jd": 2467935.863046408,
+            "r": [
+              65749358.0014871,
+              132206840.64077032,
+              -13724.537851929073
+            ],
+            "v": [
+              -24.6583790440472,
+              10.216438880945804,
+              1.595658496811577
+            ]
+          },
+          {
+            "start_jd": 2467935.863046408,
+            "end_jd": 2468508.2104029288,
+            "r": [
+              -102516955.96101391,
+              31980873.7656122,
+              6354820.748054917
+            ],
+            "v": [
+              -10.696126650656026,
+              -40.51166623876381,
+              0.22706577315060308
+            ]
+          },
+          {
+            "start_jd": 2468508.2104029288,
+            "end_jd": 2468860.490560613,
+            "r": [
+              -25557120.201100804,
+              -149727111.87769365,
+              16293.29441013597
+            ],
+            "v": [
+              31.99382606844177,
+              -17.158762975784533,
+              -0.8741850320002182
+            ]
+          },
+          {
+            "start_jd": 2468860.490560613,
+            "end_jd": 2469500.5450151106,
+            "r": [
+              451125967.94617105,
+              88914157.13407943,
+              -10945669.139655162
+            ],
+            "v": [
+              1.688193081218627,
+              11.896066227134432,
+              -0.5276539332166185
+            ]
+          },
+          {
+            "start_jd": 2469500.5450151106,
+            "end_jd": 2471712.0557564823,
+            "r": [
+              -138511057.10195217,
+              52656330.02036116,
+              -4603.438593115735
+            ],
+            "v": [
+              -8.201441913217483,
+              -39.16118296071917,
+              4.623518577377702
+            ]
+          }
+        ],
+        "metrics": {
+          "launch_c3_km2_s2": 17.484286880261013,
+          "total_dsm_kms": 0.6700637054720963,
+          "arrival_vinf_kms": 5.559294868697341,
+          "duration_years": 11.312781429731636
+        }
+      },
+      "reference_events": [
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2467580.062339273,
+          "date": "2043-11-26T13:29:46 TDB",
+          "planet_state_km_kms": [
+            65749358.0014871,
+            132206840.64077032,
+            -13724.537851929073,
+            -27.159612678269347,
+            13.162927178872879,
+            -6.199797304953958e-05
+          ]
+        },
+        {
+          "body": "Venus",
+          "julian_date_tdb": 2467935.863046408,
+          "date": "2044-11-16T08:42:47 TDB",
+          "planet_state_km_kms": [
+            -102516955.96101391,
+            31980873.7656122,
+            6354820.748054917,
+            -10.598773607252493,
+            -33.59295979849297,
+            0.14816262025702953
+          ]
+        },
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2468508.2104029288,
+          "date": "2046-06-11T17:02:58 TDB",
+          "planet_state_km_kms": [
+            -25557120.201100804,
+            -149727111.87769365,
+            16293.29441013597,
+            28.881514354634596,
+            -5.114075652069044,
+            0.00104066908718567
+          ]
+        },
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2469500.5450151106,
+          "date": "2049-02-28T01:04:49 TDB",
+          "planet_state_km_kms": [
+            -138511057.10195217,
+            52656330.02036116,
+            -4603.438593115735,
+            -11.081536151675135,
+            -27.960384400578466,
+            0.0022489226655879324
+          ]
+        },
+        {
+          "body": "Saturn",
+          "julian_date_tdb": 2471712.0557564823,
+          "date": "2055-03-20T13:20:17 TDB",
+          "planet_state_km_kms": [
+            1425311928.9386997,
+            -26264920.11391615,
+            -56338495.3206503,
+            -0.33656768963127753,
+            9.644827902217012,
+            -0.15309810432878324
+          ]
+        }
+      ],
+      "validation": {
+        "maximum_dop853_endpoint_error_km": 0.01116094114324917,
+        "maximum_velocity_difference_kms": 2.8585127373866743e-10,
+        "passed": true,
+        "nbody_validated": false
+      },
+      "sources": [
+        "JPL Horizons cached geometric vectors; local constrained optimization"
+      ],
+      "source_proposal_id": "saturn_low_2043-12_EVEdvES",
+      "notes": "Original optimized 2040s Saturn trajectory; Sun-only Lambert arcs and flyby screens, not a finite-SOI export"
+    },
+    {
+      "id": "f6748285d794",
+      "name": "Saturn low-C3 EVEEdvS 2043-11 \u2014 JPL-checked",
+      "sequence": "EVEEdvS",
+      "bodies": [
+        "Earth",
+        "Venus",
+        "Earth",
+        "Earth",
+        "Saturn"
+      ],
+      "dsm_legs": [
+        3
+      ],
+      "dates": [
+        "2043-11-26T22:23:31.422224",
+        "2044-11-16T21:32:11.874615",
+        "2046-06-12T20:28:42.916237",
+        "2049-03-01T05:11:46.930679",
+        "2055-01-07T03:09:41.310426"
+      ],
+      "planet_leg_days": [
+        355.9643570878543,
+        572.9559148335829,
+        992.3632409079,
+        2137.915212728549
+      ],
+      "c3": 17.305867662684506,
+      "vinf": 5.891024037494863,
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "launch_repeat_days": 583.9227210492573,
+      "reference_kind": "Original locally generated reference; newly evaluated for every query",
+      "record": {
+        "schema_version": 1,
+        "sequence": "EVEEdvS",
+        "body_ids": [
+          "399",
+          "299",
+          "399",
+          "399",
+          "699"
+        ],
+        "dates_jd_tdb": [
+          2467580.433002572,
+          2467936.39735966,
+          2468509.3532744935,
+          2469501.7165154014,
+          2471639.63172813
+        ],
+        "branches": [
+          [
+            1,
+            true
+          ],
+          [
+            1,
+            true
+          ],
+          [
+            0,
+            true
+          ],
+          [
+            0,
+            true
+          ]
+        ],
+        "dsm_controls": [
+          {
+            "leg_index": 3,
+            "fraction": 0.21822060602013071,
+            "departure_offset_kms": [
+              1.1716345093240519,
+              -0.5602618590259112,
+              -2.2246267021736843
+            ]
+          }
+        ],
+        "segments": [
+          {
+            "start_jd": 2467580.433002572,
+            "end_jd": 2467936.39735966,
+            "r": [
+              64878163.376733124,
+              132625586.61032183,
+              -13726.547366040964
+            ],
+            "v": [
+              -24.66736102039647,
+              10.142451082634764,
+              1.5985670981527156
+            ]
+          },
+          {
+            "start_jd": 2467936.39735966,
+            "end_jd": 2468509.3532744935,
+            "r": [
+              -102994582.56271069,
+              30426492.426073316,
+              6360938.594549865
+            ],
+            "v": [
+              -10.031301657007504,
+              -40.68552594221458,
+              0.23408372709813727
+            ]
+          },
+          {
+            "start_jd": 2468509.3532744935,
+            "end_jd": 2469501.7165154014,
+            "r": [
+              -22700872.724730786,
+              -150204415.3293949,
+              16380.687700950955
+            ],
+            "v": [
+              32.19408485511039,
+              -16.621436030421357,
+              0.0015607778907645855
+            ]
+          },
+          {
+            "start_jd": 2469501.7165154014,
+            "end_jd": 2469968.2536687427,
+            "r": [
+              -139603627.75987983,
+              49815269.95720307,
+              -4364.800660472222
+            ],
+            "v": [
+              -6.923247169355692,
+              -39.63092046536717,
+              3.276663448241136
+            ]
+          },
+          {
+            "start_jd": 2469968.2536687427,
+            "end_jd": 2471639.63172813,
+            "r": [
+              568082692.9091344,
+              -440130859.0634688,
+              18496883.757727936
+            ],
+            "v": [
+              13.996663386512008,
+              -1.3604745468157091,
+              -0.4919700924964381
+            ]
+          }
+        ],
+        "metrics": {
+          "launch_c3_km2_s2": 17.305867662684506,
+          "total_dsm_kms": 0.6999953525084269,
+          "arrival_vinf_kms": 5.891024037494863,
+          "duration_years": 11.11348042589428
+        }
+      },
+      "reference_events": [
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2467580.433002572,
+          "date": "2043-11-26T22:23:31 TDB",
+          "planet_state_km_kms": [
+            64878163.376733124,
+            132625586.61032183,
+            -13726.547366040964,
+            -27.246829471408883,
+            12.987901276640041,
+            -6.461877005900652e-05
+          ]
+        },
+        {
+          "body": "Venus",
+          "julian_date_tdb": 2467936.39735966,
+          "date": "2044-11-16T21:32:11 TDB",
+          "planet_state_km_kms": [
+            -102994582.56271069,
+            30426492.426073316,
+            6360938.594549865,
+            -10.09314566976932,
+            -33.74650227483197,
+            0.11687745315409606
+          ]
+        },
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2468509.3532744935,
+          "date": "2046-06-12T20:28:42 TDB",
+          "planet_state_km_kms": [
+            -22700872.724730786,
+            -150204415.3293949,
+            16380.687700950955,
+            28.968206363739892,
+            -4.55331015353177,
+            0.0007209206968889224
+          ]
+        },
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2469501.7165154014,
+          "date": "2049-03-01T05:11:46 TDB",
+          "planet_state_km_kms": [
+            -139603627.75987983,
+            49815269.95720307,
+            -4364.800660472222,
+            -10.506167878205266,
+            -28.175217363409747,
+            0.0024790754399550835
+          ]
+        },
+        {
+          "body": "Saturn",
+          "julian_date_tdb": 2471639.63172813,
+          "date": "2055-01-07T03:09:41 TDB",
+          "planet_state_km_kms": [
+            1426151116.8607361,
+            -86576928.26766321,
+            -55328779.513875395,
+            0.06833841299448257,
+            9.629523856137272,
+            -0.16975646617965925
+          ]
+        }
+      ],
+      "validation": {
+        "maximum_dop853_endpoint_error_km": 0.0030585654874511646,
+        "maximum_velocity_difference_kms": 5.047143291425055e-10,
+        "passed": true,
+        "nbody_validated": false
+      },
+      "sources": [
+        "JPL Horizons cached geometric vectors; local constrained optimization"
+      ],
+      "source_proposal_id": "saturn_low_2043-12_EVEEdvS",
+      "notes": "Original optimized 2040s Saturn trajectory; Sun-only Lambert arcs and flyby screens, not a finite-SOI export"
+    },
+    {
+      "id": "3db8a53a2fba",
+      "name": "Titan Explorer 2015-07-20 EVEEJS \u2014 JPL reconstruction",
+      "sequence": "EVEEJS",
+      "bodies": [
+        "Earth",
+        "Venus",
+        "Earth",
+        "Earth",
+        "Jupiter",
+        "Saturn"
+      ],
+      "dsm_legs": [],
+      "dates": [
+        "2015-07-20T11:57:27.080934",
+        "2016-01-06T13:38:48.824008",
+        "2016-11-15T22:22:55.189912",
+        "2019-03-08T22:18:00.148101",
+        "2020-08-29T12:15:00.081258",
+        "2023-07-18T00:10:10.339317"
+      ],
+      "planet_leg_days": [
+        170.07039054483175,
+        314.3639625683427,
+        842.9965851642191,
+        539.5812492263503,
+        1052.4966465053149
+      ],
+      "c3": 16.28652998533194,
+      "vinf": 6.956762427094743,
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "launch_repeat_days": 583.9227210492573,
+      "reference_kind": "Numerically reconstructed proposal (not a flown mission); newly evaluated for every query",
+      "record": {
+        "schema_version": 1,
+        "sequence": "EVEEJS",
+        "body_ids": [
+          "399",
+          "299",
+          "399",
+          "399",
+          "599",
+          "699"
+        ],
+        "dates_jd_tdb": [
+          2457223.9982301034,
+          2457394.0686206482,
+          2457708.4325832166,
+          2458551.429168381,
+          2459091.010417607,
+          2460143.5070641125
+        ],
+        "branches": [
+          [
+            0,
+            true
+          ],
+          [
+            0,
+            true
+          ],
+          [
+            1,
+            true
+          ],
+          [
+            0,
+            true
+          ],
+          [
+            0,
+            true
+          ]
+        ],
+        "dsm_controls": [],
+        "segments": [
+          {
+            "start_jd": 2457223.9982301034,
+            "end_jd": 2457394.0686206482,
+            "r": [
+              69626904.9185403,
+              -135137078.18085617,
+              4396.675936750435
+            ],
+            "v": [
+              22.62398364182228,
+              11.818228156175952,
+              -1.38747430325972
+            ]
+          },
+          {
+            "start_jd": 2457394.0686206482,
+            "end_jd": 2457708.4325832166,
+            "r": [
+              -104658257.00279541,
+              -25458531.548304595,
+              5690386.825245794
+            ],
+            "v": [
+              2.3707879296600414,
+              -40.18649501165975,
+              -2.1039170142092916
+            ]
+          },
+          {
+            "start_jd": 2457708.4325832166,
+            "end_jd": 2458551.429168381,
+            "r": [
+              87452477.44367267,
+              119317701.91287449,
+              -4540.5930483526245
+            ],
+            "v": [
+              -33.51857405132935,
+              11.256000225626597,
+              -0.00027725623629381565
+            ]
+          },
+          {
+            "start_jd": 2458551.429168381,
+            "end_jd": 2459091.010417607,
+            "r": [
+              -145145019.4858364,
+              31401452.104370605,
+              -586.6944647806764
+            ],
+            "v": [
+              -14.465667931435615,
+              -37.05376463362882,
+              -0.30306158659969473
+            ]
+          },
+          {
+            "start_jd": 2459091.010417607,
+            "end_jd": 2460143.5070641125,
+            "r": [
+              336653054.76127154,
+              -691185685.1670358,
+              -4661334.433865719
+            ],
+            "v": [
+              14.32781999633659,
+              -4.547041885003199,
+              -0.4719688061228481
+            ]
+          }
+        ],
+        "metrics": {
+          "launch_c3_km2_s2": 16.28652998533194,
+          "total_dsm_kms": 0.0,
+          "arrival_vinf_kms": 6.956762427094743,
+          "duration_years": 7.993179559230825
+        }
+      },
+      "reference_events": [
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2457223.9982301034,
+          "date": "2015-07-20T11:57:27 TDB",
+          "planet_state_km_kms": [
+            69626904.9185403,
+            -135137078.18085617,
+            4396.675936750435,
+            25.999135761401806,
+            13.542774782765743,
+            -0.0015388474222019363
+          ]
+        },
+        {
+          "body": "Venus",
+          "julian_date_tdb": 2457394.0686206482,
+          "date": "2016-01-06T13:38:48 TDB",
+          "planet_state_km_kms": [
+            -104658257.00279541,
+            -25458531.548304595,
+            5690386.825245794,
+            8.05016323028118,
+            -34.18611642193919,
+            -0.9332579750810902
+          ]
+        },
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2457708.4325832166,
+          "date": "2016-11-15T22:22:55 TDB",
+          "planet_state_km_kms": [
+            87452477.44367267,
+            119317701.91287449,
+            -4540.5930483526245,
+            -24.49909900312795,
+            17.494579179753117,
+            -0.0005841270921565588
+          ]
+        },
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2458551.429168381,
+          "date": "2019-03-08T22:18:00 TDB",
+          "planet_state_km_kms": [
+            -145145019.4858364,
+            31401452.104370605,
+            -586.6944647806764,
+            -6.781732159189788,
+            -29.23876305220365,
+            0.0015371108948746591
+          ]
+        },
+        {
+          "body": "Jupiter",
+          "julian_date_tdb": 2459091.010417607,
+          "date": "2020-08-29T12:15:00 TDB",
+          "planet_state_km_kms": [
+            336653054.76127154,
+            -691185685.1670358,
+            -4661334.433865719,
+            11.602680871629502,
+            6.346385111583497,
+            -0.2858251307635804
+          ]
+        },
+        {
+          "body": "Saturn",
+          "julian_date_tdb": 2460143.5070641125,
+          "date": "2023-07-18T00:10:10 TDB",
+          "planet_state_km_kms": [
+            1294471925.6674886,
+            -681963226.6704892,
+            -39657955.5528474,
+            3.960716200137527,
+            8.540085416235875,
+            -0.3065203966896702
+          ]
+        }
+      ],
+      "validation": {
+        "maximum_dop853_endpoint_error_km": 0.009362702101330177,
+        "maximum_velocity_difference_kms": 1.6827412732754293e-09,
+        "passed": true,
+        "nbody_validated": false
+      },
+      "sources": [
+        "https://www.lpi.usra.edu/opag/Titan_Explorer_Public_Report.pdf"
+      ],
+      "source_proposal_id": "titan_explorer_2007_03",
+      "notes": "Published proposal / reusable numerical initialization; not a flown mission"
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "source": {
+    "title": "Low-Thrust Trajectories to Jupiter via Gravity Assists from Venus, Earth, and Mars",
+    "authors": [
+      "Masataka Okutsu",
+      "Chit Hong Yam",
+      "James M. Longuski"
+    ],
+    "doi": "10.2514/6.2006-6745",
+    "year": 2006
+  },
+  "caveats": [
+    "Table 4 caption years disagree with launch-date rows. Sample 2 leg durations sum to 704 days, not the stated 3.27 years: excluded from executable guesses.",
+    "Table 4 intermediate solutions do not enforce the final hardware or zero arrival excess speed. These are initial guesses, not reproduced passing trajectories.",
+    "Table 5 EVVJ and Table 6 EMJ final NEP cases lack exact flyby dates. No encounter dates have been invented.",
+    "Paper launch-mass versus C3 model is not a real launcher capacity curve."
+  ],
+  "hardware_reference": {
+    "initial_mass_kg": 20000,
+    "power_to_thrusters_w": 95000,
+    "isp_s": 6000,
+    "efficiency": 0.7,
+    "thrust_limit_n": 2.26,
+    "source": "Table 1; zero-C3 reference injected mass"
+  },
+  "search_seeds": [
+    {
+      "id": "okutsu_2006_evej_2018",
+      "name": "Okutsu et al. 2006 \u00b7 EVEJ 2018 intermediate guess",
+      "sequence": "EVEJ",
+      "events": [
+        {
+          "body": "Earth",
+          "jd_tdb": 2458352.5,
+          "calendar_tdb": "2018-08-22T00:00:00 TDB"
+        },
+        {
+          "body": "Venus",
+          "jd_tdb": 2458540.5,
+          "calendar_tdb": "2019-02-26T00:00:00 TDB"
+        },
+        {
+          "body": "Earth",
+          "jd_tdb": 2458887.5,
+          "calendar_tdb": "2020-02-08T00:00:00 TDB"
+        },
+        {
+          "body": "Jupiter",
+          "jd_tdb": 2460002.5,
+          "calendar_tdb": "2023-02-27T00:00:00 TDB"
+        }
+      ],
+      "initialization": "nep_dates",
+      "vehicle_preset": "nep_jimo",
+      "launch_c3_km2_s2": 4.7961,
+      "notes": "Table 4 sample 1. Explicit day-count cadence; calendar time scale is not specified in the paper and is treated as TDB for initialization only. Hardware feasibility is not established. Shifted years are new searches, not historical reproductions."
+    }
+  ],
+  "partial_references": [
+    {
+      "sequence": "EVVJ",
+      "launch": "2030-12-20",
+      "c3": 2.1025,
+      "flight_years": 5.2,
+      "arrival_vinf_kms": 0.0,
+      "final_mass_kg": 15445,
+      "source": "Table 5; flyby epochs absent"
+    },
+    {
+      "sequence": "EMJ",
+      "launch": "2030-10-04",
+      "c3": 0.0,
+      "flight_years": 7.5,
+      "arrival_vinf_kms": 0.0,
+      "final_mass_kg": 15757,
+      "source": "Table 6; Mars epoch absent"
+    }
+  ]
+}

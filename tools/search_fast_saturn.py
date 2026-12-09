@@ -54,7 +54,7 @@ def worker(job):
         seq=''.join(dict(Earth='E',Venus='V',Saturn='S',Jupiter='J')[b] for b in bodies)
         durations=np.diff(dates).tolist();target=bodies[-1]
         c=normalize(dict(target=target,sequences=[seq],launch_start=date,launch_end=date,min_c3=6.25,max_c3=max_c3,max_dsm_kms=.7,
-                         max_single_dsm_kms=.7,max_arrival_vinf_kms=12.,max_years=max_years,vinf_tolerance_mps=.1,
+                         max_single_dsm_kms=.7,max_arrival_vinf_kms=12.,max_years=max_years,vinf_tolerance_mps=.1,max_venus_c3=settings.get('max_venus_c3'),
                          route_overrides={seq:dict(leg_days=[[max(1.,d*.5),d*1.5+1] for d in durations],branch_options=[[list(b)] for b in branches])}))
         route=routes_for(c)[0];model=Model(route,c,ep)
         record=dict(schema_version=1,sequence=seq,body_ids=[str(BODIES[b][0]) for b in bodies],dates_jd_tdb=dates,branches=[list(b) for b in branches],dsm_controls=[])
@@ -65,6 +65,11 @@ def worker(job):
         return q
     def outer_legs(bodies,dates,branches,incoming):
         t=dates[-1];speed=np.linalg.norm(incoming)
+        if target=='Saturn' and settings.get('direct_saturn',False):
+            upper=min(5000.,t0+max_years*365.25-t)
+            for days in bracket_roots(lambda d:np.linalg.norm(coast('Earth',t,'Saturn',d,(0,True))[0])-speed,800.,upper,15.):
+                outgoing,_=coast('Earth',t,'Saturn',days,(0,True))
+                if safe_turn('Earth',incoming,outgoing):candidate(bodies+['Saturn'],dates+[t+days],branches+[(0,True)])
         if target=='Saturn' and t-t0>2200:return
         end=min(1800. if target=='Jupiter' else 1300.,t0+max_years*365.25-t-(650. if target=='Saturn' else 0.))
         fun=lambda d:np.linalg.norm(coast('Earth',t,'Jupiter',d,(0,True))[0])-speed
@@ -79,7 +84,10 @@ def worker(job):
                 exit_velocity,_=coast('Jupiter',jt,'Saturn',js_days,(0,True))
                 if safe_turn('Jupiter',jupiter_in,exit_velocity):candidate(bodies+['Jupiter','Saturn'],dates+[jt,jt+js_days],branches+[(0,True),(0,True)])
     for first_branch in [(0,True),(1,True),(1,False)]:
-        first_fun=lambda d:np.linalg.norm(coast('Earth',t0,'Venus',d,first_branch)[0])**2-energy
+        # Root roundoff must not put a requested maximum infinitesimally above
+        # the unchanged hard C3 cap when the physical chain is materialized.
+        requested_energy=min(energy,max_c3-1e-6)
+        first_fun=lambda d:np.linalg.norm(coast('Earth',t0,'Venus',d,first_branch)[0])**2-requested_energy
         for d0 in bracket_roots(first_fun,45.,settings.get('first_leg_max_days',400.),3.):
             incoming=coast('Earth',t0,'Venus',d0,first_branch)[1];t1=t0+d0;counts['first_venus']+=1
             # Compare two Earth returns with a pair of Venus assists.

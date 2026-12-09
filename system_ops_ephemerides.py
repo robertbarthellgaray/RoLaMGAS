@@ -7,6 +7,28 @@ from scipy.interpolate import CubicHermiteSpline
 from ephemeris import BODIES,DAY,JD0,Ephemerides
 from planet_moon_patch import source_tables,spline_states
 
+MOON_INTERPOLATION_BUDGET_KM=5.0
+
+
+def orbit_sampling_step(state,mu,error_budget_km=MOON_INTERPOLATION_BUDGET_KM):
+    """Conservative Kepler/Hermite spacing estimate, not a navigation guarantee.
+
+    Spend one fifth of the budget on estimated interpolation error, leaving
+    room for perturbations and error in the osculating-orbit estimate.
+    """
+    if not math.isfinite(error_budget_km) or error_budget_km<=0:raise ValueError('Moon interpolation budget must be positive and finite')
+    y=np.asarray(state,float)
+    if y.shape!=(6,) or not np.isfinite(y).all() or not math.isfinite(mu) or not mu>0:raise ValueError('Invalid moon reference state')
+    r=float(np.linalg.norm(y[:3]));h=float(np.linalg.norm(np.cross(y[:3],y[3:])))
+    if r<=0:raise ValueError('Invalid moon reference state')
+    energy=float(y[3:]@y[3:]/2-mu/r);e=float(np.linalg.norm(np.cross(y[3:],np.cross(y[:3],y[3:]))/mu-y[:3]/r))
+    if h<=0 or energy>=0:return 1/144
+    peri=h*h/mu/(1+e);a=-mu/(2*energy);apo=a*(1+e)
+    # Circular Hermite midpoint error r*(omega*dt)^4/384. Faster periapsis
+    # rate and larger apoapsis radius cover eccentric trajectories conservatively.
+    samples=max(16.,2*math.pi/(384*(error_budget_km/5)/max(r,apo))**.25)
+    return min(2.,max(1/1440,2*math.pi*peri*peri/h/DAY/samples))
+
 
 def merge(old,new):
     outside=new.x[(new.x<old.x[0])|(new.x>old.x[-1])]
@@ -70,6 +92,48 @@ def load_parent(cache,parent,start,end,progress,cancel,source=None):
     return extend(cache,parent,start,end,1/24,progress,cancel,source,10)
 
 
+def illumination(cache,parent,start,end,progress=lambda *a,**k:None,cancel=lambda:False,allow_download=True):
+    """Display-only Sun direction, independent of any moon-vector download."""
+    try:
+        planet=Ephemerides(cache,[parent],start-3,end+3,2.,mercury_fine=False)
+        return lambda date:-planet.state(parent,date),{}
+    except ValueError:
+        if not allow_download:return None,{}
+    from relative_ephemeris import cached_vectors
+    from horizons_targets import register_target
+    register_target(dict(name='Sun',id='10',command='10',kind='star'))
+    try:
+        sun=cached_vectors(cache,'Sun',start-3,end+3,7.,progress,cancel,int(BODIES[parent][0]))
+        return lambda date:sun.state('Sun',date),{'Sun':sun.manifest['Sun']}
+    except InterruptedError:raise
+    except (ValueError,OSError,TimeoutError,IncompleteRead) as exc:
+        progress('JPL sunlight direction unavailable: '+str(exc),phase='illumination_unavailable')
+        return None,{}
+
+
+def sample_sunlight(direction,start,end):
+    if direction is None:return []
+    result=[]
+    for t in np.linspace(start,end,max(2,min(366,math.ceil((end-start)/7)+1))):
+        v=np.asarray(direction(float(t)),float)[:3]
+        if v.shape!=(3,) or not np.isfinite(v).all() or np.linalg.norm(v)<1:raise ValueError('Invalid JPL sunlight vector')
+        result.append(dict(jd_tdb=float(t),to_sun_km=v.tolist()))
+    return result
+
+
+def repair_preview_lighting(preview,cache):
+    """Fill old/partial preview lighting from disk only; never delay UI on JPL."""
+    if not preview or not preview.get('parent'):return preview
+    start=preview.get('start_jd_tdb');end=preview.get('end_jd_tdb');sun=preview.get('sunlight',[])
+    if start is None or end is None:return preview
+    if sun and sun[0]['jd_tdb']<=start and sun[-1]['jd_tdb']>=end:return preview
+    try:
+        direction,_=illumination(cache,preview['parent'],start,end,allow_download=False)
+        values=sample_sunlight(direction,start,end)
+    except (ValueError,KeyError,OSError):return preview
+    return dict(preview,sunlight=values) if values else preview
+
+
 def sampling_step(cache,parent,moon,date,previous,progress,cancel):
     """Choose spacing from the moon's periapsis angular rate, not a shared guess."""
     name=moon['name'];center=int(BODIES[parent][0]);y=None
@@ -77,24 +141,22 @@ def sampling_step(cache,parent,moon,date,previous,progress,cancel):
         ep=restore(cache,previous);t=float(np.clip((date-JD0)*DAY,ep.x[0],ep.x[-1]));y=spline_states(ep,t)
     if y is None:
         try:
-            ep=Ephemerides(Path(cache)/'system_relative'/str(center),[name],date,date+.001,.25,center_id=center);y=ep.state(name,date)
+            ep=Ephemerides(Path(cache)/'system_relative'/str(center),[name],date,date+.001,2.,center_id=center);y=ep.state(name,date)
         except ValueError:
             try:
                 ep=Ephemerides(cache,[name,parent],date,date+.001,1.);y=ep.state(name,date)-ep.state(parent,date)
             except ValueError:
                 from relative_ephemeris import cached_vectors
                 ep=cached_vectors(cache,name,date,date+.125,1/24,progress,cancel,center);y=ep.state(name,date)
-    r=float(np.linalg.norm(y[:3]));h=float(np.linalg.norm(np.cross(y[:3],y[3:])));mu=BODIES[parent][1]
-    energy=float(y[3:]@y[3:]/2-mu/r);e=float(np.linalg.norm(np.cross(y[3:],np.cross(y[:3],y[3:]))/mu-y[:3]/r))
-    if h<=0 or energy>=0:return 1/144
-    peri=h*h/mu/(1+e);a=-mu/(2*energy);apo=a*(1+e)
-    # Circular Hermite midpoint error estimate r*(omega*dt)^4/384.
-    # Use apoapsis radius and the faster periapsis angular rate conservatively.
-    samples=max(96.,2*math.pi/(384*.025/max(r,apo))**.25)
-    return min(.25,max(1/1440,2*math.pi*peri*peri/h/DAY/samples))
+    step=orbit_sampling_step(y,BODIES[parent][1])
+    progress(f'{name}: cubic interpolation · {max(1,math.floor(step*1440))} minute samples · {MOON_INTERPOLATION_BUDGET_KM:g} km planning error budget (conservative estimate).',
+             phase='moon_sampling',body=name,interpolation_error_budget_km=MOON_INTERPOLATION_BUDGET_KM,sample_step_minutes=max(1,math.floor(step*1440)))
+    return step
 
 
 def load(cache,parent,moons,start,end,progress,cancel,previous=None):
+    from system_bodies import ensure_parent
+    parent=ensure_parent(parent)
     from horizons_targets import register_target
     previous=previous or {};splines={};sources={};center=int(BODIES[parent][0])
     if parent in previous:sources[parent]=previous[parent]
@@ -120,18 +182,8 @@ def load(cache,parent,moons,start,end,progress,cancel,previous=None):
         return values
     moon_state.coverage={name:(JD0+ep.x[0]/DAY,JD0+ep.x[-1]/DAY) for name,ep in splines.items()}
     moon_state.batch=batch
-    # Illumination is display-only. Daily Sun-centered baseline vectors suffice
-    # and do not require a dense planet download for the moon solver.
-    try:
-        planet=Ephemerides(cache,[parent],start-3,end+3,2.)
-        moon_state.sun_state=lambda date:-planet.state(parent,date)
-    except ValueError:
-        from relative_ephemeris import cached_vectors
-        register_target(dict(name='Sun',id='10',command='10',kind='star'))
-        try:
-            sun=cached_vectors(cache,'Sun',start-3,end+3,7.,progress,cancel,center)
-            moon_state.sun_state=lambda date:sun.state('Sun',date);sources['Sun']=sun.manifest['Sun']
-        except InterruptedError:raise
-        except (ValueError,OSError,TimeoutError,IncompleteRead) as exc:
-            progress('Moon vectors ready; JPL sunlight direction unavailable: '+str(exc),phase='illumination_unavailable')
+    moon_state.interpolation_error_budget_km=MOON_INTERPOLATION_BUDGET_KM
+    direction,sun_sources=illumination(cache,parent,start,end,progress,cancel)
+    if direction is not None:moon_state.sun_state=direction
+    sources.update(sun_sources)
     return moon_state,sources

@@ -1,4 +1,4 @@
-"""Experimental multi-leg solar electric propulsion with unpowered finite flybys.
+"""Multi-leg solar/nuclear electric propulsion with unpowered finite flybys.
 
 An electric solution never inherits the Lambert candidate's passing status. Each
 leg must independently replay within tolerance; remaining mass is carried forward.
@@ -24,9 +24,32 @@ def vehicle_presets():
       'bepi':dict(label='Bepi-like ion stage',vehicle=asdict(ElectricVehicle(initial_mass_kg=4074.,minimum_mass_kg=3494.,thrust_limit_n=.25,array_power_1au_w=14000.,array_power_cap_w=11500.,minimum_solar_radius_au=.28))),
       'uop':dict(label='UOP-like four-PPS5000 stage',vehicle=asdict(ElectricVehicle(initial_mass_kg=9225.8,minimum_mass_kg=7577.8,thrust_limit_n=1.2,isp_s=2000.,efficiency=.5,array_power_1au_w=35000.,array_power_cap_w=20500.,minimum_ep_power_w=1000.,minimum_solar_radius_au=.8,power_taper_w=200.))),
       'flagship':dict(label='Hypothetical 6000 kg SEP flagship (60 kW)',vehicle=asdict(ElectricVehicle(initial_mass_kg=6000.,minimum_mass_kg=3500.,thrust_limit_n=1.2,isp_s=3000.,array_power_1au_w=60000.,array_power_cap_w=42000.,bus_power_w=2000.,minimum_ep_power_w=2000.,minimum_solar_radius_au=.75,power_taper_w=800.))),
-      'probe':dict(label='Illustrative lightweight outer-planet probe',vehicle=asdict(ElectricVehicle(initial_mass_kg=1500.,minimum_mass_kg=1100.,thrust_limit_n=.3,isp_s=3000.,array_power_1au_w=15000.,array_power_cap_w=10500.,minimum_solar_radius_au=.75,power_taper_w=200.)))}
+      'probe':dict(label='Illustrative lightweight outer-planet probe',vehicle=asdict(ElectricVehicle(initial_mass_kg=1500.,minimum_mass_kg=1100.,thrust_limit_n=.3,isp_s=3000.,array_power_1au_w=15000.,array_power_cap_w=10500.,minimum_solar_radius_au=.75,power_taper_w=200.))),
+      'freedom':dict(label='SR-1 Freedom-inspired hybrid · 12 t / 20 kWe + 48 kW solar (assumed fuel/Isp)',vehicle=asdict(ElectricVehicle(initial_mass_kg=12000.,minimum_mass_kg=11000.,thrust_limit_n=1.8,isp_s=2600.,efficiency=.6,array_power_1au_w=48000.,constant_power_w=20000.,reactor_start_days=30.,reactor_stop_days=120.,bus_power_w=2000.,array_power_cap_w=36000.,minimum_ep_power_w=500.,duty_cycle=.9,minimum_solar_radius_au=.7))),
+      'nep_jimo':dict(label='Nuclear electric · paper-like 20 t / 95 kWe (6 t fuel allowance)',vehicle=asdict(ElectricVehicle(initial_mass_kg=20000.,minimum_mass_kg=14000.,thrust_limit_n=2.26,isp_s=6000.,efficiency=.7,array_power_1au_w=0.,constant_power_w=95000.,bus_power_w=0.,array_power_cap_w=95000.,minimum_ep_power_w=0.,duty_cycle=1.))),
+      'nep_explorer':dict(label='Nuclear electric · hypothetical explorer (10 t / 100 kWe)',vehicle=asdict(ElectricVehicle(initial_mass_kg=10000.,minimum_mass_kg=5000.,thrust_limit_n=2.5,isp_s=6000.,efficiency=.7,array_power_1au_w=0.,constant_power_w=102000.,bus_power_w=2000.,array_power_cap_w=102000.,minimum_ep_power_w=0.,duty_cycle=.95)))}
 
-MASS_SCALED_FIELDS=('initial_mass_kg','minimum_mass_kg','thrust_limit_n','array_power_1au_w','bus_power_w','array_power_cap_w','minimum_ep_power_w','power_taper_w')
+MASS_SCALED_FIELDS=('initial_mass_kg','minimum_mass_kg','thrust_limit_n','array_power_1au_w','constant_power_w','bus_power_w','array_power_cap_w','minimum_ep_power_w','power_taper_w')
+
+def power_description(vehicle):
+    """Serializable model assumptions accompany every result, including failures."""
+    v=ElectricVehicle(**vehicle) if isinstance(vehicle,dict) else vehicle
+    mode='hybrid' if v.constant_power_w>0 and v.array_power_1au_w>0 else 'nuclear' if v.constant_power_w>0 else 'solar'
+    return dict(mode=mode,constant_electrical_power_w=v.constant_power_w,solar_power_1au_w=v.array_power_1au_w,
+        bus_power_w=v.bus_power_w,output_cap_w=v.array_power_cap_w,
+        reactor_start_days=v.reactor_start_days,reactor_stop_days=v.reactor_stop_days,reactor_ramp_days=1.,
+        note='Reactor output follows the configured activation interval, with one-day smooth startup/shutdown ramps; solar output remains available. Reactor, shielding, radiators and thrusters must fit within dry mass. Lifetime, thermal design and engineering mass closure are not modeled.' if v.constant_power_w>0 else 'Solar power varies with inverse square of Sun distance and array age.')
+
+def capture_estimate(node):
+    """Impulsive circularization from the saved incoming hyperbola; not applied."""
+    if not node.get('body') or not node.get('peri_r_km'):return dict(available=False,applied=False,note='Arrival state unavailable in this legacy summary.')
+    mu=electric_parameters(node['body'])[1];radius=electric_parameters(node['body'])[2]
+    rp=float(np.linalg.norm(node['peri_r_km']));vinf=float(node['vinf_kms'])
+    if mu<=0 or radius<=0:return dict(available=False,applied=False,note='A measured GM and radius are required for an orbital-capture estimate.')
+    circular=math.sqrt(mu/rp);incoming=math.sqrt(vinf*vinf+2*mu/rp)
+    return dict(available=True,applied=False,altitude_km=rp-radius,radius_km=rp,arrival_vinf_kms=vinf,
+        circular_speed_kms=circular,delta_v_kms=incoming-circular,
+        note='Ideal tangential chemical burn into a circular orbit at arrival periapsis. Not included in xenon, trajectory or flight time; use System ops to propagate capture. No terrain, binaries, tides or nonspherical gravity are modeled.')
 
 def scale_vehicle(preset,wet_mass_kg):
     """Scale a reference design, including hardware, to preserve acceleration."""
@@ -239,7 +262,7 @@ def node_from_asymptotes(body,date,incoming,outgoing,ep,altitude=200.,kind='flyb
     return node_from_peri(body,date,peri_position,peri_velocity,ep,kind)
 
 def candidate_plan(q,ep,options):
-    if not math.isfinite(q.get('launch_c3_km2_s2',0)) or q.get('launch_c3_km2_s2',0)<5:raise ValueError('Electric candidate seeds must respect the existing C3 floor of 5 km²/s²')
+    if not math.isfinite(q.get('launch_c3_km2_s2',math.nan)) or q.get('launch_c3_km2_s2',math.nan)<0:raise ValueError('Electric candidate seeds require a finite, nonnegative launch C3')
     events=q['events'];segments=q['segments'];incoming=[];outgoing=[]
     if any(e['body'] not in BODIES for e in events[:-1]):raise ValueError('Small bodies are terminal targets; only planets can be assist bodies in this electric model')
     for i,event in enumerate(events):
@@ -318,6 +341,8 @@ def solve_plan(plan,options,output,ep=None,progress=lambda **k:None):
     report['target_object']=options.get('target_object')
     report['repository_source_id']=plan.get('repository_source_id')
     report['arrival_model']=nodes[-1].get('arrival_model','Finite two-body gravitational arrival patch')
+    report['power_model']=power_description(vehicle)
+    report['capture_estimate']=capture_estimate(nodes[-1])
     report['failure_reasons']=connection_failures(reports,len(nodes)-1)
     atomic_json(output/'electric_report.json',report)
     with (output/'thrust_schedule.csv').open('w',newline='',encoding='utf-8') as f:

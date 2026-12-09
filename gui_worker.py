@@ -15,7 +15,7 @@ from mission_search import normalize,routes_for,prepare,run
 def database_decision(output,report,stop_file,state):
     count=report['passing_matches']
     if count<3:
-        state('running',f'Database check found {count} verified matches; starting a local CPU search automatically.')
+        state('running',f'Database check found {count} verified matches; starting a local search automatically.')
         return True
     state('awaiting_database_decision',f'{count} database trajectories fit all your requirements. Review them below, then choose whether to search locally too.')
     choice=Path(output)/'database_decision.json'
@@ -24,7 +24,7 @@ def database_decision(output,report,stop_file,state):
         if choice.exists():
             decision=json.loads(choice.read_text(encoding='utf-8')).get('run_local')
             if not isinstance(decision,bool):raise ValueError('Invalid database-search decision')
-            if decision:state('running','Keeping verified database matches and starting the local CPU search you requested.')
+            if decision:state('running','Keeping verified database matches and starting the local search you requested.')
             return decision
         time.sleep(.25)
 

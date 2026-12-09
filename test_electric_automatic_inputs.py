@@ -13,8 +13,9 @@ class AutomaticElectricInputs(unittest.TestCase):
     def test_exact_c3_is_hard_and_survives_normalization_twice(self):
         q=self.query();self.assertEqual(q['minimum_c3'],8.);self.assertEqual(q['maximum_c3'],8.)
         self.assertEqual(q,normalize_search(q))
-        for c3 in (0,4.99,float('nan'),float('inf'),251):
+        for c3 in (-1,float('nan'),float('inf'),251):
             with self.assertRaises(ValueError):normalize_search(dict(target='Jupiter',launch_c3=c3))
+        for c3 in (0,2.1025,4.99):self.assertEqual(normalize_search(dict(target='Jupiter',launch_c3=c3))['minimum_c3'],c3)
 
     def test_mass_and_propellant_must_describe_a_physical_vehicle(self):
         for extra in (dict(wet_mass_kg=0),dict(wet_mass_kg=6000,xenon_mass_kg=6000),dict(wet_mass_kg=6000,xenon_mass_kg=-1),dict(wet_mass_kg=float('nan'))):

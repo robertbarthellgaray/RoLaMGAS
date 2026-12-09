@@ -52,7 +52,15 @@ import json,re
 from app_paths import RESOURCE_ROOT
 CATALOG=json.loads((RESOURCE_ROOT/'celestia_assets/satellite_catalog.json').read_text(encoding='utf-8'))
 CATALOG_SYSTEMS={s['name']:s for s in CATALOG['systems']}
+# Capture-only primaries need not have any satellites. Measured JPL SBDB
+# values: GM in km^3/s^2, effective-diameter/2 in km; no inferred density.
+CAPTURE_PRIMARIES={'Ceres':dict(id='20000001',designation='1',fullname='1 Ceres (A801 AA)',
+    gm=62.6284,radius_km=469.7,source='https://ssd-api.jpl.nasa.gov/sbdb.api?sstr=1&phys-par=1',
+    reference='Nature 537, pp.515–517 (2016); JPL SBDB physical parameters')}
 PARENT_ALIASES={}
+for name,model in CAPTURE_PRIMARIES.items():
+    for alias in (name,model['id'],model['fullname'],model['designation']+' '+name,name+' (A801 AA)'):
+        PARENT_ALIASES[alias.casefold()]=name
 for name,system in CATALOG_SYSTEMS.items():
     for alias in (name,system.get('fullname'),system.get('designation'),system.get('physical_id'),system.get('barycenter_id'),name+' (primary body)',name+' (system barycenter)'):
         if alias:PARENT_ALIASES[str(alias).strip().casefold()]=name
@@ -71,6 +79,9 @@ def parent_search_identity(parent):
     from ephemeris import BODIES
     from horizons_targets import pluto_identity
     if parent=='Pluto':return pluto_identity()
+    if parent in CAPTURE_PRIMARIES:
+        row=CAPTURE_PRIMARIES[parent]
+        return dict(name=row['fullname'],id=row['id'],command=row['designation']+';',kind='small_body',designation=row['designation'],source=row['source'],effective_radius_km=row['radius_km'],gm_km3_s2=row['gm'])
     if parent in BODIES:return None
     system=CATALOG_SYSTEMS.get(parent,{})
     des=str(system.get('designation',''))
@@ -88,6 +99,9 @@ def parent_parameters(parent):
     from ephemeris import BODIES
     parent=canonical_parent(parent)
     if parent=='Pluto':return 999,869.3,1188.3,100.
+    if parent in CAPTURE_PRIMARIES:
+        row=CAPTURE_PRIMARIES[parent]
+        return int(row['id']),row['gm'],row['radius_km'],0.
     system=CATALOG_SYSTEMS.get(parent,{})
     if system.get('gm') and system.get('radius_km'):return int(system['physical_id']),system['gm'],system['radius_km'],0.
     if parent not in BODIES:raise ValueError('No measured parent gravity/radius model is available for '+str(parent))
@@ -97,6 +111,9 @@ def register_parent(parent):
     from horizons_targets import register_target,pluto_identity
     parent=canonical_parent(parent)
     if parent=='Pluto':register_target(pluto_identity())
+    elif parent in CAPTURE_PRIMARIES:
+        row=CAPTURE_PRIMARIES[parent]
+        register_target(dict(name=parent,id=row['id'],command='DES='+row['id']+';',kind='small_body',designation=row['designation'],source=row['source'],effective_radius_km=row['radius_km'],gm_km3_s2=row['gm']))
     elif parent in CATALOG_SYSTEMS and CATALOG_SYSTEMS[parent].get('physical_id'):
         system=CATALOG_SYSTEMS[parent];register_target(dict(name=parent,id=system['physical_id'],command=system['physical_id'],kind='horizons_object',source='JPL Horizons satellite-system primary'))
 

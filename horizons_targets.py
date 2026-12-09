@@ -84,6 +84,13 @@ def register_target(descriptor):
 def identity(body):
     from ephemeris import BODIES
     if body in BODIES:
+        ident=int(BODIES[body][0])
+        if 20000000<=ident<100000000:
+            from moon_targets import canonical_parent,CAPTURE_PRIMARIES
+            model=CAPTURE_PRIMARIES.get(canonical_parent(body),{})
+            return dict(name=body,id=str(ident),command='DES='+str(ident)+';',kind='small_body',
+                fullname=model.get('fullname',body),designation=model.get('designation',''),
+                effective_radius_km=BODIES[body][2],gm_km3_s2=BODIES[body][1],source=model.get('source'))
         return dict(name=body,id=str(BODIES[body][0]),command=str(BODIES[body][0]),kind='planet')
     if body not in TARGETS:
         raise ValueError(f'Resolve the Horizons target before requesting vectors: {body}')

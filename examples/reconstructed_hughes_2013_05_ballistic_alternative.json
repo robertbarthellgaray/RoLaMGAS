@@ -1,0 +1,114 @@
+{
+  "target": "Neptune",
+  "launch_start": "2031-02-07T00:34:09.851203",
+  "launch_end": "2031-02-07T00:34:10.851238",
+  "max_years": 13.69,
+  "vinf_tolerance_mps": 0.1,
+  "min_c3": 72.05,
+  "max_c3": 72.45,
+  "max_arrival_vinf_kms": 9.52,
+  "max_dsm_kms": 0.001,
+  "max_single_dsm_kms": 0.7,
+  "max_powered_flyby_kms": 0.2,
+  "dsm_velocity_box_kms": 6.0,
+  "minimum_altitude_km": {
+    "Mercury": 200.0,
+    "Venus": 300.0,
+    "Earth": 300.0,
+    "Mars": 200.0,
+    "Jupiter": 100000.0,
+    "Saturn": 50000.0,
+    "Uranus": 50000.0,
+    "Neptune": 1000.0
+  },
+  "samples_per_sequence": 3000,
+  "refinements_per_sequence": 36,
+  "max_nfev": 250,
+  "branch_families": 16,
+  "batches": 1,
+  "seed": 502,
+  "keep": 100,
+  "max_ephemeris_step_days": 1.0,
+  "sequences": [
+    "EMJN"
+  ],
+  "chemical_backend": "auto",
+  "route_overrides": {
+    "EMJN": {
+      "leg_days": [
+        [
+          1.0,
+          10000.0
+        ],
+        [
+          1.0,
+          10000.0
+        ],
+        [
+          1.0,
+          10000.0
+        ]
+      ],
+      "branch_options": [
+        [
+          [
+            0,
+            true
+          ]
+        ],
+        [
+          [
+            0,
+            true
+          ]
+        ],
+        [
+          [
+            0,
+            true
+          ]
+        ]
+      ]
+    }
+  },
+  "target_object": null,
+  "custom_leg_days": [
+    30.0,
+    18262.5
+  ],
+  "search_objective": "feasibility",
+  "cost_refinements": 3,
+  "powered_flybys": false,
+  "arrival_plane_objective": null,
+  "mercury_resonant_seeds": true,
+  "earth_return_seeds": true,
+  "historical_mission_seeds": true,
+  "arrival_date": null,
+  "arrival_tolerance_days": 0.0,
+  "transfer_direction": "prograde",
+  "mission_profile": "custom",
+  "c3_seed_boundary": "minimum",
+  "max_venus_c3": null,
+  "prefer_outbound_encounters": true,
+  "moon_target": null,
+  "display_name": "Hughes Neptune 2031-02-07 EMJN (independently re-solved unpowered alternative; source uses PF) \u2014 JPL reconstruction [EMJN]",
+  "source_reference_note": null,
+  "event_windows": [
+    [
+      "2031-02-07T00:34:09.851203",
+      "2031-02-07T00:34:10.851238"
+    ],
+    [
+      "2031-05-15T02:30:55.995458",
+      "2031-05-15T02:30:56.995493"
+    ],
+    [
+      "2032-12-21T14:55:46.071987",
+      "2032-12-21T14:55:47.072022"
+    ],
+    [
+      "2044-10-10T23:47:21.851065",
+      "2044-10-10T23:47:22.851099"
+    ]
+  ]
+}

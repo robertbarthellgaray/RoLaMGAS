@@ -74,7 +74,10 @@ def cached_vectors(cache,body,start,end,step,progress,cancel,center_id=10):
             try:read(start,end)
             except ValueError as error:raise ValueError('Cached JPL vectors cover the dates but failed validation: '+str(error)) from error
         requests=[]
-        span=min(180.,max(step*3,step*1800));origin=JD0
+        # Coarse parent-relative moon tables can cover months in one request.
+        # Keep the single shared request slot and cancellation between chunks.
+        rows_per_chunk=6000 if center_id!=10 else 1800
+        span=min(180.,max(step*3,step*rows_per_chunk));origin=JD0
         for a,b in gaps:
             cursor=a
             while cursor<b-1e-9:

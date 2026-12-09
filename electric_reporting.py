@@ -9,7 +9,7 @@ from low_thrust import ElectricVehicle,thrust_capacity
 
 NOTE=('All calendar dates and Julian dates are TDB. ON means nonzero duty-averaged '
       'thrust in this simplified model, not individual engine switching or flight telemetry. '
-      'Commands below 1e-12 of capacity are treated as numerical zero. Solar-power '
+      'Commands below 1e-12 of capacity are treated as numerical zero. Power-limited '
       'shutdowns are located on the independently replayed trajectory; switching dates '
       'are model estimates, not navigation accuracy.')
 
@@ -47,7 +47,7 @@ def write_electric_report(output,plan,options,report,histories,schedules):
         def power_margin(t):
             radius=float(np.linalg.norm(trajectory(t-start)))/AU
             solar=v.array_power_1au_w*(1-v.array_degradation_per_year)**(max(0,t-launch)/365.25)/(radius*radius)
-            return min(solar,v.array_power_cap_w)-v.bus_power_w-v.minimum_ep_power_w
+            return min(solar+v.constant_power_w,v.array_power_cap_w)-v.bus_power_w-v.minimum_ep_power_w
         legreport.update(start_jd_tdb=start,end_jd_tdb=end,start_calendar_tdb=calendar(start),end_calendar_tdb=calendar(end))
         atomic_json(output/f'leg_{leg:02d}_report.json',legreport)
         events.extend([dict(event='Cruise leg start',body=left['body'],leg=leg,**_epoch(start)),dict(event='Cruise leg end',body=right['body'],leg=leg,**_epoch(end))])
@@ -64,7 +64,7 @@ def write_electric_report(output,plan,options,report,histories,schedules):
             for aa,bb in zip(breaks,breaks[1:]):
                 mid=(aa+bb)/2;radius=np.linalg.norm(trajectory(mid-start))/AU
                 capacity=float(thrust_capacity(radius,mid-launch,p));on=norm>1e-12 and capacity>0
-                reason='Averaged thrust applied' if on else 'Zero thrust command' if norm<=1e-12 else 'Insufficient solar power or disabled hardware'
+                reason='Averaged thrust applied' if on else 'Zero thrust command' if norm<=1e-12 else ('Insufficient electrical power or disabled hardware' if v.constant_power_w else 'Insufficient solar power or disabled hardware')
                 interval(aa,bb,'ON' if on else 'OFF',leg,'Solar cruise',reason)
                 row=dict(command);row.update(start_jd_tdb=aa,end_jd_tdb=bb,start_calendar_tdb=calendar(aa),end_calendar_tdb=calendar(bb),duration_days=bb-aa,engine_state='ON' if on else 'OFF',reason=reason,midpoint_thrust_n=capacity*norm)
                 commands.append(row)
@@ -75,7 +75,7 @@ def write_electric_report(output,plan,options,report,histories,schedules):
         events.append(dict(event=kind,body=node['body'],leg=min(i+1,len(nodes)-1),altitude_km=node.get('altitude_km'),vinf_kms=node['vinf_kms'],**_epoch(node['periapsis_jd_tdb'])))
     cutoff=options.get('cutoff_jd_tdb')
     if cutoff is not None and launch<=cutoff<=nodes[-1]['periapsis_jd_tdb']:
-        events.append(dict(event='SEP cutoff',body='',leg='',**_epoch(cutoff)))
+        events.append(dict(event='Electric thrust cutoff' if v.constant_power_w else 'SEP cutoff',body='',leg='',**_epoch(cutoff)))
     last='OFF'
     for row in intervals:
         if row['engine_state']!=last:
@@ -97,6 +97,9 @@ def write_electric_report(output,plan,options,report,histories,schedules):
     thrustfields=[('leg','Leg'),('engine_state','Engine'),('start_calendar_tdb','Start TDB'),('start_jd_tdb','Start JD TDB'),('end_calendar_tdb','End TDB'),('end_jd_tdb','End JD TDB'),('duration_days','Days'),('reason','Reason')]
     legfields=[('from_body','From'),('to_body','To'),('start_calendar_tdb','Cruise start TDB'),('start_jd_tdb','Start JD TDB'),('end_calendar_tdb','Cruise end TDB'),('end_jd_tdb','End JD TDB'),('propellant_kg','Xenon kg'),('integrated_thrust_delta_v_kms','Thrust delta-v km/s')]
     title=html.escape(plan['name']);status='CONNECTED within the reduced model' if report['feasible'] else 'NOT CONNECTED: diagnostic replay and planned boundaries only'
+    power=report.get('power_model',{});capture=report.get('capture_estimate',{})
+    model_summary=html.escape(str(power.get('mode','solar')))+' electric; constant electrical output '+format(v.constant_power_w/1000,'.2f')+' kWe. '+html.escape(power.get('note',''))
+    if capture.get('available'):model_summary+=' Estimated circular capture: '+format(capture['delta_v_kms']*1000,'.1f')+' m/s (separate chemical burn; not applied).'
     document='<!doctype html><html lang="en"><meta charset="utf-8"><title>'+title+'</title><style>body{font:16px system-ui;margin:2rem;color:#17202a}table{border-collapse:collapse;width:100%;font-size:13px;margin-bottom:2rem}th,td{border:1px solid #aab;padding:.5rem;text-align:left}th{background:#eef}h1{font-size:26px}@media print{body{margin:0}tr{break-inside:avoid}}</style><h1>'+title+'</h1><p>'+html.escape(status)+'</p><p>'+html.escape(NOTE)+'</p><p>'+html.escape(plan.get('source_note',''))+'</p><p>Initial mass: '+str(report['initial_mass_kg'])+' kg; xenon: '+format(report['propellant_kg'],'.3f')+' kg; C3: '+format(report['launch_c3_km2_s2'],'.3f')+' km²/s². Engine ON: '+format(report['thrust_on_days'],'.3f')+' days; OFF: '+format(report['thrust_off_days'],'.3f')+' days.</p><h2>Encounter itinerary</h2>'+_table(peri,fields)+'<h2>Cruise legs</h2>'+_table(report['legs'],legfields)+'<h2>Engine ON / OFF timeline</h2>'+_table(intervals,thrustfields)+'<h2>All events</h2>'+_table(events,fields)+'<p>Detailed command intervals and thrust directions: thrust_schedule.csv. The timeline does not change the computed trajectory. Chemical capture and higher-fidelity mission validation are excluded.</p></html>'
     (output/'electric_report.html').write_text(document,encoding='utf-8')
     return report

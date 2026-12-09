@@ -1,0 +1,205 @@
+{
+  "target": "Saturn",
+  "launch_start": "2018-08-26",
+  "launch_end": "2018-08-26T23:59:59",
+  "max_years": 10.0,
+  "vinf_tolerance_mps": 20.0,
+  "min_c3": 7.800000000000001,
+  "max_c3": 25.0,
+  "max_arrival_vinf_kms": 19.5,
+  "max_dsm_kms": 0.7,
+  "max_single_dsm_kms": 0.7,
+  "max_powered_flyby_kms": 0.2,
+  "dsm_velocity_box_kms": 6.0,
+  "minimum_altitude_km": {
+    "Mercury": 200.0,
+    "Venus": 200.0,
+    "Earth": 200.0,
+    "Mars": 200.0,
+    "Jupiter": 10000.0,
+    "Saturn": 10000.0,
+    "Uranus": 1000.0,
+    "Neptune": 1000.0
+  },
+  "samples_per_sequence": 3000,
+  "refinements_per_sequence": 36,
+  "max_nfev": 250,
+  "branch_families": 16,
+  "batches": 1,
+  "seed": 502,
+  "keep": 100,
+  "max_ephemeris_step_days": 1.0,
+  "sequences": [
+    "EVVEdvES"
+  ],
+  "route_overrides": {
+    "EVVEdvES": {
+      "leg_days": [
+        [
+          45,
+          500
+        ],
+        [
+          180,
+          650
+        ],
+        [
+          40.800000000000004,
+          500
+        ],
+        [
+          300,
+          1755.6
+        ],
+        [
+          900,
+          3000
+        ]
+      ],
+      "branch_options": [
+        [
+          [
+            0,
+            true
+          ],
+          [
+            1,
+            true
+          ],
+          [
+            1,
+            false
+          ],
+          [
+            2,
+            true
+          ],
+          [
+            2,
+            false
+          ]
+        ],
+        [
+          [
+            0,
+            true
+          ],
+          [
+            1,
+            true
+          ],
+          [
+            1,
+            false
+          ],
+          [
+            2,
+            true
+          ],
+          [
+            2,
+            false
+          ]
+        ],
+        [
+          [
+            0,
+            true
+          ],
+          [
+            1,
+            true
+          ],
+          [
+            1,
+            false
+          ],
+          [
+            2,
+            true
+          ],
+          [
+            2,
+            false
+          ]
+        ],
+        [
+          [
+            0,
+            true
+          ],
+          [
+            1,
+            true
+          ],
+          [
+            1,
+            false
+          ],
+          [
+            2,
+            true
+          ],
+          [
+            2,
+            false
+          ]
+        ],
+        [
+          [
+            0,
+            true
+          ]
+        ]
+      ]
+    }
+  },
+  "target_object": null,
+  "custom_leg_days": [
+    30.0,
+    18262.5
+  ],
+  "search_objective": "feasibility",
+  "cost_refinements": 3,
+  "powered_flybys": false,
+  "arrival_plane_objective": null,
+  "mercury_resonant_seeds": true,
+  "earth_return_seeds": true,
+  "historical_mission_seeds": true,
+  "arrival_date": "2028-01-02",
+  "arrival_tolerance_days": 3.0,
+  "transfer_direction": "prograde",
+  "mission_profile": "custom",
+  "c3_seed_boundary": "minimum",
+  "max_venus_c3": 30.0,
+  "prefer_outbound_encounters": true,
+  "moon_target": null,
+  "display_name": "Titan Explorer dated foldout \u00b7 DSM initialization 3 [EVVEdvES] \u00b7 initial guess",
+  "source_reference_note": "Paper path EVVEdvES maps to app sequence EVVEdvES. Published diagram dates; DSM placement inferred only. Foldout launch is August 26, whereas baseline prose and Figure 6-1 specify September. Retained as a separate dated initialization, not silently corrected. Saturn-center endpoint approximates the Titan arrival for initial interplanetary search only.",
+  "event_windows": [
+    [
+      "2018-08-24T00:00:00",
+      "2018-08-28T00:00:00"
+    ],
+    [
+      "2019-03-02T00:00:00",
+      "2019-03-06T00:00:00"
+    ],
+    [
+      "2020-04-17T00:00:00",
+      "2020-04-21T00:00:00"
+    ],
+    [
+      "2020-06-07T00:00:00",
+      "2020-06-11T00:00:00"
+    ],
+    [
+      "2024-06-09T00:00:00",
+      "2024-06-13T00:00:00"
+    ],
+    [
+      "2027-12-31T00:00:00",
+      "2028-01-04T00:00:00"
+    ]
+  ]
+}

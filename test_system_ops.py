@@ -26,9 +26,15 @@ def circular_moon_fixture():
 
 
 class OptionTests(unittest.TestCase):
-    def test_supported_giants(self):
+    def test_default_encounter_count_is_unlimited_but_explicit_old_settings_survive(self):
+        self.assertIsNone(s.normalize_options({},'Saturn')['max_encounters'])
+        self.assertEqual(s.normalize_options({'max_encounters':3},'Saturn')['max_encounters'],3)
+        self.assertEqual(s.normalize_options({},'Venus')['max_encounters'],0)
+
+    def test_supported_systems(self):
         for parent in s.SUPPORTED:
-            o=s.normalize_options({},parent);self.assertTrue(o['moon_ids']);self.assertEqual(parent,o['parent'])
+            o=s.normalize_options({},parent);self.assertEqual(parent,o['parent'])
+            self.assertTrue(o['moon_ids'] or o['max_encounters']==0)
 
     def test_aliases(self):
         o=s.normalize_options(dict(periapsis_altitude_km=200000,apoapsis_radius_km=2e7,max_flybys=1,
@@ -44,8 +50,8 @@ class OptionTests(unittest.TestCase):
     def test_apo_not_below_peri(self):
         with self.assertRaises(ValueError):s.normalize_options(dict(capture_apoapsis_km=300000,capture_periapsis_altitude_km=500000),'Jupiter')
 
-    def test_inner_unsupported(self):
-        with self.assertRaises(ValueError):s.normalize_options({},'Earth')
+    def test_inner_supported(self):
+        self.assertEqual(s.normalize_options({},'Earth')['moon_ids'],['301'])
 
     def test_zero_moons_allowed_capture_only(self):
         self.assertEqual(s.normalize_options(dict(moon_ids=[],max_encounters=0),'Jupiter')['moon_ids'],[])

@@ -13,13 +13,13 @@ class LinearPlanet:
     def state(self,body,date):return np.array([AU,30*(date-JD0)*DAY,0.,0.,30.,0.])
 
 class ExportForceModelTests(unittest.TestCase):
-    def test_low_energy_saved_candidate_is_rejected_before_ephemeris_or_propagation(self):
+    def test_invalid_energy_saved_candidate_is_rejected_before_ephemeris_or_propagation(self):
         with tempfile.TemporaryDirectory() as folder:
             path=Path(folder)/'candidate.json'
-            for energy in (0.,4.999999):
+            for energy in (-1.,float('nan')):
                 path.write_text(json.dumps(dict(launch_c3_km2_s2=energy)))
                 with patch.object(ex,'get_ephemerides',side_effect=AssertionError('Forbidden export queried ephemerides')):
-                    with self.assertRaisesRegex(ValueError,'at least 5'):
+                    with self.assertRaisesRegex(ValueError,'finite and at least 0'):
                         ex.export(path,{},Path(folder)/'export')
 
     def test_soi_hyperbola_uses_only_encounter_planet_mu(self):

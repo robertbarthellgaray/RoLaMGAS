@@ -1,0 +1,1702 @@
+{
+  "schema_version": 1,
+  "kind": "Proposal search initializations, not independently reproduced or automatically accepted missions",
+  "missions": [
+    {
+      "id": "hughes_2013_01",
+      "name": "Hughes Neptune 2067-08-22 EN",
+      "sequence": "EN",
+      "bodies": [
+        "Earth",
+        "Neptune"
+      ],
+      "dsm_legs": [],
+      "launch_start": "2067-08-22",
+      "launch_end": "2067-08-22",
+      "c3": 156.25,
+      "launch_vinf_kms": 12.5,
+      "vinf": 7.91,
+      "reported_duration_years": 13.7,
+      "reference_dsm_total_kms": 0.0,
+      "reported_path": "N",
+      "source_burn_kind": null,
+      "source_resonances": [],
+      "planet_leg_days": [
+        5003.925
+      ],
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "sources": [
+        "https://engineering.purdue.edu/AAC/wp-content/uploads/2012/09/Ballistic_Trajectories_to_Neptune-AAS-13-805.pdf"
+      ],
+      "section": "Table 3, PDF page 10",
+      "epoch_precision": "Only launch day is published; arrival is inferred from flight years rounded to 0.01 yr. Source time scale unspecified; initialization uses TDB.",
+      "timing_basis": "Intermediate leg durations are analyst initializations, not published encounter dates.",
+      "powered_flybys": false,
+      "note": "Analytic-ephemeris patched-conic study; JPL solutions require independent optimization and screening.",
+      "reference_kind": "Published proposal / reusable numerical initialization; not a flown mission",
+      "launch_repeat_days": 367.48671194316216,
+      "reuse_note": "Approximate first-encounter synodic launch phase and relative leg cadence are transported inside user bounds. Later planets are independently re-solved; no annual feasibility or published future opportunity is implied. Matching prefixes can initialize intermediate destinations."
+    },
+    {
+      "id": "hughes_2013_02",
+      "name": "Hughes Neptune 2035-05-02 EMN",
+      "sequence": "EMN",
+      "bodies": [
+        "Earth",
+        "Mars",
+        "Neptune"
+      ],
+      "dsm_legs": [],
+      "launch_start": "2035-05-02",
+      "launch_end": "2035-05-02",
+      "c3": 210.25,
+      "launch_vinf_kms": 14.5,
+      "vinf": 8.16,
+      "reported_duration_years": 13.43,
+      "reference_dsm_total_kms": 0.21,
+      "reported_path": "M*N",
+      "source_burn_kind": "PF",
+      "source_resonances": [],
+      "planet_leg_days": [
+        200.0,
+        4705.3075
+      ],
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "sources": [
+        "https://engineering.purdue.edu/AAC/wp-content/uploads/2012/09/Ballistic_Trajectories_to_Neptune-AAS-13-805.pdf"
+      ],
+      "section": "Table 3, PDF page 10",
+      "epoch_precision": "Only launch day is published; arrival is inferred from flight years rounded to 0.01 yr. Source time scale unspecified; initialization uses TDB.",
+      "timing_basis": "Intermediate leg durations are analyst initializations, not published encounter dates.",
+      "powered_flybys": true,
+      "note": "Analytic-ephemeris patched-conic study; JPL solutions require independent optimization and screening. Source PF impulse occurs three days after the marked flyby; this app preset instead permits a periapsis-powered flyby. Reported burn magnitude is not a validated cost for that different maneuver model.",
+      "reference_kind": "Published proposal / reusable numerical initialization; not a flown mission",
+      "launch_repeat_days": 779.9359058582556,
+      "reuse_note": "Approximate first-encounter synodic launch phase and relative leg cadence are transported inside user bounds. Later planets are independently re-solved; no annual feasibility or published future opportunity is implied. Matching prefixes can initialize intermediate destinations."
+    },
+    {
+      "id": "hughes_2013_03",
+      "name": "Hughes Neptune 2032-03-23 EJN",
+      "sequence": "EJN",
+      "bodies": [
+        "Earth",
+        "Jupiter",
+        "Neptune"
+      ],
+      "dsm_legs": [],
+      "launch_start": "2032-03-23",
+      "launch_end": "2032-03-23",
+      "c3": 100.0,
+      "launch_vinf_kms": 10.0,
+      "vinf": 8.7,
+      "reported_duration_years": 13.46,
+      "reference_dsm_total_kms": 0.0,
+      "reported_path": "JN",
+      "source_burn_kind": null,
+      "source_resonances": [],
+      "planet_leg_days": [
+        700.0,
+        4216.265
+      ],
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "sources": [
+        "https://engineering.purdue.edu/AAC/wp-content/uploads/2012/09/Ballistic_Trajectories_to_Neptune-AAS-13-805.pdf"
+      ],
+      "section": "Table 3, PDF page 10",
+      "epoch_precision": "Only launch day is published; arrival is inferred from flight years rounded to 0.01 yr. Source time scale unspecified; initialization uses TDB.",
+      "timing_basis": "Intermediate leg durations are analyst initializations, not published encounter dates.",
+      "powered_flybys": false,
+      "note": "Analytic-ephemeris patched-conic study; JPL solutions require independent optimization and screening.",
+      "reference_kind": "Published proposal / reusable numerical initialization; not a flown mission",
+      "launch_repeat_days": 398.8840476278754,
+      "reuse_note": "Approximate first-encounter synodic launch phase and relative leg cadence are transported inside user bounds. Later planets are independently re-solved; no annual feasibility or published future opportunity is implied. Matching prefixes can initialize intermediate destinations."
+    },
+    {
+      "id": "hughes_2013_04",
+      "name": "Hughes Neptune 2022-04-20 ESN",
+      "sequence": "ESN",
+      "bodies": [
+        "Earth",
+        "Saturn",
+        "Neptune"
+      ],
+      "dsm_legs": [],
+      "launch_start": "2022-04-20",
+      "launch_end": "2022-04-20",
+      "c3": 144.0,
+      "launch_vinf_kms": 12.0,
+      "vinf": 8.71,
+      "reported_duration_years": 12.96,
+      "reference_dsm_total_kms": 0.0,
+      "reported_path": "SN",
+      "source_burn_kind": null,
+      "source_resonances": [],
+      "planet_leg_days": [
+        500.0,
+        4233.64
+      ],
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "sources": [
+        "https://engineering.purdue.edu/AAC/wp-content/uploads/2012/09/Ballistic_Trajectories_to_Neptune-AAS-13-805.pdf"
+      ],
+      "section": "Table 3, PDF page 10",
+      "epoch_precision": "Only launch day is published; arrival is inferred from flight years rounded to 0.01 yr. Source time scale unspecified; initialization uses TDB.",
+      "timing_basis": "Intermediate leg durations are analyst initializations, not published encounter dates.",
+      "powered_flybys": false,
+      "note": "Analytic-ephemeris patched-conic study; JPL solutions require independent optimization and screening.",
+      "reference_kind": "Published proposal / reusable numerical initialization; not a flown mission",
+      "launch_repeat_days": 378.09191019025775,
+      "reuse_note": "Approximate first-encounter synodic launch phase and relative leg cadence are transported inside user bounds. Later planets are independently re-solved; no annual feasibility or published future opportunity is implied. Matching prefixes can initialize intermediate destinations."
+    },
+    {
+      "id": "hughes_2013_05",
+      "name": "Hughes Neptune 2031-02-07 EMJN",
+      "sequence": "EMJN",
+      "bodies": [
+        "Earth",
+        "Mars",
+        "Jupiter",
+        "Neptune"
+      ],
+      "dsm_legs": [],
+      "launch_start": "2031-02-07",
+      "launch_end": "2031-02-07",
+      "c3": 72.25,
+      "launch_vinf_kms": 8.5,
+      "vinf": 9.37,
+      "reported_duration_years": 13.67,
+      "reference_dsm_total_kms": 0.02,
+      "reported_path": "M*JN",
+      "source_burn_kind": "PF",
+      "source_resonances": [],
+      "planet_leg_days": [
+        200.0,
+        650.0,
+        4142.9675
+      ],
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "sources": [
+        "https://engineering.purdue.edu/AAC/wp-content/uploads/2012/09/Ballistic_Trajectories_to_Neptune-AAS-13-805.pdf"
+      ],
+      "section": "Table 3, PDF page 10",
+      "epoch_precision": "Only launch day is published; arrival is inferred from flight years rounded to 0.01 yr. Source time scale unspecified; initialization uses TDB.",
+      "timing_basis": "Intermediate leg durations are analyst initializations, not published encounter dates.",
+      "powered_flybys": true,
+      "note": "Analytic-ephemeris patched-conic study; JPL solutions require independent optimization and screening. Source PF impulse occurs three days after the marked flyby; this app preset instead permits a periapsis-powered flyby. Reported burn magnitude is not a validated cost for that different maneuver model.",
+      "reference_kind": "Published proposal / reusable numerical initialization; not a flown mission",
+      "launch_repeat_days": 779.9359058582556,
+      "reuse_note": "Approximate first-encounter synodic launch phase and relative leg cadence are transported inside user bounds. Later planets are independently re-solved; no annual feasibility or published future opportunity is implied. Matching prefixes can initialize intermediate destinations."
+    },
+    {
+      "id": "hughes_2013_06",
+      "name": "Hughes Neptune 2058-06-20 EJSN",
+      "sequence": "EJSN",
+      "bodies": [
+        "Earth",
+        "Jupiter",
+        "Saturn",
+        "Neptune"
+      ],
+      "dsm_legs": [],
+      "launch_start": "2058-06-20",
+      "launch_end": "2058-06-20",
+      "c3": 121.0,
+      "launch_vinf_kms": 11.0,
+      "vinf": 8.31,
+      "reported_duration_years": 13.41,
+      "reference_dsm_total_kms": 0.0,
+      "reported_path": "JSN",
+      "source_burn_kind": null,
+      "source_resonances": [],
+      "planet_leg_days": [
+        700.0,
+        1000.0,
+        3198.0024999999996
+      ],
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "sources": [
+        "https://engineering.purdue.edu/AAC/wp-content/uploads/2012/09/Ballistic_Trajectories_to_Neptune-AAS-13-805.pdf"
+      ],
+      "section": "Table 3, PDF page 10",
+      "epoch_precision": "Only launch day is published; arrival is inferred from flight years rounded to 0.01 yr. Source time scale unspecified; initialization uses TDB.",
+      "timing_basis": "Intermediate leg durations are analyst initializations, not published encounter dates.",
+      "powered_flybys": false,
+      "note": "Analytic-ephemeris patched-conic study; JPL solutions require independent optimization and screening.",
+      "reference_kind": "Published proposal / reusable numerical initialization; not a flown mission",
+      "launch_repeat_days": 398.8840476278754,
+      "reuse_note": "Approximate first-encounter synodic launch phase and relative leg cadence are transported inside user bounds. Later planets are independently re-solved; no annual feasibility or published future opportunity is implied. Matching prefixes can initialize intermediate destinations."
+    },
+    {
+      "id": "hughes_2013_07",
+      "name": "Hughes Neptune 2020-01-31 EVVEN \u00b7 2:1",
+      "sequence": "EVVEN",
+      "bodies": [
+        "Earth",
+        "Venus",
+        "Venus",
+        "Earth",
+        "Neptune"
+      ],
+      "dsm_legs": [],
+      "launch_start": "2020-01-31",
+      "launch_end": "2020-01-31",
+      "c3": 64.0,
+      "launch_vinf_kms": 8.0,
+      "vinf": 11.31,
+      "reported_duration_years": 14.55,
+      "reference_dsm_total_kms": 2.89,
+      "reported_path": "VVE*N",
+      "source_burn_kind": "PF",
+      "source_resonances": [
+        2
+      ],
+      "planet_leg_days": [
+        160.0,
+        449.402,
+        70.0,
+        4634.9855
+      ],
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "sources": [
+        "https://engineering.purdue.edu/AAC/wp-content/uploads/2012/09/Ballistic_Trajectories_to_Neptune-AAS-13-805.pdf"
+      ],
+      "section": "Table 3, PDF page 10",
+      "epoch_precision": "Only launch day is published; arrival is inferred from flight years rounded to 0.01 yr. Source time scale unspecified; initialization uses TDB.",
+      "timing_basis": "Intermediate leg durations are analyst initializations, not published encounter dates.",
+      "powered_flybys": true,
+      "note": "Analytic-ephemeris patched-conic study; JPL solutions require independent optimization and screening. Source PF impulse occurs three days after the marked flyby; this app preset instead permits a periapsis-powered flyby. Reported burn magnitude is not a validated cost for that different maneuver model.",
+      "reference_kind": "Published proposal / reusable numerical initialization; not a flown mission",
+      "launch_repeat_days": 583.9227210492573,
+      "reuse_note": "Approximate first-encounter synodic launch phase and relative leg cadence are transported inside user bounds. Later planets are independently re-solved; no annual feasibility or published future opportunity is implied. Matching prefixes can initialize intermediate destinations."
+    },
+    {
+      "id": "hughes_2013_08",
+      "name": "Hughes Neptune 2029-08-01 EVVJN",
+      "sequence": "EVVJN",
+      "bodies": [
+        "Earth",
+        "Venus",
+        "Venus",
+        "Jupiter",
+        "Neptune"
+      ],
+      "dsm_legs": [],
+      "launch_start": "2029-08-01",
+      "launch_end": "2029-08-01",
+      "c3": 56.25,
+      "launch_vinf_kms": 7.5,
+      "vinf": 10.95,
+      "reported_duration_years": 13.88,
+      "reference_dsm_total_kms": 2.98,
+      "reported_path": "VV*JN",
+      "source_burn_kind": "PF",
+      "source_resonances": [],
+      "planet_leg_days": [
+        160.0,
+        400.0,
+        1000.0,
+        3509.67
+      ],
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "sources": [
+        "https://engineering.purdue.edu/AAC/wp-content/uploads/2012/09/Ballistic_Trajectories_to_Neptune-AAS-13-805.pdf"
+      ],
+      "section": "Table 3, PDF page 10",
+      "epoch_precision": "Only launch day is published; arrival is inferred from flight years rounded to 0.01 yr. Source time scale unspecified; initialization uses TDB.",
+      "timing_basis": "Intermediate leg durations are analyst initializations, not published encounter dates.",
+      "powered_flybys": true,
+      "note": "Analytic-ephemeris patched-conic study; JPL solutions require independent optimization and screening. Source PF impulse occurs three days after the marked flyby; this app preset instead permits a periapsis-powered flyby. Reported burn magnitude is not a validated cost for that different maneuver model.",
+      "reference_kind": "Published proposal / reusable numerical initialization; not a flown mission",
+      "launch_repeat_days": 583.9227210492573,
+      "reuse_note": "Approximate first-encounter synodic launch phase and relative leg cadence are transported inside user bounds. Later planets are independently re-solved; no annual feasibility or published future opportunity is implied. Matching prefixes can initialize intermediate destinations."
+    },
+    {
+      "id": "hughes_2013_09",
+      "name": "Hughes Neptune 2066-09-11 EVVJN \u00b7 2:1",
+      "sequence": "EVVJN",
+      "bodies": [
+        "Earth",
+        "Venus",
+        "Venus",
+        "Jupiter",
+        "Neptune"
+      ],
+      "dsm_legs": [],
+      "launch_start": "2066-09-11",
+      "launch_end": "2066-09-11",
+      "c3": 49.0,
+      "launch_vinf_kms": 7.0,
+      "vinf": 11.02,
+      "reported_duration_years": 14.8,
+      "reference_dsm_total_kms": 1.5,
+      "reported_path": "VV*JN",
+      "source_burn_kind": "PF",
+      "source_resonances": [
+        2
+      ],
+      "planet_leg_days": [
+        160.0,
+        449.402,
+        1000.0,
+        3796.298
+      ],
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "sources": [
+        "https://engineering.purdue.edu/AAC/wp-content/uploads/2012/09/Ballistic_Trajectories_to_Neptune-AAS-13-805.pdf"
+      ],
+      "section": "Table 3, PDF page 10",
+      "epoch_precision": "Only launch day is published; arrival is inferred from flight years rounded to 0.01 yr. Source time scale unspecified; initialization uses TDB.",
+      "timing_basis": "Intermediate leg durations are analyst initializations, not published encounter dates.",
+      "powered_flybys": true,
+      "note": "Analytic-ephemeris patched-conic study; JPL solutions require independent optimization and screening. Source PF impulse occurs three days after the marked flyby; this app preset instead permits a periapsis-powered flyby. Reported burn magnitude is not a validated cost for that different maneuver model.",
+      "reference_kind": "Published proposal / reusable numerical initialization; not a flown mission",
+      "launch_repeat_days": 583.9227210492573,
+      "reuse_note": "Approximate first-encounter synodic launch phase and relative leg cadence are transported inside user bounds. Later planets are independently re-solved; no annual feasibility or published future opportunity is implied. Matching prefixes can initialize intermediate destinations."
+    },
+    {
+      "id": "hughes_2013_10",
+      "name": "Hughes Neptune 2060-03-21 EVEEN",
+      "sequence": "EVEEN",
+      "bodies": [
+        "Earth",
+        "Venus",
+        "Earth",
+        "Earth",
+        "Neptune"
+      ],
+      "dsm_legs": [],
+      "launch_start": "2060-03-21",
+      "launch_end": "2060-03-21",
+      "c3": 20.25,
+      "launch_vinf_kms": 4.5,
+      "vinf": 11.03,
+      "reported_duration_years": 14.94,
+      "reference_dsm_total_kms": 2.77,
+      "reported_path": "VEE*N",
+      "source_burn_kind": "PF",
+      "source_resonances": [],
+      "planet_leg_days": [
+        160.0,
+        330.0,
+        730.5,
+        4236.335
+      ],
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "sources": [
+        "https://engineering.purdue.edu/AAC/wp-content/uploads/2012/09/Ballistic_Trajectories_to_Neptune-AAS-13-805.pdf"
+      ],
+      "section": "Table 3, PDF page 10",
+      "epoch_precision": "Only launch day is published; arrival is inferred from flight years rounded to 0.01 yr. Source time scale unspecified; initialization uses TDB.",
+      "timing_basis": "Intermediate leg durations are analyst initializations, not published encounter dates.",
+      "powered_flybys": true,
+      "note": "Analytic-ephemeris patched-conic study; JPL solutions require independent optimization and screening. Source PF impulse occurs three days after the marked flyby; this app preset instead permits a periapsis-powered flyby. Reported burn magnitude is not a validated cost for that different maneuver model.",
+      "reference_kind": "Published proposal / reusable numerical initialization; not a flown mission",
+      "launch_repeat_days": 583.9227210492573,
+      "reuse_note": "Approximate first-encounter synodic launch phase and relative leg cadence are transported inside user bounds. Later planets are independently re-solved; no annual feasibility or published future opportunity is implied. Matching prefixes can initialize intermediate destinations."
+    },
+    {
+      "id": "hughes_2013_11",
+      "name": "Hughes Neptune 2068-06-17 EVEEN \u00b7 3:1",
+      "sequence": "EVEEN",
+      "bodies": [
+        "Earth",
+        "Venus",
+        "Earth",
+        "Earth",
+        "Neptune"
+      ],
+      "dsm_legs": [],
+      "launch_start": "2068-06-17",
+      "launch_end": "2068-06-17",
+      "c3": 72.25,
+      "launch_vinf_kms": 8.5,
+      "vinf": 10.8,
+      "reported_duration_years": 14.96,
+      "reference_dsm_total_kms": 2.85,
+      "reported_path": "VEE*N",
+      "source_burn_kind": "PF",
+      "source_resonances": [
+        3
+      ],
+      "planet_leg_days": [
+        160.0,
+        330.0,
+        1095.769089012,
+        3878.370910988
+      ],
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "sources": [
+        "https://engineering.purdue.edu/AAC/wp-content/uploads/2012/09/Ballistic_Trajectories_to_Neptune-AAS-13-805.pdf"
+      ],
+      "section": "Table 3, PDF page 10",
+      "epoch_precision": "Only launch day is published; arrival is inferred from flight years rounded to 0.01 yr. Source time scale unspecified; initialization uses TDB.",
+      "timing_basis": "Intermediate leg durations are analyst initializations, not published encounter dates.",
+      "powered_flybys": true,
+      "note": "Analytic-ephemeris patched-conic study; JPL solutions require independent optimization and screening. Source PF impulse occurs three days after the marked flyby; this app preset instead permits a periapsis-powered flyby. Reported burn magnitude is not a validated cost for that different maneuver model.",
+      "reference_kind": "Published proposal / reusable numerical initialization; not a flown mission",
+      "launch_repeat_days": 583.9227210492573,
+      "reuse_note": "Approximate first-encounter synodic launch phase and relative leg cadence are transported inside user bounds. Later planets are independently re-solved; no annual feasibility or published future opportunity is implied. Matching prefixes can initialize intermediate destinations."
+    },
+    {
+      "id": "hughes_2013_12",
+      "name": "Hughes Neptune 2029-09-20 EVEJN",
+      "sequence": "EVEJN",
+      "bodies": [
+        "Earth",
+        "Venus",
+        "Earth",
+        "Jupiter",
+        "Neptune"
+      ],
+      "dsm_legs": [],
+      "launch_start": "2029-09-20",
+      "launch_end": "2029-09-20",
+      "c3": 20.25,
+      "launch_vinf_kms": 4.5,
+      "vinf": 10.21,
+      "reported_duration_years": 14.3,
+      "reference_dsm_total_kms": 2.23,
+      "reported_path": "VE*JN",
+      "source_burn_kind": "PF",
+      "source_resonances": [],
+      "planet_leg_days": [
+        160.0,
+        330.0,
+        700.0,
+        4033.075
+      ],
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "sources": [
+        "https://engineering.purdue.edu/AAC/wp-content/uploads/2012/09/Ballistic_Trajectories_to_Neptune-AAS-13-805.pdf"
+      ],
+      "section": "Table 3, PDF page 10",
+      "epoch_precision": "Only launch day is published; arrival is inferred from flight years rounded to 0.01 yr. Source time scale unspecified; initialization uses TDB.",
+      "timing_basis": "Intermediate leg durations are analyst initializations, not published encounter dates.",
+      "powered_flybys": true,
+      "note": "Analytic-ephemeris patched-conic study; JPL solutions require independent optimization and screening. Source PF impulse occurs three days after the marked flyby; this app preset instead permits a periapsis-powered flyby. Reported burn magnitude is not a validated cost for that different maneuver model.",
+      "reference_kind": "Published proposal / reusable numerical initialization; not a flown mission",
+      "launch_repeat_days": 583.9227210492573,
+      "reuse_note": "Approximate first-encounter synodic launch phase and relative leg cadence are transported inside user bounds. Later planets are independently re-solved; no annual feasibility or published future opportunity is implied. Matching prefixes can initialize intermediate destinations."
+    },
+    {
+      "id": "hughes_2013_13",
+      "name": "Hughes Neptune 2067-07-08 EMEdvJN",
+      "sequence": "EMEdvJN",
+      "bodies": [
+        "Earth",
+        "Mars",
+        "Earth",
+        "Jupiter",
+        "Neptune"
+      ],
+      "dsm_legs": [
+        2
+      ],
+      "launch_start": "2067-07-08",
+      "launch_end": "2067-07-08",
+      "c3": 42.25,
+      "launch_vinf_kms": 6.5,
+      "vinf": 10.56,
+      "reported_duration_years": 14.41,
+      "reference_dsm_total_kms": 1.2,
+      "reported_path": "ME*JN",
+      "source_burn_kind": "Mid",
+      "source_resonances": [],
+      "planet_leg_days": [
+        200.0,
+        650.0,
+        700.0,
+        3713.2524999999996
+      ],
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "sources": [
+        "https://engineering.purdue.edu/AAC/wp-content/uploads/2012/09/Ballistic_Trajectories_to_Neptune-AAS-13-805.pdf"
+      ],
+      "section": "Table 3, PDF page 10",
+      "epoch_precision": "Only launch day is published; arrival is inferred from flight years rounded to 0.01 yr. Source time scale unspecified; initialization uses TDB.",
+      "timing_basis": "Intermediate leg durations are analyst initializations, not published encounter dates.",
+      "powered_flybys": false,
+      "note": "Analytic-ephemeris patched-conic study; JPL solutions require independent optimization and screening.",
+      "dsm_events": [
+        {
+          "leg_index": 2,
+          "fraction": 0.5,
+          "magnitude_kms": 1.2,
+          "epoch_basis": "Midcourse or aphelion initialization; no exact burn date published"
+        }
+      ],
+      "reference_kind": "Published proposal / reusable numerical initialization; not a flown mission",
+      "launch_repeat_days": 779.9359058582556,
+      "reuse_note": "Approximate first-encounter synodic launch phase and relative leg cadence are transported inside user bounds. Later planets are independently re-solved; no annual feasibility or published future opportunity is implied. Matching prefixes can initialize intermediate destinations."
+    },
+    {
+      "id": "hughes_2013_14",
+      "name": "Hughes Neptune 2028-07-12 EVVVJN",
+      "sequence": "EVVVJN",
+      "bodies": [
+        "Earth",
+        "Venus",
+        "Venus",
+        "Venus",
+        "Jupiter",
+        "Neptune"
+      ],
+      "dsm_legs": [],
+      "launch_start": "2028-07-12",
+      "launch_end": "2028-07-12",
+      "c3": 42.25,
+      "launch_vinf_kms": 6.5,
+      "vinf": 11.62,
+      "reported_duration_years": 14.6,
+      "reference_dsm_total_kms": 2.15,
+      "reported_path": "VVV*JN",
+      "source_burn_kind": "PF",
+      "source_resonances": [],
+      "planet_leg_days": [
+        160.0,
+        400.0,
+        400.0,
+        1000.0,
+        3372.6499999999996
+      ],
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "sources": [
+        "https://engineering.purdue.edu/AAC/wp-content/uploads/2012/09/Ballistic_Trajectories_to_Neptune-AAS-13-805.pdf"
+      ],
+      "section": "Table 3, PDF page 10",
+      "epoch_precision": "Only launch day is published; arrival is inferred from flight years rounded to 0.01 yr. Source time scale unspecified; initialization uses TDB.",
+      "timing_basis": "Intermediate leg durations are analyst initializations, not published encounter dates.",
+      "powered_flybys": true,
+      "note": "Analytic-ephemeris patched-conic study; JPL solutions require independent optimization and screening. Source PF impulse occurs three days after the marked flyby; this app preset instead permits a periapsis-powered flyby. Reported burn magnitude is not a validated cost for that different maneuver model.",
+      "reference_kind": "Published proposal / reusable numerical initialization; not a flown mission",
+      "launch_repeat_days": 583.9227210492573,
+      "reuse_note": "Approximate first-encounter synodic launch phase and relative leg cadence are transported inside user bounds. Later planets are independently re-solved; no annual feasibility or published future opportunity is implied. Matching prefixes can initialize intermediate destinations."
+    },
+    {
+      "id": "hughes_2013_15",
+      "name": "Hughes Neptune 2028-08-01 EVVVJN \u00b7 2:1,5:1",
+      "sequence": "EVVVJN",
+      "bodies": [
+        "Earth",
+        "Venus",
+        "Venus",
+        "Venus",
+        "Jupiter",
+        "Neptune"
+      ],
+      "dsm_legs": [],
+      "launch_start": "2028-08-01",
+      "launch_end": "2028-08-01",
+      "c3": 36.0,
+      "launch_vinf_kms": 6.0,
+      "vinf": 12.08,
+      "reported_duration_years": 14.73,
+      "reference_dsm_total_kms": 1.97,
+      "reported_path": "VVV*JN",
+      "source_burn_kind": "PF",
+      "source_resonances": [
+        2,
+        5
+      ],
+      "planet_leg_days": [
+        160.0,
+        449.402,
+        1123.5049999999999,
+        1000.0,
+        2647.2255
+      ],
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "sources": [
+        "https://engineering.purdue.edu/AAC/wp-content/uploads/2012/09/Ballistic_Trajectories_to_Neptune-AAS-13-805.pdf"
+      ],
+      "section": "Table 3, PDF page 10",
+      "epoch_precision": "Only launch day is published; arrival is inferred from flight years rounded to 0.01 yr. Source time scale unspecified; initialization uses TDB.",
+      "timing_basis": "Intermediate leg durations are analyst initializations, not published encounter dates.",
+      "powered_flybys": true,
+      "note": "Analytic-ephemeris patched-conic study; JPL solutions require independent optimization and screening. Source PF impulse occurs three days after the marked flyby; this app preset instead permits a periapsis-powered flyby. Reported burn magnitude is not a validated cost for that different maneuver model.",
+      "reference_kind": "Published proposal / reusable numerical initialization; not a flown mission",
+      "launch_repeat_days": 583.9227210492573,
+      "reuse_note": "Approximate first-encounter synodic launch phase and relative leg cadence are transported inside user bounds. Later planets are independently re-solved; no annual feasibility or published future opportunity is implied. Matching prefixes can initialize intermediate destinations."
+    },
+    {
+      "id": "hughes_2013_16",
+      "name": "Hughes Neptune 2042-07-29 EVVEJN",
+      "sequence": "EVVEJN",
+      "bodies": [
+        "Earth",
+        "Venus",
+        "Venus",
+        "Earth",
+        "Jupiter",
+        "Neptune"
+      ],
+      "dsm_legs": [],
+      "launch_start": "2042-07-29",
+      "launch_end": "2042-07-29",
+      "c3": 42.25,
+      "launch_vinf_kms": 6.5,
+      "vinf": 9.66,
+      "reported_duration_years": 14.73,
+      "reference_dsm_total_kms": 0.41,
+      "reported_path": "VVE*JN",
+      "source_burn_kind": "PF",
+      "source_resonances": [],
+      "planet_leg_days": [
+        160.0,
+        400.0,
+        70.0,
+        700.0,
+        4050.1324999999997
+      ],
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "sources": [
+        "https://engineering.purdue.edu/AAC/wp-content/uploads/2012/09/Ballistic_Trajectories_to_Neptune-AAS-13-805.pdf"
+      ],
+      "section": "Table 3, PDF page 10",
+      "epoch_precision": "Only launch day is published; arrival is inferred from flight years rounded to 0.01 yr. Source time scale unspecified; initialization uses TDB.",
+      "timing_basis": "Intermediate leg durations are analyst initializations, not published encounter dates.",
+      "powered_flybys": true,
+      "note": "Analytic-ephemeris patched-conic study; JPL solutions require independent optimization and screening. Source PF impulse occurs three days after the marked flyby; this app preset instead permits a periapsis-powered flyby. Reported burn magnitude is not a validated cost for that different maneuver model.",
+      "reference_kind": "Published proposal / reusable numerical initialization; not a flown mission",
+      "launch_repeat_days": 583.9227210492573,
+      "reuse_note": "Approximate first-encounter synodic launch phase and relative leg cadence are transported inside user bounds. Later planets are independently re-solved; no annual feasibility or published future opportunity is implied. Matching prefixes can initialize intermediate destinations."
+    },
+    {
+      "id": "hughes_2013_17",
+      "name": "Hughes Neptune 2028-01-24 EVVEJN \u00b7 2:1",
+      "sequence": "EVVEJN",
+      "bodies": [
+        "Earth",
+        "Venus",
+        "Venus",
+        "Earth",
+        "Jupiter",
+        "Neptune"
+      ],
+      "dsm_legs": [],
+      "launch_start": "2028-01-24",
+      "launch_end": "2028-01-24",
+      "c3": 49.0,
+      "launch_vinf_kms": 7.0,
+      "vinf": 11.94,
+      "reported_duration_years": 14.9,
+      "reference_dsm_total_kms": 0.0,
+      "reported_path": "VVE*JN",
+      "source_burn_kind": null,
+      "source_resonances": [
+        2
+      ],
+      "planet_leg_days": [
+        160.0,
+        449.402,
+        70.0,
+        700.0,
+        4062.8230000000003
+      ],
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "sources": [
+        "https://engineering.purdue.edu/AAC/wp-content/uploads/2012/09/Ballistic_Trajectories_to_Neptune-AAS-13-805.pdf"
+      ],
+      "section": "Table 3, PDF page 10",
+      "epoch_precision": "Only launch day is published; arrival is inferred from flight years rounded to 0.01 yr. Source time scale unspecified; initialization uses TDB.",
+      "timing_basis": "Intermediate leg durations are analyst initializations, not published encounter dates.",
+      "powered_flybys": false,
+      "note": "Analytic-ephemeris patched-conic study; JPL solutions require independent optimization and screening.",
+      "reference_kind": "Published proposal / reusable numerical initialization; not a flown mission",
+      "launch_repeat_days": 583.9227210492573,
+      "reuse_note": "Approximate first-encounter synodic launch phase and relative leg cadence are transported inside user bounds. Later planets are independently re-solved; no annual feasibility or published future opportunity is implied. Matching prefixes can initialize intermediate destinations."
+    },
+    {
+      "id": "hughes_2013_18",
+      "name": "Hughes Neptune 2026-07-13 EVEEJN",
+      "sequence": "EVEEJN",
+      "bodies": [
+        "Earth",
+        "Venus",
+        "Earth",
+        "Earth",
+        "Jupiter",
+        "Neptune"
+      ],
+      "dsm_legs": [],
+      "launch_start": "2026-07-13",
+      "launch_end": "2026-07-13",
+      "c3": 16.0,
+      "launch_vinf_kms": 4.0,
+      "vinf": 14.27,
+      "reported_duration_years": 14.79,
+      "reference_dsm_total_kms": 0.0,
+      "reported_path": "VEEJN",
+      "source_burn_kind": null,
+      "source_resonances": [],
+      "planet_leg_days": [
+        160.0,
+        330.0,
+        730.5,
+        700.0,
+        3481.5474999999997
+      ],
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "sources": [
+        "https://engineering.purdue.edu/AAC/wp-content/uploads/2012/09/Ballistic_Trajectories_to_Neptune-AAS-13-805.pdf"
+      ],
+      "section": "Table 3, PDF page 10",
+      "epoch_precision": "Only launch day is published; arrival is inferred from flight years rounded to 0.01 yr. Source time scale unspecified; initialization uses TDB.",
+      "timing_basis": "Intermediate leg durations are analyst initializations, not published encounter dates.",
+      "powered_flybys": false,
+      "note": "Analytic-ephemeris patched-conic study; JPL solutions require independent optimization and screening.",
+      "reference_kind": "Published proposal / reusable numerical initialization; not a flown mission",
+      "launch_repeat_days": 583.9227210492573,
+      "reuse_note": "Approximate first-encounter synodic launch phase and relative leg cadence are transported inside user bounds. Later planets are independently re-solved; no annual feasibility or published future opportunity is implied. Matching prefixes can initialize intermediate destinations."
+    },
+    {
+      "id": "hughes_2013_19",
+      "name": "Hughes Neptune 2053-11-03 EVEEJN \u00b7 2:1",
+      "sequence": "EVEEJN",
+      "bodies": [
+        "Earth",
+        "Venus",
+        "Earth",
+        "Earth",
+        "Jupiter",
+        "Neptune"
+      ],
+      "dsm_legs": [],
+      "launch_start": "2053-11-03",
+      "launch_end": "2053-11-03",
+      "c3": 25.0,
+      "launch_vinf_kms": 5.0,
+      "vinf": 11.65,
+      "reported_duration_years": 14.69,
+      "reference_dsm_total_kms": 0.0,
+      "reported_path": "VEEJN",
+      "source_burn_kind": null,
+      "source_resonances": [
+        2
+      ],
+      "planet_leg_days": [
+        160.0,
+        330.0,
+        730.512726008,
+        700.0,
+        3445.009773992
+      ],
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "sources": [
+        "https://engineering.purdue.edu/AAC/wp-content/uploads/2012/09/Ballistic_Trajectories_to_Neptune-AAS-13-805.pdf"
+      ],
+      "section": "Table 3, PDF page 10",
+      "epoch_precision": "Only launch day is published; arrival is inferred from flight years rounded to 0.01 yr. Source time scale unspecified; initialization uses TDB.",
+      "timing_basis": "Intermediate leg durations are analyst initializations, not published encounter dates.",
+      "powered_flybys": false,
+      "note": "Analytic-ephemeris patched-conic study; JPL solutions require independent optimization and screening.",
+      "reference_kind": "Published proposal / reusable numerical initialization; not a flown mission",
+      "launch_repeat_days": 583.9227210492573,
+      "reuse_note": "Approximate first-encounter synodic launch phase and relative leg cadence are transported inside user bounds. Later planets are independently re-solved; no annual feasibility or published future opportunity is implied. Matching prefixes can initialize intermediate destinations."
+    },
+    {
+      "id": "hughes_2013_20",
+      "name": "Hughes Neptune 2053-10-29 EVEESN",
+      "sequence": "EVEESN",
+      "bodies": [
+        "Earth",
+        "Venus",
+        "Earth",
+        "Earth",
+        "Saturn",
+        "Neptune"
+      ],
+      "dsm_legs": [],
+      "launch_start": "2053-10-29",
+      "launch_end": "2053-10-29",
+      "c3": 16.0,
+      "launch_vinf_kms": 4.0,
+      "vinf": 11.76,
+      "reported_duration_years": 14.91,
+      "reference_dsm_total_kms": 2.562,
+      "reported_path": "VEE*SN",
+      "source_burn_kind": "PF",
+      "source_resonances": [],
+      "planet_leg_days": [
+        160.0,
+        330.0,
+        730.5,
+        500.0,
+        3725.3774999999996
+      ],
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "sources": [
+        "https://engineering.purdue.edu/AAC/wp-content/uploads/2012/09/Ballistic_Trajectories_to_Neptune-AAS-13-805.pdf"
+      ],
+      "section": "Table 3, PDF page 10",
+      "epoch_precision": "Only launch day is published; arrival is inferred from flight years rounded to 0.01 yr. Source time scale unspecified; initialization uses TDB.",
+      "timing_basis": "Intermediate leg durations are analyst initializations, not published encounter dates.",
+      "powered_flybys": true,
+      "note": "Analytic-ephemeris patched-conic study; JPL solutions require independent optimization and screening. Source PF impulse occurs three days after the marked flyby; this app preset instead permits a periapsis-powered flyby. Reported burn magnitude is not a validated cost for that different maneuver model.",
+      "reference_kind": "Published proposal / reusable numerical initialization; not a flown mission",
+      "launch_repeat_days": 583.9227210492573,
+      "reuse_note": "Approximate first-encounter synodic launch phase and relative leg cadence are transported inside user bounds. Later planets are independently re-solved; no annual feasibility or published future opportunity is implied. Matching prefixes can initialize intermediate destinations."
+    },
+    {
+      "id": "hughes_2013_21",
+      "name": "Hughes Neptune 2053-05-17 EVEESN \u00b7 3:1",
+      "sequence": "EVEESN",
+      "bodies": [
+        "Earth",
+        "Venus",
+        "Earth",
+        "Earth",
+        "Saturn",
+        "Neptune"
+      ],
+      "dsm_legs": [],
+      "launch_start": "2053-05-17",
+      "launch_end": "2053-05-17",
+      "c3": 16.0,
+      "launch_vinf_kms": 4.0,
+      "vinf": 12.36,
+      "reported_duration_years": 14.97,
+      "reference_dsm_total_kms": 2.939,
+      "reported_path": "VEE*SN",
+      "source_burn_kind": "PF",
+      "source_resonances": [
+        3
+      ],
+      "planet_leg_days": [
+        160.0,
+        330.0,
+        1095.769089012,
+        500.0,
+        3382.0234109880003
+      ],
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "sources": [
+        "https://engineering.purdue.edu/AAC/wp-content/uploads/2012/09/Ballistic_Trajectories_to_Neptune-AAS-13-805.pdf"
+      ],
+      "section": "Table 3, PDF page 10",
+      "epoch_precision": "Only launch day is published; arrival is inferred from flight years rounded to 0.01 yr. Source time scale unspecified; initialization uses TDB.",
+      "timing_basis": "Intermediate leg durations are analyst initializations, not published encounter dates.",
+      "powered_flybys": true,
+      "note": "Analytic-ephemeris patched-conic study; JPL solutions require independent optimization and screening. Source PF impulse occurs three days after the marked flyby; this app preset instead permits a periapsis-powered flyby. Reported burn magnitude is not a validated cost for that different maneuver model.",
+      "reference_kind": "Published proposal / reusable numerical initialization; not a flown mission",
+      "launch_repeat_days": 583.9227210492573,
+      "reuse_note": "Approximate first-encounter synodic launch phase and relative leg cadence are transported inside user bounds. Later planets are independently re-solved; no annual feasibility or published future opportunity is implied. Matching prefixes can initialize intermediate destinations."
+    },
+    {
+      "id": "hughes_2013_22",
+      "name": "Hughes Neptune 2065-04-19 EMEEJN",
+      "sequence": "EMEEJN",
+      "bodies": [
+        "Earth",
+        "Mars",
+        "Earth",
+        "Earth",
+        "Jupiter",
+        "Neptune"
+      ],
+      "dsm_legs": [],
+      "launch_start": "2065-04-19",
+      "launch_end": "2065-04-19",
+      "c3": 42.25,
+      "launch_vinf_kms": 6.5,
+      "vinf": 13.29,
+      "reported_duration_years": 14.76,
+      "reference_dsm_total_kms": 2.749,
+      "reported_path": "MEE*JN",
+      "source_burn_kind": "PF",
+      "source_resonances": [],
+      "planet_leg_days": [
+        200.0,
+        650.0,
+        730.5,
+        700.0,
+        3110.59
+      ],
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "sources": [
+        "https://engineering.purdue.edu/AAC/wp-content/uploads/2012/09/Ballistic_Trajectories_to_Neptune-AAS-13-805.pdf"
+      ],
+      "section": "Table 3, PDF page 10",
+      "epoch_precision": "Only launch day is published; arrival is inferred from flight years rounded to 0.01 yr. Source time scale unspecified; initialization uses TDB.",
+      "timing_basis": "Intermediate leg durations are analyst initializations, not published encounter dates.",
+      "powered_flybys": true,
+      "note": "Analytic-ephemeris patched-conic study; JPL solutions require independent optimization and screening. Source PF impulse occurs three days after the marked flyby; this app preset instead permits a periapsis-powered flyby. Reported burn magnitude is not a validated cost for that different maneuver model.",
+      "reference_kind": "Published proposal / reusable numerical initialization; not a flown mission",
+      "launch_repeat_days": 779.9359058582556,
+      "reuse_note": "Approximate first-encounter synodic launch phase and relative leg cadence are transported inside user bounds. Later planets are independently re-solved; no annual feasibility or published future opportunity is implied. Matching prefixes can initialize intermediate destinations."
+    },
+    {
+      "id": "hughes_2013_23",
+      "name": "Hughes Neptune 2065-05-04 EMEEJN \u00b7 2:1",
+      "sequence": "EMEEJN",
+      "bodies": [
+        "Earth",
+        "Mars",
+        "Earth",
+        "Earth",
+        "Jupiter",
+        "Neptune"
+      ],
+      "dsm_legs": [],
+      "launch_start": "2065-05-04",
+      "launch_end": "2065-05-04",
+      "c3": 42.25,
+      "launch_vinf_kms": 6.5,
+      "vinf": 13.19,
+      "reported_duration_years": 14.78,
+      "reference_dsm_total_kms": 0.693,
+      "reported_path": "MEE*JN",
+      "source_burn_kind": "PF",
+      "source_resonances": [
+        2
+      ],
+      "planet_leg_days": [
+        200.0,
+        650.0,
+        730.512726008,
+        700.0,
+        3117.8822739919997
+      ],
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "sources": [
+        "https://engineering.purdue.edu/AAC/wp-content/uploads/2012/09/Ballistic_Trajectories_to_Neptune-AAS-13-805.pdf"
+      ],
+      "section": "Table 3, PDF page 10",
+      "epoch_precision": "Only launch day is published; arrival is inferred from flight years rounded to 0.01 yr. Source time scale unspecified; initialization uses TDB.",
+      "timing_basis": "Intermediate leg durations are analyst initializations, not published encounter dates.",
+      "powered_flybys": true,
+      "note": "Analytic-ephemeris patched-conic study; JPL solutions require independent optimization and screening. Source PF impulse occurs three days after the marked flyby; this app preset instead permits a periapsis-powered flyby. Reported burn magnitude is not a validated cost for that different maneuver model.",
+      "reference_kind": "Published proposal / reusable numerical initialization; not a flown mission",
+      "launch_repeat_days": 779.9359058582556,
+      "reuse_note": "Approximate first-encounter synodic launch phase and relative leg cadence are transported inside user bounds. Later planets are independently re-solved; no annual feasibility or published future opportunity is implied. Matching prefixes can initialize intermediate destinations."
+    },
+    {
+      "id": "hughes_2013_24",
+      "name": "Hughes Neptune 2053-03-23 EdvEJN \u00b7 3:1",
+      "sequence": "EdvEJN",
+      "bodies": [
+        "Earth",
+        "Earth",
+        "Jupiter",
+        "Neptune"
+      ],
+      "dsm_legs": [
+        0
+      ],
+      "launch_start": "2053-03-23",
+      "launch_end": "2053-03-23",
+      "c3": 52.4176,
+      "launch_vinf_kms": 7.24,
+      "vinf": 11.96,
+      "reported_duration_years": 14.85,
+      "reference_dsm_total_kms": 1.48,
+      "reported_path": "*EJN",
+      "source_burn_kind": "Lev",
+      "source_resonances": [
+        3
+      ],
+      "planet_leg_days": [
+        1095.769089012,
+        700.0,
+        3628.1934109879994
+      ],
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "sources": [
+        "https://engineering.purdue.edu/AAC/wp-content/uploads/2012/09/Ballistic_Trajectories_to_Neptune-AAS-13-805.pdf"
+      ],
+      "section": "Table 3, PDF page 10",
+      "epoch_precision": "Only launch day is published; arrival is inferred from flight years rounded to 0.01 yr. Source time scale unspecified; initialization uses TDB.",
+      "timing_basis": "Intermediate leg durations are analyst initializations, not published encounter dates.",
+      "powered_flybys": false,
+      "note": "Analytic-ephemeris patched-conic study; JPL solutions require independent optimization and screening.",
+      "dsm_events": [
+        {
+          "leg_index": 0,
+          "fraction": 0.5,
+          "magnitude_kms": 1.48,
+          "epoch_basis": "Midcourse or aphelion initialization; no exact burn date published"
+        }
+      ],
+      "reference_kind": "Published proposal / reusable numerical initialization; not a flown mission",
+      "launch_repeat_days": 365.256363004,
+      "reuse_note": "Approximate first-encounter synodic launch phase and relative leg cadence are transported inside user bounds. Later planets are independently re-solved; no annual feasibility or published future opportunity is implied. Matching prefixes can initialize intermediate destinations."
+    },
+    {
+      "id": "hughes_2013_25",
+      "name": "Hughes Neptune 2053-05-02 EdvEJN \u00b7 4:1",
+      "sequence": "EdvEJN",
+      "bodies": [
+        "Earth",
+        "Earth",
+        "Jupiter",
+        "Neptune"
+      ],
+      "dsm_legs": [
+        0
+      ],
+      "launch_start": "2053-05-02",
+      "launch_end": "2053-05-02",
+      "c3": 67.0761,
+      "launch_vinf_kms": 8.19,
+      "vinf": 12.5,
+      "reported_duration_years": 14.65,
+      "reference_dsm_total_kms": 1.03,
+      "reported_path": "*EJN",
+      "source_burn_kind": "Lev",
+      "source_resonances": [
+        4
+      ],
+      "planet_leg_days": [
+        1461.025452016,
+        700.0,
+        3189.8870479840007
+      ],
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "sources": [
+        "https://engineering.purdue.edu/AAC/wp-content/uploads/2012/09/Ballistic_Trajectories_to_Neptune-AAS-13-805.pdf"
+      ],
+      "section": "Table 3, PDF page 10",
+      "epoch_precision": "Only launch day is published; arrival is inferred from flight years rounded to 0.01 yr. Source time scale unspecified; initialization uses TDB.",
+      "timing_basis": "Intermediate leg durations are analyst initializations, not published encounter dates.",
+      "powered_flybys": false,
+      "note": "Analytic-ephemeris patched-conic study; JPL solutions require independent optimization and screening.",
+      "dsm_events": [
+        {
+          "leg_index": 0,
+          "fraction": 0.5,
+          "magnitude_kms": 1.03,
+          "epoch_basis": "Midcourse or aphelion initialization; no exact burn date published"
+        }
+      ],
+      "reference_kind": "Published proposal / reusable numerical initialization; not a flown mission",
+      "launch_repeat_days": 365.256363004,
+      "reuse_note": "Approximate first-encounter synodic launch phase and relative leg cadence are transported inside user bounds. Later planets are independently re-solved; no annual feasibility or published future opportunity is implied. Matching prefixes can initialize intermediate destinations."
+    },
+    {
+      "id": "hughes_2013_26",
+      "name": "Hughes Neptune 2028-04-18 EdvEJN \u00b7 5:1",
+      "sequence": "EdvEJN",
+      "bodies": [
+        "Earth",
+        "Earth",
+        "Jupiter",
+        "Neptune"
+      ],
+      "dsm_legs": [
+        0
+      ],
+      "launch_start": "2028-04-18",
+      "launch_end": "2028-04-18",
+      "c3": 77.6161,
+      "launch_vinf_kms": 8.81,
+      "vinf": 12.72,
+      "reported_duration_years": 14.69,
+      "reference_dsm_total_kms": 1.38,
+      "reported_path": "*EJN",
+      "source_burn_kind": "Lev",
+      "source_resonances": [
+        5
+      ],
+      "planet_leg_days": [
+        1826.2818150199998,
+        700.0,
+        2839.24068498
+      ],
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "sources": [
+        "https://engineering.purdue.edu/AAC/wp-content/uploads/2012/09/Ballistic_Trajectories_to_Neptune-AAS-13-805.pdf"
+      ],
+      "section": "Table 3, PDF page 10",
+      "epoch_precision": "Only launch day is published; arrival is inferred from flight years rounded to 0.01 yr. Source time scale unspecified; initialization uses TDB.",
+      "timing_basis": "Intermediate leg durations are analyst initializations, not published encounter dates.",
+      "powered_flybys": false,
+      "note": "Analytic-ephemeris patched-conic study; JPL solutions require independent optimization and screening.",
+      "dsm_events": [
+        {
+          "leg_index": 0,
+          "fraction": 0.5,
+          "magnitude_kms": 1.38,
+          "epoch_basis": "Midcourse or aphelion initialization; no exact burn date published"
+        }
+      ],
+      "reference_kind": "Published proposal / reusable numerical initialization; not a flown mission",
+      "launch_repeat_days": 365.256363004,
+      "reuse_note": "Approximate first-encounter synodic launch phase and relative leg cadence are transported inside user bounds. Later planets are independently re-solved; no annual feasibility or published future opportunity is implied. Matching prefixes can initialize intermediate destinations."
+    },
+    {
+      "id": "titan_explorer_2007_01",
+      "name": "Titan Explorer 2015-02-01 EVEEJS",
+      "sequence": "EVEEJS",
+      "bodies": [
+        "Earth",
+        "Venus",
+        "Earth",
+        "Earth",
+        "Jupiter",
+        "Saturn"
+      ],
+      "dsm_legs": [],
+      "launch_start": "2015-02-01",
+      "launch_end": "2015-02-01",
+      "arrival_date": "2024-10-19",
+      "c3": 12.0,
+      "vinf": 6.9,
+      "planet_leg_days": [
+        370.4405950896472,
+        400.0,
+        730.5,
+        700.0,
+        1347.059404910353
+      ],
+      "reference_dsm_total_kms": 0.0,
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "sources": [
+        "https://www.lpi.usra.edu/opag/Titan_Explorer_Public_Report.pdf"
+      ],
+      "section": "Figure 6-1, PDF page 176 / printed page 6-1",
+      "epoch_precision": "Published launch/arrival calendar days; no intermediate encounter epochs. Source time scale unspecified; initialization uses TDB.",
+      "timing_basis": "Intermediate leg durations are analyst initializations, not published encounter dates. JPL Earth/Venus departure-energy root computed at C3=12: 370.440595 days on M=1 low path. Full chain remains unverified.",
+      "note": "Titan aerocapture concept. This seed ends at a Saturn-center heliocentric arrival; target Titan separately with parent-centered gravity. Aerocapture and system operations are not reproduced.",
+      "branch_hint": [
+        [
+          1,
+          true
+        ],
+        [
+          0,
+          true
+        ],
+        [
+          1,
+          true
+        ],
+        [
+          0,
+          true
+        ],
+        [
+          0,
+          true
+        ]
+      ],
+      "reference_kind": "Published proposal / reusable numerical initialization; not a flown mission",
+      "launch_repeat_days": 583.9227210492573,
+      "reuse_note": "Approximate first-encounter synodic launch phase and relative leg cadence are transported inside user bounds. Later planets are independently re-solved; no annual feasibility or published future opportunity is implied. Matching prefixes can initialize intermediate destinations."
+    },
+    {
+      "id": "titan_explorer_2007_02",
+      "name": "Titan Explorer 2015-06-25 EVVEES",
+      "sequence": "EVVEES",
+      "bodies": [
+        "Earth",
+        "Venus",
+        "Venus",
+        "Earth",
+        "Earth",
+        "Saturn"
+      ],
+      "dsm_legs": [],
+      "launch_start": "2015-06-25",
+      "launch_end": "2015-06-25",
+      "arrival_date": "2024-01-28",
+      "c3": 14.9,
+      "vinf": 8.3,
+      "planet_leg_days": [
+        160.0,
+        400.0,
+        70.0,
+        730.5,
+        1778.5
+      ],
+      "reference_dsm_total_kms": 0.0,
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "sources": [
+        "https://www.lpi.usra.edu/opag/Titan_Explorer_Public_Report.pdf"
+      ],
+      "section": "Figure 6-1, PDF page 176 / printed page 6-1",
+      "epoch_precision": "Published launch/arrival calendar days; no intermediate encounter epochs. Source time scale unspecified; initialization uses TDB.",
+      "timing_basis": "Intermediate leg durations are analyst initializations, not published encounter dates.",
+      "note": "Titan aerocapture concept. This seed ends at a Saturn-center heliocentric arrival; target Titan separately with parent-centered gravity. Aerocapture and system operations are not reproduced.",
+      "reference_kind": "Published proposal / reusable numerical initialization; not a flown mission",
+      "launch_repeat_days": 583.9227210492573,
+      "reuse_note": "Approximate first-encounter synodic launch phase and relative leg cadence are transported inside user bounds. Later planets are independently re-solved; no annual feasibility or published future opportunity is implied. Matching prefixes can initialize intermediate destinations."
+    },
+    {
+      "id": "titan_explorer_2007_03",
+      "name": "Titan Explorer 2015-07-20 EVEEJS",
+      "sequence": "EVEEJS",
+      "bodies": [
+        "Earth",
+        "Venus",
+        "Earth",
+        "Earth",
+        "Jupiter",
+        "Saturn"
+      ],
+      "dsm_legs": [],
+      "launch_start": "2015-07-20",
+      "launch_end": "2015-07-20",
+      "arrival_date": "2023-07-18",
+      "c3": 16.2,
+      "vinf": 6.9,
+      "planet_leg_days": [
+        160.0,
+        330.0,
+        730.5,
+        700.0,
+        999.5
+      ],
+      "reference_dsm_total_kms": 0.0,
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "sources": [
+        "https://www.lpi.usra.edu/opag/Titan_Explorer_Public_Report.pdf"
+      ],
+      "section": "Figure 6-1, PDF page 176 / printed page 6-1",
+      "epoch_precision": "Published launch/arrival calendar days; no intermediate encounter epochs. Source time scale unspecified; initialization uses TDB.",
+      "timing_basis": "Intermediate leg durations are analyst initializations, not published encounter dates.",
+      "note": "Titan aerocapture concept. This seed ends at a Saturn-center heliocentric arrival; target Titan separately with parent-centered gravity. Aerocapture and system operations are not reproduced.",
+      "reference_kind": "Published proposal / reusable numerical initialization; not a flown mission",
+      "launch_repeat_days": 583.9227210492573,
+      "reuse_note": "Approximate first-encounter synodic launch phase and relative leg cadence are transported inside user bounds. Later planets are independently re-solved; no annual feasibility or published future opportunity is implied. Matching prefixes can initialize intermediate destinations."
+    },
+    {
+      "id": "titan_explorer_2007_04",
+      "name": "Titan Explorer 2016-09-15 EVdvEES",
+      "sequence": "EVdvEES",
+      "bodies": [
+        "Earth",
+        "Venus",
+        "Earth",
+        "Earth",
+        "Saturn"
+      ],
+      "dsm_legs": [
+        1
+      ],
+      "launch_start": "2016-09-15",
+      "launch_end": "2016-09-15",
+      "arrival_date": "2026-01-13",
+      "c3": 13.8,
+      "vinf": 8.4,
+      "planet_leg_days": [
+        160.0,
+        330.0,
+        730.5,
+        2186.5
+      ],
+      "reference_dsm_total_kms": 0.03,
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "sources": [
+        "https://www.lpi.usra.edu/opag/Titan_Explorer_Public_Report.pdf"
+      ],
+      "section": "Figure 6-1, PDF page 176 / printed page 6-1",
+      "epoch_precision": "Published launch/arrival calendar days; no intermediate encounter epochs. Source time scale unspecified; initialization uses TDB.",
+      "timing_basis": "Intermediate leg durations are analyst initializations, not published encounter dates.",
+      "note": "Titan aerocapture concept. This seed ends at a Saturn-center heliocentric arrival; target Titan separately with parent-centered gravity. Aerocapture and system operations are not reproduced. The reported total DSM is an allocation without a burn epoch; the initialization does not assert its location.",
+      "dsm_events": [
+        {
+          "leg_index": 1,
+          "fraction": 0.5,
+          "magnitude_kms": null,
+          "epoch_basis": "Unlocated source DSM allocation; selected leg and midpoint are analyst guesses"
+        }
+      ],
+      "reference_kind": "Published proposal / reusable numerical initialization; not a flown mission",
+      "launch_repeat_days": 583.9227210492573,
+      "reuse_note": "Approximate first-encounter synodic launch phase and relative leg cadence are transported inside user bounds. Later planets are independently re-solved; no annual feasibility or published future opportunity is implied. Matching prefixes can initialize intermediate destinations."
+    },
+    {
+      "id": "titan_explorer_2007_05",
+      "name": "Titan Explorer 2018-09-30 EVdvVEES",
+      "sequence": "EVdvVEES",
+      "bodies": [
+        "Earth",
+        "Venus",
+        "Venus",
+        "Earth",
+        "Earth",
+        "Saturn"
+      ],
+      "dsm_legs": [
+        1
+      ],
+      "launch_start": "2018-09-30",
+      "launch_end": "2018-09-30",
+      "arrival_date": "2028-01-02",
+      "c3": 14.7,
+      "vinf": 8.5,
+      "planet_leg_days": [
+        160.0,
+        400.0,
+        70.0,
+        730.5,
+        2020.5
+      ],
+      "reference_dsm_total_kms": 0.1,
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "sources": [
+        "https://www.lpi.usra.edu/opag/Titan_Explorer_Public_Report.pdf"
+      ],
+      "section": "Figure 6-1, PDF page 176 / printed page 6-1",
+      "epoch_precision": "Published launch/arrival calendar days; no intermediate encounter epochs. Source time scale unspecified; initialization uses TDB.",
+      "timing_basis": "Intermediate leg durations are analyst initializations, not published encounter dates.",
+      "note": "Titan aerocapture concept. This seed ends at a Saturn-center heliocentric arrival; target Titan separately with parent-centered gravity. Aerocapture and system operations are not reproduced. The reported total DSM is an allocation without a burn epoch; the initialization does not assert its location.",
+      "dsm_events": [
+        {
+          "leg_index": 1,
+          "fraction": 0.5,
+          "magnitude_kms": null,
+          "epoch_basis": "Unlocated source DSM allocation; selected leg and midpoint are analyst guesses"
+        }
+      ],
+      "reference_kind": "Published proposal / reusable numerical initialization; not a flown mission",
+      "launch_repeat_days": 583.9227210492573,
+      "reuse_note": "Approximate first-encounter synodic launch phase and relative leg cadence are transported inside user bounds. Later planets are independently re-solved; no annual feasibility or published future opportunity is implied. Matching prefixes can initialize intermediate destinations."
+    },
+    {
+      "id": "titan_explorer_2007_06",
+      "name": "Titan Explorer 2019-11-09 EVdvEES",
+      "sequence": "EVdvEES",
+      "bodies": [
+        "Earth",
+        "Venus",
+        "Earth",
+        "Earth",
+        "Saturn"
+      ],
+      "dsm_legs": [
+        1
+      ],
+      "launch_start": "2019-11-09",
+      "launch_end": "2019-11-09",
+      "arrival_date": "2029-01-02",
+      "c3": 15.5,
+      "vinf": 8.4,
+      "planet_leg_days": [
+        160.0,
+        330.0,
+        730.5,
+        2121.5
+      ],
+      "reference_dsm_total_kms": 0.06,
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "sources": [
+        "https://www.lpi.usra.edu/opag/Titan_Explorer_Public_Report.pdf"
+      ],
+      "section": "Figure 6-1, PDF page 176 / printed page 6-1",
+      "epoch_precision": "Published launch/arrival calendar days; no intermediate encounter epochs. Source time scale unspecified; initialization uses TDB.",
+      "timing_basis": "Intermediate leg durations are analyst initializations, not published encounter dates.",
+      "note": "Titan aerocapture concept. This seed ends at a Saturn-center heliocentric arrival; target Titan separately with parent-centered gravity. Aerocapture and system operations are not reproduced. The reported total DSM is an allocation without a burn epoch; the initialization does not assert its location.",
+      "dsm_events": [
+        {
+          "leg_index": 1,
+          "fraction": 0.5,
+          "magnitude_kms": null,
+          "epoch_basis": "Unlocated source DSM allocation; selected leg and midpoint are analyst guesses"
+        }
+      ],
+      "reference_kind": "Published proposal / reusable numerical initialization; not a flown mission",
+      "launch_repeat_days": 583.9227210492573,
+      "reuse_note": "Approximate first-encounter synodic launch phase and relative leg cadence are transported inside user bounds. Later planets are independently re-solved; no annual feasibility or published future opportunity is implied. Matching prefixes can initialize intermediate destinations."
+    },
+    {
+      "id": "titan_explorer_2007_07",
+      "name": "Titan Explorer 2020-03-01 EVEMES",
+      "sequence": "EVEMES",
+      "bodies": [
+        "Earth",
+        "Venus",
+        "Earth",
+        "Mars",
+        "Earth",
+        "Saturn"
+      ],
+      "dsm_legs": [],
+      "launch_start": "2020-03-01",
+      "launch_end": "2020-03-01",
+      "arrival_date": "2031-07-28",
+      "c3": 15.1,
+      "vinf": 7.0,
+      "planet_leg_days": [
+        160.0,
+        330.0,
+        200.0,
+        650.0,
+        2826.0
+      ],
+      "reference_dsm_total_kms": 0.0,
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "sources": [
+        "https://www.lpi.usra.edu/opag/Titan_Explorer_Public_Report.pdf"
+      ],
+      "section": "Figure 6-1, PDF page 176 / printed page 6-1",
+      "epoch_precision": "Published launch/arrival calendar days; no intermediate encounter epochs. Source time scale unspecified; initialization uses TDB.",
+      "timing_basis": "Intermediate leg durations are analyst initializations, not published encounter dates.",
+      "note": "Titan aerocapture concept. This seed ends at a Saturn-center heliocentric arrival; target Titan separately with parent-centered gravity. Aerocapture and system operations are not reproduced.",
+      "reference_kind": "Published proposal / reusable numerical initialization; not a flown mission",
+      "launch_repeat_days": 583.9227210492573,
+      "reuse_note": "Approximate first-encounter synodic launch phase and relative leg cadence are transported inside user bounds. Later planets are independently re-solved; no annual feasibility or published future opportunity is implied. Matching prefixes can initialize intermediate destinations."
+    },
+    {
+      "id": "titan_explorer_2007_08",
+      "name": "Titan Explorer 2021-11-08 EVEEES",
+      "sequence": "EVEEES",
+      "bodies": [
+        "Earth",
+        "Venus",
+        "Earth",
+        "Earth",
+        "Earth",
+        "Saturn"
+      ],
+      "dsm_legs": [],
+      "launch_start": "2021-11-08",
+      "launch_end": "2021-11-08",
+      "arrival_date": "2032-04-15",
+      "c3": 14.2,
+      "vinf": 7.6,
+      "planet_leg_days": [
+        160.0,
+        330.0,
+        730.5,
+        730.5,
+        1860.0
+      ],
+      "reference_dsm_total_kms": 0.0,
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "sources": [
+        "https://www.lpi.usra.edu/opag/Titan_Explorer_Public_Report.pdf"
+      ],
+      "section": "Figure 6-1, PDF page 176 / printed page 6-1",
+      "epoch_precision": "Published launch/arrival calendar days; no intermediate encounter epochs. Source time scale unspecified; initialization uses TDB.",
+      "timing_basis": "Intermediate leg durations are analyst initializations, not published encounter dates.",
+      "note": "Titan aerocapture concept. This seed ends at a Saturn-center heliocentric arrival; target Titan separately with parent-centered gravity. Aerocapture and system operations are not reproduced.",
+      "reference_kind": "Published proposal / reusable numerical initialization; not a flown mission",
+      "launch_repeat_days": 583.9227210492573,
+      "reuse_note": "Approximate first-encounter synodic launch phase and relative leg cadence are transported inside user bounds. Later planets are independently re-solved; no annual feasibility or published future opportunity is implied. Matching prefixes can initialize intermediate destinations."
+    },
+    {
+      "id": "titan_explorer_foldout_1",
+      "name": "Titan Explorer dated foldout \u00b7 DSM initialization 1",
+      "sequence": "EVdvVEES",
+      "bodies": [
+        "Earth",
+        "Venus",
+        "Venus",
+        "Earth",
+        "Earth",
+        "Saturn"
+      ],
+      "dsm_legs": [
+        1
+      ],
+      "dates": [
+        "2018-08-26",
+        "2019-03-04",
+        "2020-04-19",
+        "2020-06-09",
+        "2024-06-11",
+        "2028-01-02"
+      ],
+      "c3": 12.0,
+      "c3_basis": "Analyst working value only; foldout has no C3. The separate September window is not assigned to this drawing.",
+      "planet_leg_days": [
+        190.0,
+        412.0,
+        51.0,
+        1463.0,
+        1300.0
+      ],
+      "reference_dsm_total_kms": 0.12,
+      "dsm_events": [
+        {
+          "leg_index": 1,
+          "fraction": 0.5,
+          "magnitude_kms": null,
+          "epoch_basis": "Unlocated 120 m/s allocation; alternative midpoint initializations"
+        }
+      ],
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "sources": [
+        "https://www.lpi.usra.edu/opag/Titan_Explorer_Public_Report.pdf"
+      ],
+      "section": "Foldout 4-1A/C, PDF page 111 / printed page 4-5",
+      "epoch_precision": "Diagram calendar days; source time scale unspecified; initialization uses TDB.",
+      "timing_basis": "Published diagram dates; DSM placement inferred only.",
+      "note": "Foldout launch is August 26, whereas baseline prose and Figure 6-1 specify September. Retained as a separate dated initialization, not silently corrected. Saturn-center endpoint approximates the Titan arrival for initial interplanetary search only.",
+      "reference_kind": "Published proposal / reusable numerical initialization; not a flown mission",
+      "launch_repeat_days": 583.9227210492573,
+      "reuse_note": "Approximate first-encounter synodic launch phase and relative leg cadence are transported inside user bounds. Later planets are independently re-solved; no annual feasibility or published future opportunity is implied. Matching prefixes can initialize intermediate destinations."
+    },
+    {
+      "id": "titan_explorer_foldout_2",
+      "name": "Titan Explorer dated foldout \u00b7 DSM initialization 2",
+      "sequence": "EVVdvEES",
+      "bodies": [
+        "Earth",
+        "Venus",
+        "Venus",
+        "Earth",
+        "Earth",
+        "Saturn"
+      ],
+      "dsm_legs": [
+        2
+      ],
+      "dates": [
+        "2018-08-26",
+        "2019-03-04",
+        "2020-04-19",
+        "2020-06-09",
+        "2024-06-11",
+        "2028-01-02"
+      ],
+      "c3": 12.0,
+      "c3_basis": "Analyst working value only; foldout has no C3. The separate September window is not assigned to this drawing.",
+      "planet_leg_days": [
+        190.0,
+        412.0,
+        51.0,
+        1463.0,
+        1300.0
+      ],
+      "reference_dsm_total_kms": 0.12,
+      "dsm_events": [
+        {
+          "leg_index": 2,
+          "fraction": 0.5,
+          "magnitude_kms": null,
+          "epoch_basis": "Unlocated 120 m/s allocation; alternative midpoint initializations"
+        }
+      ],
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "sources": [
+        "https://www.lpi.usra.edu/opag/Titan_Explorer_Public_Report.pdf"
+      ],
+      "section": "Foldout 4-1A/C, PDF page 111 / printed page 4-5",
+      "epoch_precision": "Diagram calendar days; source time scale unspecified; initialization uses TDB.",
+      "timing_basis": "Published diagram dates; DSM placement inferred only.",
+      "note": "Foldout launch is August 26, whereas baseline prose and Figure 6-1 specify September. Retained as a separate dated initialization, not silently corrected. Saturn-center endpoint approximates the Titan arrival for initial interplanetary search only.",
+      "reference_kind": "Published proposal / reusable numerical initialization; not a flown mission",
+      "launch_repeat_days": 583.9227210492573,
+      "reuse_note": "Approximate first-encounter synodic launch phase and relative leg cadence are transported inside user bounds. Later planets are independently re-solved; no annual feasibility or published future opportunity is implied. Matching prefixes can initialize intermediate destinations."
+    },
+    {
+      "id": "titan_explorer_foldout_3",
+      "name": "Titan Explorer dated foldout \u00b7 DSM initialization 3",
+      "sequence": "EVVEdvES",
+      "bodies": [
+        "Earth",
+        "Venus",
+        "Venus",
+        "Earth",
+        "Earth",
+        "Saturn"
+      ],
+      "dsm_legs": [
+        3
+      ],
+      "dates": [
+        "2018-08-26",
+        "2019-03-04",
+        "2020-04-19",
+        "2020-06-09",
+        "2024-06-11",
+        "2028-01-02"
+      ],
+      "c3": 12.0,
+      "c3_basis": "Analyst working value only; foldout has no C3. The separate September window is not assigned to this drawing.",
+      "planet_leg_days": [
+        190.0,
+        412.0,
+        51.0,
+        1463.0,
+        1300.0
+      ],
+      "reference_dsm_total_kms": 0.12,
+      "dsm_events": [
+        {
+          "leg_index": 3,
+          "fraction": 0.5,
+          "magnitude_kms": null,
+          "epoch_basis": "Unlocated 120 m/s allocation; alternative midpoint initializations"
+        }
+      ],
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "sources": [
+        "https://www.lpi.usra.edu/opag/Titan_Explorer_Public_Report.pdf"
+      ],
+      "section": "Foldout 4-1A/C, PDF page 111 / printed page 4-5",
+      "epoch_precision": "Diagram calendar days; source time scale unspecified; initialization uses TDB.",
+      "timing_basis": "Published diagram dates; DSM placement inferred only.",
+      "note": "Foldout launch is August 26, whereas baseline prose and Figure 6-1 specify September. Retained as a separate dated initialization, not silently corrected. Saturn-center endpoint approximates the Titan arrival for initial interplanetary search only.",
+      "reference_kind": "Published proposal / reusable numerical initialization; not a flown mission",
+      "launch_repeat_days": 583.9227210492573,
+      "reuse_note": "Approximate first-encounter synodic launch phase and relative leg cadence are transported inside user bounds. Later planets are independently re-solved; no annual feasibility or published future opportunity is implied. Matching prefixes can initialize intermediate destinations."
+    }
+  ],
+  "constraints": {
+    "neptune": {
+      "max_flight_years": 15,
+      "minimum_altitude_km": {
+        "Venus": 300,
+        "Earth": 300,
+        "Mars": 200,
+        "Jupiter": 100000,
+        "Saturn": 50000,
+        "Uranus": 50000
+      }
+    },
+    "titan": {
+      "baseline_launch_window": [
+        "2018-09-04",
+        "2018-09-30"
+      ],
+      "nominal_launch_mass_kg": 4870,
+      "max_dsm_allocation_kms": 0.12
+    }
+  },
+  "source_notes": [
+    "Neptune source path strings omit launch Earth. Launch C3 is launch Vinf squared, not launch impulsive delta-v squared.",
+    "PF means a source post-encounter impulse, Mid a midcourse impulse and Lev an aphelion leveraging impulse; these are not interchangeable.",
+    "Neptune rounded years and Titan endpoint-only schedules do not provide exact flyby dates. All inferred leg durations are labeled.",
+    "Neptune study found no Uranus-to-Neptune routes under its 2020\u20132070 launch and <=15-year-flight constraints; this is not a universal ban."
+  ]
+}

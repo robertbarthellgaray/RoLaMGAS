@@ -1,5 +1,5 @@
 from pathlib import Path
-import math,tempfile,unittest
+import math,re,tempfile,unittest
 import numpy as np
 from ephemeris import AU,MU_SUN
 from celestia_kepler_patch import from_state,state_at,orbit_text,parse_orbit,create_patch,patch_state
@@ -24,6 +24,39 @@ class KeplerTests(unittest.TestCase):
  def test_bad_or_unbound_states_are_rejected(self):
   for state in [np.zeros(6),np.array([1,0,0,0,1e6,0]),np.full(6,np.nan)]:
    with self.assertRaises(ValueError):from_state(state,2460000.,MU_SUN)
+ def test_retrograde_moon_patch_uses_km_days_and_one_centered_period(self):
+  from ephemeris import DAY
+  mu=6835099.;radius=354759.;epoch=2468938.146044387
+  reference_elements=from_state([radius,0,0,0,-math.sqrt(mu/radius),0],epoch,mu)
+  reference=lambda t:state_at(reference_elements,t)
+  period=reference_elements['Period']*365.25
+  with tempfile.TemporaryDirectory() as folder:
+   root=Path(folder)
+   result=create_patch(root,'Triton',{'CustomOrbit':'CustomOrbit "triton"','CustomRotation':'CustomRotation "iau-triton"'},[epoch],reference,mu,{},center='Sol/Neptune',one_period=True)
+   window=result['windows'][0]
+   self.assertAlmostEqual(window['start_jd_tdb'],epoch-period/2)
+   self.assertAlmostEqual(window['end_jd_tdb'],epoch+period/2)
+   text=(root/result['files'][0]).read_text()
+   written=parse_orbit(re.search(r'EllipticalOrbit\s*\{[^{}]*\}',text)[0])
+   self.assertAlmostEqual(written['SemiMajorAxis'],radius,places=6)
+   self.assertAlmostEqual(written['Period'],period,places=8)
+   for t in [epoch-period*.49,epoch,epoch+period*.49]:
+    np.testing.assert_allclose(patch_state(result,root,t),reference(t),atol=1e-7)
+   self.assertLess(patch_state(result,root,epoch)[4],0)
+   self.assertFalse(list(root.glob('*.xyzv')))
+   with self.assertRaisesRegex(ValueError,'outside'):patch_state(result,root,epoch+period)
+ def test_overlapping_moon_windows_have_no_zero_duration_fallback_phase(self):
+  import re
+  mu=6835099.;radius=354759.;epoch=2468938.
+  elements=from_state([radius,0,0,0,-math.sqrt(mu/radius),0],epoch,mu)
+  reference=lambda t:state_at(elements,t)
+  with tempfile.TemporaryDirectory() as folder:
+   result=create_patch(Path(folder),'Triton',{'CustomOrbit':'CustomOrbit "triton"'},[epoch,epoch+1],reference,mu,{},center='Sol/Neptune',one_period=True)
+   self.assertEqual(result['windows'][0]['end_jd_tdb'],epoch+.5)
+   self.assertEqual(result['windows'][1]['start_jd_tdb'],epoch+.5)
+   endings=list(map(float,re.findall(r'\bEnding\s+([0-9.]+)',(Path(folder)/result['files'][0]).read_text())))
+   self.assertTrue(all(b>a for a,b in zip(endings,endings[1:])))
+   for t in [epoch,epoch+1]:np.testing.assert_allclose(patch_state(result,folder,t),reference(t),atol=1e-7)
  def test_payload_omits_duplicates_but_retains_all_referenced_playback(self):
   with tempfile.TemporaryDirectory() as folder:
    root=Path(folder);(root/'data').mkdir();(root/'reports').mkdir()

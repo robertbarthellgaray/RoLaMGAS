@@ -1,0 +1,142 @@
+{
+  "target": "Saturn",
+  "launch_start": "2015-07-20T11:57:26.580917",
+  "launch_end": "2015-07-20T11:57:27.580951",
+  "max_years": 8.014524298425735,
+  "vinf_tolerance_mps": 0.1,
+  "min_c3": 15.999999999999998,
+  "max_c3": 16.400000000000002,
+  "max_arrival_vinf_kms": 7.050000000000001,
+  "max_dsm_kms": 0.001,
+  "max_single_dsm_kms": 0.7,
+  "max_powered_flyby_kms": 0.2,
+  "dsm_velocity_box_kms": 6.0,
+  "minimum_altitude_km": {
+    "Mercury": 200.0,
+    "Venus": 200.0,
+    "Earth": 200.0,
+    "Mars": 200.0,
+    "Jupiter": 10000.0,
+    "Saturn": 10000.0,
+    "Uranus": 1000.0,
+    "Neptune": 1000.0
+  },
+  "samples_per_sequence": 3000,
+  "refinements_per_sequence": 36,
+  "max_nfev": 250,
+  "branch_families": 16,
+  "batches": 1,
+  "seed": 502,
+  "keep": 100,
+  "max_ephemeris_step_days": 1.0,
+  "sequences": [
+    "EVEEJS"
+  ],
+  "chemical_backend": "auto",
+  "route_overrides": {
+    "EVEEJS": {
+      "leg_days": [
+        [
+          1.0,
+          10000.0
+        ],
+        [
+          1.0,
+          10000.0
+        ],
+        [
+          1.0,
+          10000.0
+        ],
+        [
+          1.0,
+          10000.0
+        ],
+        [
+          1.0,
+          10000.0
+        ]
+      ],
+      "branch_options": [
+        [
+          [
+            0,
+            true
+          ]
+        ],
+        [
+          [
+            0,
+            true
+          ]
+        ],
+        [
+          [
+            1,
+            true
+          ]
+        ],
+        [
+          [
+            0,
+            true
+          ]
+        ],
+        [
+          [
+            0,
+            true
+          ]
+        ]
+      ]
+    }
+  },
+  "target_object": null,
+  "custom_leg_days": [
+    30.0,
+    18262.5
+  ],
+  "search_objective": "feasibility",
+  "cost_refinements": 3,
+  "powered_flybys": false,
+  "arrival_plane_objective": null,
+  "mercury_resonant_seeds": true,
+  "earth_return_seeds": true,
+  "historical_mission_seeds": true,
+  "arrival_date": null,
+  "arrival_tolerance_days": 0.0,
+  "transfer_direction": "prograde",
+  "mission_profile": "custom",
+  "c3_seed_boundary": "minimum",
+  "max_venus_c3": null,
+  "prefer_outbound_encounters": true,
+  "moon_target": null,
+  "display_name": "Titan Explorer 2015-07-20 EVEEJS \u2014 JPL reconstruction [EVEEJS]",
+  "source_reference_note": null,
+  "event_windows": [
+    [
+      "2015-07-20T11:57:26.580917",
+      "2015-07-20T11:57:27.580951"
+    ],
+    [
+      "2016-01-06T13:38:48.323990",
+      "2016-01-06T13:38:49.324025"
+    ],
+    [
+      "2016-11-15T22:22:54.689895",
+      "2016-11-15T22:22:55.689930"
+    ],
+    [
+      "2019-03-08T22:17:59.648083",
+      "2019-03-08T22:18:00.648118"
+    ],
+    [
+      "2020-08-29T12:14:59.581240",
+      "2020-08-29T12:15:00.581275"
+    ],
+    [
+      "2023-07-18T00:10:09.839299",
+      "2023-07-18T00:10:10.839334"
+    ]
+  ]
+}

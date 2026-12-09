@@ -1,0 +1,99 @@
+{
+  "scope": "Source-specific mission planning benchmarks. Capture burns, cruise budgets and full mission propellant loads must not be treated as interchangeable.",
+  "missions": [
+    {
+      "name": "Galileo — Jupiter orbiter",
+      "figures": "JPL's 1995 arrival plan specified 643 m/s for Jupiter orbit insertion, using 377 kg of propellant, and a separate 62.5 m/s orbiter deflection burn. These are individual planned maneuvers, not a full-mission Δv budget. Galileo carried 925 kg of usable propellant in its 2,223 kg orbiter at launch.",
+      "source_label": "NASA/JPL: Critical Galileo Engine Firing Scheduled (1995); NASA Galileo mission page for mass",
+      "source_url": "https://www.jpl.nasa.gov/news/critical-galileo-engine-firing-scheduled/",
+      "mass_source_url": "https://science.nasa.gov/mission/galileo/",
+      "insertion_mps": 643,
+      "insertion_status": "planned",
+      "propellant_kg": 925,
+      "parent": "Jupiter"
+    },
+    {
+      "name": "Cassini–Huygens — Saturn orbiter",
+      "figures": "ESA's post-arrival chronology reports 626 m/s for Saturn orbit insertion and 393 m/s for the later periapsis-raise maneuver: about 1,019 m/s together, before other cruise and tour maneuvers. The insertion used about 830 kg from the 3,000 kg main propellant supply. These figures are not a quoted full-mission Δv capability.",
+      "source_label": "ESA BR-250, Huygens events chronology, printed page 97",
+      "source_url": "https://www.esa.int/esapub/br/br250/br250.pdf#page=97",
+      "insertion_mps": 626,
+      "periapsis_raise_mps": 393,
+      "main_propellant_kg": 3000,
+      "parent": "Saturn"
+    },
+    {
+      "name": "Uranus Orbiter and Probe — 2021 concept, not a flown mission",
+      "figures": "Notional total: 2,708 m/s. Cruise: 660 deterministic + 130 statistical. Capture/probe release: 1,302 + 80, including a 1,087 m/s UOI burn. Moon tour: 17 deterministic + 30 statistical = 47 m/s. Other: disposal 216, unallocated margin 148, ACS 125 m/s. Main-engine specific impulse: 318 s. These belong to this particular concept and geometry, not every Uranus arrival.",
+      "source_label": "NASA 2021 UOP study: Exhibits 3-21 and 3-43 (PDF pages 30 and 39; original NASA report mirrored here)",
+      "source_url": "https://www.astronautinews.it/wp-content/uploads/2022/09/Uranus-Orbiter-and-Probe.pdf#page=39",
+      "total_mps": 2708,
+      "insertion_mps": 1087,
+      "capture_probe_mps": 1382,
+      "tour_mps": 47,
+      "isp_seconds": 318,
+      "local_source_sha256": "e4c7f520eaac4684e7b782c0bc9b2ff53a65e2a4e02711827a05a5b4d3dafddf",
+      "parent": "Uranus"
+    },
+    {
+      "parent": "Jupiter",
+      "name": "JUICE — 2023 baseline planning budget",
+      "figures": "Mission-team Table 12 gives 2,115 m/s deterministic + 447 m/s stochastic = 2,562 m/s for the April 2023 baseline. Jupiter insertion: 890 m/s. Subsequent deterministic allocations: 140 m/s through the Europa phase, 30 for the high-latitude phase, 40 for transfer to Ganymede, 135 for Ganymede insertion and 500 for lowering to a 500 km Ganymede orbit. These are pre-launch planning allocations, not actual fuel already spent.",
+      "source_label": "Boutonnet, Langevin & Erd (2024), Designing the JUICE Trajectory, Table 12",
+      "source_url": "https://link.springer.com/content/pdf/10.1007/s11214-024-01093-y.pdf#page=66",
+      "total_mps": 2562,
+      "insertion_mps": 890,
+      "deterministic_mps": 2115,
+      "statistical_mps": 447,
+      "status": "planning"
+    },
+    {
+      "parent": "Jupiter",
+      "name": "Europa Clipper — Jupiter orbiter / Europa flyby tour",
+      "figures": "The mission-team 21F31_V6 design models a 900 m/s deterministic Jupiter-insertion burn lasting 6.1 hours. The design separately reserves up to 70 m/s for safe-mode tour retargeting and up to 50 m/s for trajectory changes. These are a capture benchmark and selected reserves, not a quoted full-mission total. The spacecraft orbits Jupiter while repeatedly flying past Europa; it does not enter Europa orbit.",
+      "source_label": "Cangahuala et al. (2025), Mission Design, Mission Plan, and Navigation, sections 2.5–2.6",
+      "source_url": "https://doi.org/10.1007/s11214-025-01140-2",
+      "insertion_mps": 900,
+      "status": "planning"
+    },
+    {
+      "parent": "Neptune",
+      "name": "T-OWS — Triton Ocean World Surveyor, 2021 proposal",
+      "figures": "Original concept Table 3-6: total 2,102 m/s (1,861 deterministic + 241 statistical), driven by the backup launch opportunity. Neptune insertion: 1,300 m/s; periapsis raise: 150 m/s; tour: 100 deterministic + 50 statistical = 150 m/s; disposal: 121 m/s. These are proposal allocations for a Neptune orbiter with Triton flybys, not Triton orbit insertion. The later 2032-launch addendum is a different case.",
+      "source_label": "NASA T-OWS concept report, Table 3-6, PDF page 24",
+      "source_url": "https://science.nasa.gov/wp-content/uploads/2023/10/t-ows-triton-ocean-worlds-surveyor.pdf#page=24",
+      "total_mps": 2102,
+      "insertion_mps": 1300,
+      "tour_mps": 150,
+      "status": "proposal",
+      "source_sha256": "05ff3da1574d1373fe8d088778e1c9500e78cffc9b011eff9d760fdc09b55673"
+    },
+    {
+      "parent": "Mercury",
+      "name": "MESSENGER — Mercury orbiter",
+      "figures": "Actual Mercury orbit insertion in March 2011 used an approximately 862 m/s burn lasting 15 minutes, after multiple Earth/Venus/Mercury flybys. This is the insertion maneuver alone; cruise deep-space maneuvers and subsequent orbit maintenance are additional.",
+      "source_label": "Johns Hopkins APL: MESSENGER Begins Historic Orbit around Mercury (2011)",
+      "source_url": "https://www.jhuapl.edu/news/news-releases/110317a-messenger-begins-historic-orbit-around-mercury",
+      "insertion_mps": 862,
+      "status": "flown"
+    },
+    {
+      "parent": "Venus",
+      "name": "Venus Express — Venus orbiter",
+      "figures": "Venus capture used approximately 1,251 m/s in April 2006, initially entering an eccentric orbit. Further maneuvers were required to reach its science orbit. This capture value excludes those later adjustments and is not a full-mission budget.",
+      "source_label": "ESA: Venus Express operations",
+      "source_url": "https://www.esa.int/ga/articles/about-us/directorates/operations/venus-express-operations",
+      "insertion_mps": 1251,
+      "status": "flown"
+    },
+    {
+      "parent": "Mars",
+      "name": "Mars Reconnaissance Orbiter — Mars orbiter",
+      "figures": "NASA arrival planning called for about 1,000 m/s for capture in March 2006. MRO then used atmospheric aerobraking to lower its orbit. The 1,000 m/s figure is a capture benchmark, not the propulsive cost of reaching the final mapping orbit or a full-mission budget.",
+      "source_label": "NASA/JPL MRO Arrival Press Kit, orbit-insertion section",
+      "source_url": "https://mars.nasa.gov/files/mro/mro-arrival.pdf#page=27",
+      "insertion_mps": 1000,
+      "status": "planning"
+    }
+  ]
+}

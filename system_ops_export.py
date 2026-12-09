@@ -9,8 +9,8 @@ from ephemeris import BODIES,DAY,JD0,MU_SUN,atomic_json,calendar
 def validate_options(options,parent):
     from system_ops import usable_moons
     if not isinstance(options,dict):raise ValueError('System package options must be an object')
-    profile=options.get('patch_profile','precision')
-    if profile not in ('precision','all_moons_low_res'):raise ValueError('Select precision or all-moons low-resolution patches')
+    profile=options.get('patch_profile','encounter_keplerian')
+    if profile not in ('encounter_keplerian','precision','all_moons_low_res'):raise ValueError('Select encounter Keplerian, full-tour JPL precision or all-moons low-resolution patches')
     model=options.get('model','auto')
     if model not in ('auto','Panels','RTG'):raise ValueError('Select auto, Panels or RTG')
     patch=options.get('patch_planet',True)
@@ -26,18 +26,35 @@ def validate_options(options,parent):
     else:
         step=float(step)
         if not math.isfinite(step) or not 1<=step<=1440:raise ValueError('Patch sample spacing must be between one minute and one day')
-    return dict(model=model,patch_planet=True,moon_ids=moons,padding_days=padding,step_minutes=step,patch_profile=profile)
+    cruise_planets=options.get('cruise_planets')
+    if cruise_planets is not None:
+        if not isinstance(cruise_planets,list) or any(not isinstance(name,str) or name not in BODIES for name in cruise_planets):
+            raise ValueError('Select valid cruise planet names as a list')
+        cruise_planets=list(dict.fromkeys(name for name in cruise_planets if name!=parent))
+    return dict(model=model,patch_planet=patch,cruise_planets=cruise_planets,moon_ids=moons,padding_days=padding,step_minutes=step,patch_profile=profile)
 
 
 def make_patches(root,parent,moons,start,end,cache,sources,options,progress,cancel,events,*,parent_source=None,parent_start=None,parent_anchor=None,encounter_epochs=None):
     from planet_moon_patch import templates,compact_vectors,spline_states,orbital_period_days
     from system_ops_ephemerides import load,restore,load_parent
+    if options.get('patch_profile','encounter_keplerian')=='encounter_keplerian':
+        moons=[m for m in moons if (encounter_epochs or {}).get(m['name'])]
     _,provenance=load(cache,parent,moons,start,end,progress,cancel,sources)
     splines={name:restore(cache,provenance[name]) for name in [m['name'] for m in moons]}
     middle=(start+end)/2;parent_state=np.zeros(6)
     periods={m['name']:orbital_period_days(parent_state,spline_states(splines[m['name']],(middle-JD0)*DAY),BODIES[parent][1],m['gm']) for m in moons}
-    # All selected bodies share one patch window, covering every tour encounter.
-    span=max(end-start,max(periods.values(),default=0.));start=middle-span/2;end=middle+span/2
+    if options.get('patch_profile','encounter_keplerian')=='encounter_keplerian':
+        # Drift checks also need geometric coverage at both ends of every fitted
+        # orbital period, including long-period moons near the tour boundaries.
+        from celestia_kepler_patch import from_state
+        for moon in moons:
+            for epoch in (encounter_epochs or {}).get(moon['name'],[]):
+                elements=from_state(spline_states(splines[moon['name']],(epoch-JD0)*DAY),epoch,BODIES[parent][1]+moon['gm'])
+                half=elements['Period']*365.25/2
+                start=min(start,epoch-half);end=max(end,epoch+half)
+    else:
+        # Full-tour sampled profiles retain their common coverage window.
+        span=max(end-start,max(periods.values(),default=0.));start=middle-span/2;end=middle+span/2
     if any(s.x[0]>(start-JD0)*DAY or s.x[-1]<(end-JD0)*DAY for s in splines.values()):
         _,provenance=load(cache,parent,moons,start,end,progress,cancel,provenance)
         splines={name:restore(cache,provenance[name]) for name in splines}
@@ -75,6 +92,19 @@ def make_patches(root,parent,moons,start,end,cache,sources,options,progress,canc
             def planet_state(t):return np.asarray(parent_anchor[1]) if parent_anchor is not None and t==parent_anchor[0] else spline_states(splines[name],(t-JD0)*DAY)
             patches.append(create_patch(root,name,row['properties'],planet_epochs,planet_state,MU_SUN+BODIES[name][1],provenance[name],half_days=2.))
             step('finished · encounter-local Keplerian orbit · no planet XYZV',phase='patch_complete',output_samples=0,retained_samples=0,source_samples=len(planet_epochs),checked_intervals=0)
+            continue
+        if options.get('patch_profile','encounter_keplerian')=='encounter_keplerian':
+            epochs=(encounter_epochs or {}).get(name,[])
+            if not epochs:
+                step('no flybys · original Celestia orbit retained',phase='patch_complete',output_samples=0)
+                continue
+            from celestia_kepler_patch import create_patch
+            patch=create_patch(root,name,row['properties'],epochs,
+                lambda t:spline_states(splines[name],(t-JD0)*DAY),
+                BODIES[parent][1]+body['gm'],provenance[name],center=center,one_period=True)
+            patch.update(stock_orbit_available=not fallback,outside_window_model='original Celestia orbit' if not fallback else 'approximate JPL osculating two-body orbit')
+            patches.append(patch)
+            step(f'finished · {len(epochs)} encounter Keplerian windows · no moon XYZV',phase='patch_complete',output_samples=0)
             continue
         used=[splines[name]]
         a=(body_start-JD0)*DAY;b=(body_end-JD0)*DAY
@@ -124,7 +154,7 @@ def make_patches(root,parent,moons,start,end,cache,sources,options,progress,canc
             ephemeris_sources={k:provenance[k] for k in [name]},original_properties=props))
     metadata=dict(patches=patches,source_catalog={k:v for k,v in stock.items() if k!='objects'},
         frame='Geometric Ecliptic J2000; JD TDB, km, km/s',
-        profile=options.get('patch_profile','precision'),note='Playback-only Hermite thinning with stated position/velocity tolerances. Exact solver source tables are unchanged. Encounter epochs retained. Original Celestia orbits resume outside this window.')
+        profile=options.get('patch_profile','encounter_keplerian'),note='Encounter Keplerian moons match the geometric JPL state at each flyby and run for one orbital period centered on it, clipped at midpoints when windows overlap. Full-tour JPL profiles use checked Hermite interpolation. Original Celestia orbits resume outside patch windows; saved solver data is unchanged.')
     atomic_json(root/'reports/planet_moon_patches.json',metadata)
     return metadata
 
@@ -139,7 +169,8 @@ def build(request,output,progress,cancel):
     report,rows,hashes=read_parent(folder,candidate['id'],request.get('study_hashes'))
     if report.get('source_candidate_sha256') and report['source_candidate_sha256']!=digest(folder/'source_candidate.json'):
         raise ValueError('The tour source candidate changed')
-    parent=report['parent'];options=validate_options(request.get('options',{}),parent)
+    from system_bodies import ensure_parent
+    parent=ensure_parent(report['parent']);options=validate_options(request.get('options',{}),parent)
     from system_cruise_export import prepare,copy_cruise,write_spacecraft,verify_handoff
     progress('Locating the original validated interplanetary cruise...',phase='cruise_source')
     cruise=prepare(folder,report,rows,candidate,request['cache'])
@@ -162,7 +193,7 @@ def build(request,output,progress,cancel):
     write_spacecraft(root/(addon+'.ssc'),object_name,parent,filename,float(cruise['rows'][0,0]),report['start_jd_tdb'],report['end_jd_tdb'])
     for name in ('report.json','preview.json','burns.csv','encounters.csv','trajectory.csv','attempts.json'):
         if (folder/name).is_file():shutil.copy2(folder/name,root/'reports'/name)
-    patches=None
+    patches=dict(patches=[],profile=options['patch_profile'])
     if options['patch_profile']=='all_moons_low_res':
         visited={str(e.get('moon_id','')) for e in report.get('encounters',[])}
         visited_names={e.get('body') for e in report.get('encounters',[])}
@@ -183,14 +214,14 @@ def build(request,output,progress,cancel):
         if e.get('body') in BODIES:encounter_epochs[e['body']].append(e['julian_date_tdb'])
     assist_patches=[]
     for body,epochs in encounter_epochs.items():
-        if body==parent:continue
+        if body==parent or (options['cruise_planets'] is not None and body not in options['cruise_planets']):continue
         provenance=(cruise['report'].get('ephemeris_sources') or {}).get(body)
         if not provenance:continue
         progress('Writing the original JPL '+body+' encounter patch...',phase='assist_planet_patch')
-        metadata=make_patches(root,body,[],min(epochs)-3,max(epochs)+3,request['cache'],{body:provenance},options,progress,cancel,epochs,encounter_epochs={body:epochs})
+        metadata=make_patches(root,body,[],min(epochs)-3,max(epochs)+3,request['cache'],{body:provenance},dict(options,patch_planet=True),progress,cancel,epochs,encounter_epochs={body:epochs})
         assist_patches.extend(metadata['patches'])
     patches['patches'].extend(assist_patches)
-    handoff=verify_handoff(cruise,patches,root,parent)
+    handoff=verify_handoff(cruise,patches,root,parent,allow_unpatched=not options['patch_planet'])
     atomic_json(root/'reports/frame_handoff.json',handoff)
     from celestia_playback import compact_samples,chunk_table,chunk_patch,single_table,prune_payload
     dates,values,cruise_thinning=spacecraft_samples(cruise['rows'],[e['julian_date_tdb'] for e in actual_cruise_events],cruise_maneuvers,cancel)
@@ -222,12 +253,14 @@ def build(request,output,progress,cancel):
     atomic_json(root/'package_manifest.json',manifest)
     for name in ('LICENSE','THIRD_PARTY_NOTICES.md'):
         if (RESOURCE_ROOT/name).is_file():shutil.copy2(RESOURCE_ROOT/name,root/'reports'/name)
+    handoff_note=('The written destination Keplerian patch plus local tour position was checked against the cruise endpoint; the recorded capture impulse accounts for the velocity change.' if options['patch_planet'] else 'Destination patch disabled: source JPL cruise/tour continuity was checked, but Celestia uses its installed destination orbit. A visible frame-switch offset is possible; Celestia continuity is unverified.')
+    selected_patch_names=', '.join(dict.fromkeys(p['body'] for p in patches['patches'])) or 'none'
     (root/'README.txt').write_text(f'''RoLaMGAS system tour of {parent}
 Extract this entire folder into Celestia's extras directory. Select {manifest['celestia_object']}.
 Mission: {calendar(manifest['start_jd_tdb'])} through {calendar(report['end_jd_tdb'])}.
 One Sun-centered cruise.xyzv covers the entire interplanetary mission, preserving its complete growing orbit trace. Planet-centered tour files use yearly segments and moon patches use monthly segments. Exact endpoint states are shared. Only referenced XYZV files are shipped; full source trajectories and redundant diagnostics remain in the saved study/cache. Ecliptic J2000, km and km/s, JD TDB.
-Frame switch and capture: {calendar(report['start_jd_tdb'])}. The written planet patch plus local tour position was checked against the cruise endpoint; the recorded capture impulse accounts for the velocity change. See reports/frame_handoff.json.
-Planet patches are short osculating Keplerian windows spanning two days before/after each encounter, matching JPL position and velocity at the encounter epoch. The original Celestia planetary orbit resumes between/outside those windows. The destination is not patched during the earlier cruise or the rest of the moon tour. Moon patches cover the system tour. Two-body drift away from each encounter is quantified in reports/planet_moon_patches.json.
+Frame switch and capture: {calendar(report['start_jd_tdb'])}. {handoff_note} See reports/frame_handoff.json. Selected body patches: {selected_patch_names}.
+Enabled planet patches are short osculating Keplerian windows spanning two days before/after each encounter, matching JPL position and velocity at the encounter epoch. The original Celestia planetary orbit resumes between/outside those windows. When selected, the destination is patched only around arrival, not during the earlier cruise or the rest of the moon tour. With encounter Keplerian moon patches, each flyby has a state-matched orbit lasting one orbital period, half before and half after; overlapping windows hand over halfway between encounters. Original moon orbits resume outside these windows. Full-tour JPL moon patches remain selectable. Two-body drift away from each encounter is quantified in reports/planet_moon_patches.json.
 JPL patches retain the solver's original ephemerides, preserve original rotations, and restore Celestia's original orbital model outside the patch dates. Disable conflicting addons for the same bodies.
 The interplanetary cruise is reused from the validated source that produced the saved tour arrival; it is not reintegrated or replaced with a new candidate. A disposal branch stops at its recorded entry/contact endpoint; atmospheric drag, heating and destruction are not modeled.
 This is a preliminary patched-conic tour; solar tides, J2, rings and simultaneous perturbations are omitted. See reports/report.json for burns, clearance checks and limitations.

@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "missions": [
+    {
+      "id": "calypso_ariel_kbo_2035",
+      "name": "CALYPSO 2035 \u00b7 finite Ariel flyby \u2192 KBO (requires matching cruise)",
+      "parent": "Uranus",
+      "moon_id": "701",
+      "moon": "Ariel",
+      "moon_date": "2041-11-01T12:00:00",
+      "next_date": "2052-09-09T12:00:00",
+      "encounter_jd_tdb": 2466824.7061313926,
+      "arrival_jd_tdb": 2470789.501849539,
+      "controls": [
+        -0.2938686073125396,
+        1.596393726731417,
+        1.1829206302148496,
+        -1.3543447185546094,
+        15.248202535866715,
+        -0.49815046083168457,
+        0.24954675391558417
+      ],
+      "altitude_km": 450.0,
+      "target_object": {
+        "name": "229762 G!kun||'homdima (2007 UK126)",
+        "id": "20229762",
+        "command": "229762;",
+        "designation": "229762",
+        "kind": "small_body",
+        "orbit_class": "TransNeptunian Object",
+        "source": "https://ssd-api.jpl.nasa.gov/sbdb.api?spk=20229762&phys-par=1&full-prec=1",
+        "orbit_solution": "42",
+        "query": "229762",
+        "object_type": "asteroid (integrated barycenter)",
+        "is_comet": false,
+        "semimajor_axis_au": 74.50819049288985,
+        "perihelion_au": 37.56839849087856,
+        "inclination_deg": 23.32953536634301,
+        "eccentricity": 0.4957816282699332,
+        "aphelion_au": 111.4479824949011,
+        "period_days": 234911.5936964002,
+        "retrograde": false
+      },
+      "target_approach_offset_km": [
+        998.8873593611694,
+        47.159763660032894,
+        -0.0
+      ],
+      "source_launch_jd": 2464520.1215839307,
+      "source_parent_arrival_jd": 2466827.1215839307,
+      "correction_kms": 0.021968905294645506,
+      "audit": {
+        "maximum_dop853_endpoint_error_km": 0.0006320411953864637,
+        "source_join_position_error_km": 0.001511183472367939,
+        "maximum_boundary_velocity_gap_mps": 7.345020271985522e-08,
+        "patched_conics_only": true,
+        "nbody_validated": false,
+        "passed": true
+      },
+      "sources": [
+        "https://science.nasa.gov/wp-content/uploads/2023/10/calypso-ariel-kbo-flyby.pdf"
+      ],
+      "note": "Finite point-mass reconstruction with a charged cruise correction. Launch/Jupiter/Ariel/KBO calendar days match the report after finite targeting; this is not the official source ephemeris or a zero-DSM claim. Controls initialize a fresh solve, never inherit acceptance."
+    }
+  ]
+}

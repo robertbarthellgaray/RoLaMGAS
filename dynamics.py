@@ -103,12 +103,12 @@ def flyby(body, incoming, outgoing, floor, tolerance):
                 passes_turn_screen=dmax >= angle - 1e-10)
 
 
-HARD_MIN_C3=5.0  # Application search policy, including legacy import/export paths.
-DEFAULT_MIN_C3=6.25  # Retain the existing departure-energy default for EEV seeds.
+HARD_MIN_C3=0.0  # C3 = |v_infinity|^2: permit all finite, nonnegative escape energies.
+DEFAULT_MIN_C3=0.0  # No imposed positive floor; the user's minimum remains binding.
 
 
 def supported_launch_energy(energy):
-    return isinstance(energy,(int,float)) and math.isfinite(energy) and energy>=HARD_MIN_C3
+    return not isinstance(energy,bool) and isinstance(energy,(int,float)) and math.isfinite(energy) and energy>=HARD_MIN_C3
 
 
 class C3BoundsError(ValueError):

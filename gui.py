@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import json
 import mimetypes
+import math
 import os
 import re
 import secrets
@@ -277,9 +278,9 @@ class App:
         presets = []
         for p in (RESOURCE_ROOT/'examples').glob('*.json'):
             c = read_json(p,{})
-            presets.append(dict(id=p.stem,target=c.get('target'),name=p.stem.replace('_',' ').title()))
+            presets.append(dict(id=p.stem,target=c.get('target'),name=c.get('display_name') or p.stem.replace('_',' ').title()))
         from moon_targets import target_options,MOON_SYSTEMS,parent_search_identity,parent_aliases,CATALOG
-        return dict(version=APP_VERSION,moon_aliases=parent_aliases(),moon_catalog_date=CATALOG['as_of'],moon_parents={p:d for p in MOON_SYSTEMS if (d:=parent_search_identity(p))},moon_targets={body:target_options(body) for body in MOON_SYSTEMS},community=community_settings(),minimum_c3_floor=HARD_MIN_C3,token=self.token,planets=list(BODIES),
+        return dict(version=APP_VERSION,moon_bridge_studies=read_json(RESOURCE_ROOT/'departure_seeds/moon_bridge_studies.json',{}).get('missions',[]),moon_aliases=parent_aliases(),moon_catalog_date=CATALOG['as_of'],moon_parents={p:d for p in MOON_SYSTEMS if (d:=parent_search_identity(p))},moon_targets={body:target_options(body) for body in MOON_SYSTEMS},community=community_settings(),minimum_c3_floor=HARD_MIN_C3,token=self.token,planets=list(BODIES),
                     routes=[dict(id=r['id'],target=r['target'],bodies=r['bodies'],dsm_legs=r['dsm_legs']) for r in db['sequences']],
                     custom_routes=['EX','EdvEX','EVX','EVEX','EVEEX','EJX','EdvEJX','EVEEJX','ESX','EJSX'],
                     presets=presets,runs=self.catalog(),cpu_count=os.cpu_count() or 2,active=self.active)
@@ -1116,7 +1117,8 @@ class App:
             row=read_system_json(path,{})
             started=float(row.get('started_unix',0))
             report=read_system_json(path.parent/'report.json',{})
-            histories.append(dict(flybys=report.get('count'),focus_moon=report.get('focus_moon'),final_inclination_deg=report.get('final_inclination_deg'),capture_only=report.get('capture_only'),job=path.parent.name,state=row.get('state','unknown'),message=row.get('message',''),started_unix=started,started_utc=datetime.fromtimestamp(started,timezone.utc).isoformat(timespec='seconds').replace('+00:00','Z')))
+            modified=max(f.stat().st_mtime for f in (path,path.parent/'report.json',path.parent/'request.json') if f.is_file())
+            histories.append(dict(flybys=report.get('count'),focus_moon=report.get('focus_moon'),final_inclination_deg=report.get('final_inclination_deg'),capture_only=report.get('capture_only'),modified_unix=modified,job=path.parent.name,state=row.get('state','unknown'),message=row.get('message',''),started_unix=started,started_utc=datetime.fromtimestamp(started,timezone.utc).isoformat(timespec='seconds').replace('+00:00','Z')))
         histories.sort(key=lambda q:q['started_unix'],reverse=True)
         if job is None:
             if not histories:return dict(state='none',job=None,report=None,preview=None,files=[],histories=[])
@@ -1142,7 +1144,9 @@ class App:
         if packages and re.fullmatch(r'[a-f0-9]{12}',packages[0].parent.name):
             package=self.system_package_status(name,identifier,job,packages[0].parent.name)
         progress={k:v for k,v in status.items() if k not in ('state','message','pid','started_unix','updated_unix','elapsed_seconds','report','preview')}
-        return dict(status,progress=progress,job=job,run=name,candidate=identifier,report=read_system_json(output/'report.json'),preview=read_system_json(output/'preview.json'),
+        from system_ops_ephemerides import repair_preview_lighting
+        preview=repair_preview_lighting(read_system_json(output/'preview.json'),self.cache)
+        return dict(status,progress=progress,job=job,run=name,candidate=identifier,report=read_system_json(output/'report.json'),preview=preview,
             error=read_system_json(output/'error.json'),file_base=output.relative_to(root).as_posix(),files=files,histories=histories,package=package)
 
     def system_ops_attempts(self,name,identifier,job,offset=0,limit=100):
@@ -1259,6 +1263,47 @@ class App:
         result=read_system_json(output/'report.json',{})
         return dict(status,export=export,job=job,file_base=output.relative_to(root).as_posix(),package_filename=result.get('package_filename'),report=result)
 
+    def start_moon_bridge(self,name,identifier,moon_id,arrival_date,body=None,target_object=None,altitude_km=450.,max_added_mps=700.,arrival_window_days=1.,moon_date=None):
+        from moon_targets import canonical_parent,target_options
+        from ephemeris import jd
+        if not re.fullmatch(r'[a-f0-9]{12}',identifier):raise ValueError('Invalid candidate ID')
+        root=self.folder(name);candidate=root/'candidates'/(identifier+'.json');q=read_json(candidate)
+        if not q:raise ValueError('Candidate not found')
+        parent=canonical_parent(q['bodies'][-1]);moon=next((m for m in target_options(parent) if m['id']==str(moon_id)),None)
+        if moon is None or not moon.get('gm') or not moon.get('radius_km'):raise ValueError('Select a moon with measured gravity and radius')
+        arrival=jd(arrival_date)
+        if moon_date and abs(jd(moon_date)-q['dates_jd_tdb'][-1])>30:raise ValueError('Moon epoch must be within 30 days of the parent arrival')
+        if not q['dates_jd_tdb'][-1]+30<arrival<q['dates_jd_tdb'][-1]+365.25*50:raise ValueError('Next arrival must be 30 days to 50 years after the parent encounter')
+        altitude_km,max_added_mps,arrival_window_days=map(float,(altitude_km,max_added_mps,arrival_window_days))
+        if not all(math.isfinite(v) for v in (altitude_km,max_added_mps,arrival_window_days)) or altitude_km<0 or not 0<max_added_mps<=10000 or not 0<=arrival_window_days<=365.:raise ValueError('Invalid moon altitude, correction cap or arrival window')
+        if target_object is not None:
+            if not isinstance(target_object,dict):raise ValueError('Resolve the next target first')
+            confirmed=next((t for t in self.targets.values() if str(t['id'])==str(target_object.get('id')) and t['name']==target_object.get('name')),None)
+            if confirmed is None:raise ValueError('Resolve the next target first')
+            target_object=dict(confirmed)
+        elif body not in BODIES:raise ValueError('Select a planet or resolve a Horizons object')
+        with self.lock:
+            if any(p.poll() is None for p in self.moon_jobs.values()):raise ValueError('Another moon solve is running; stop it or wait')
+            branch=secrets.token_hex(6);output=root/'moon_bridges'/identifier/branch;output.mkdir(parents=True)
+            config=read_json(root/'request.json') or read_json(root/'run_manifest.json',{}).get('config')
+            if not config:raise ValueError('Saved search settings not found')
+            atomic_json(output/'source_config.json',dict(config,cache=str(self.cache)))
+            baseline=root/'exports'/identifier;old=read_json(baseline/'integration_report.json',{})
+            if not old.get('numerical_validation_passed') or old.get('source_candidate_sha256')!=hashlib.sha256(candidate.read_bytes()).hexdigest():baseline=output/'source_export'
+            request=dict(candidate_file=str(candidate),config_file=str(output/'source_config.json'),baseline_folder=str(baseline),cache=str(self.cache),parent=parent,moon_id=moon['id'],body=body,target_object=target_object,arrival_date=arrival_date,moon_date=moon_date,altitude_km=altitude_km,max_added_mps=max_added_mps,arrival_window_days=arrival_window_days)
+            atomic_json(output/'request.json',request);atomic_json(output/'status.json',dict(state='running',message='Starting finite moon-to-target bridge…'))
+            with (output/'worker.log').open('w',encoding='utf-8') as log:
+                self.moon_jobs[(name,identifier,branch)]=subprocess.Popen(worker_command('moon_bridge_worker','--request',str(output/'request.json')),cwd=HERE,stdout=log,stderr=log,env=worker_environment(output/'worker.log'),creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+            return dict(branch=branch,state='running')
+
+    def moon_bridge_status(self,name,identifier,branch,stop=False):
+        if not re.fullmatch(r'[a-f0-9]{12}',identifier) or not re.fullmatch(r'[a-f0-9]{12}',branch):raise ValueError('Invalid moon bridge ID')
+        root=self.folder(name);output=root/'moon_bridges'/identifier/branch;status=read_json(output/'status.json',dict(state='none'))
+        process=self.moon_jobs.get((name,identifier,branch))
+        if stop and status.get('state')=='running':(output/'stop.request').touch()
+        if status.get('state')=='running' and (process is None or process.poll() is not None):status=dict(state='failed',message='Moon bridge worker interrupted. Saved source is unchanged.')
+        return dict(status,file_base=output.relative_to(root).as_posix(),branch=branch)
+
     def target_moon(self,name,identifier,moon_id,mode='approach',altitude_km=1000.,max_added_mps=700.,effort='quick',inclination_deg=None,target_latitude_deg=None,target_longitude_deg=None,allow_projection=False):
         from moon_targets import validate_options
         if not re.fullmatch(r'[a-f0-9]{12}',identifier):raise ValueError('Invalid candidate ID')
@@ -1304,7 +1349,8 @@ class App:
     def close_moon_jobs(self):
         for (name,identifier,branch),process in self.moon_jobs.items():
             if process.poll() is None:
-                (self.folder(name)/'moon_targets'/identifier/branch/'stop.request').touch()
+                root=self.folder(name);bridge=root/'moon_bridges'/identifier/branch
+                (bridge/'stop.request' if bridge.is_dir() else root/'moon_targets'/identifier/branch/'stop.request').touch()
 
     def package(self,name,identifier,model='auto',arrival_altitude_km=None,powered_flybys=None,post_flyby_months=0.,arrival_inclination_deg=None,patch_dwarf_planet=False,dwarf_catalog_path=None,refine_patches=True,patch_epoch_shift_days=2.,patch_planet=False,patch_moon=False,patch_days=None,patch_step_days=None):
         if not re.fullmatch(r'[a-f0-9]{12}',identifier):raise ValueError('Invalid candidate ID')
@@ -1420,6 +1466,8 @@ class Handler(BaseHTTPRequestHandler):
                 if not re.fullmatch(r'[A-Za-z0-9_-]+',name):
                     raise ValueError('Invalid preset')
                 return self.json(read_json(RESOURCE_ROOT/'examples'/(name+'.json')))
+            if url.path=='/api/moon-bridge-status':
+                return self.json(self.app.moon_bridge_status(params.get('run',[''])[0],params.get('candidate',[''])[0],params.get('branch',[''])[0]))
             if url.path=='/api/request':
                 root=self.app.folder(params.get('run',[''])[0])
                 return self.json(read_json(root/'request.json') or read_json(root/'run_manifest.json',{}).get('config'))
@@ -1437,13 +1485,19 @@ class Handler(BaseHTTPRequestHandler):
                 path = (root/parts[3]).resolve()
                 if not path.is_relative_to(root) or path.suffix.lower() not in ('.json','.png','.tsv','.html','.md','.log','.csv','.xyzv','.ssc','.txt','.zip'):
                     raise ValueError('File is outside this run')
-            elif url.path in ('/gui_assets/launch_mass_c3.png','/gui_assets/rolamgas-icon.png','/gui_assets/launch_performance_curves.json','/gui_assets/international_launch_performance.png','/gui_assets/launch_energy_reference.json','/gui_assets/interface_theme.css'):
+            elif url.path in ('/gui_assets/launch_mass_c3.png','/gui_assets/rolamgas-icon.png','/gui_assets/launch_performance_curves.json','/gui_assets/international_launch_performance.png','/gui_assets/launch_energy_reference.json','/gui_assets/interface_theme.css','/gui_assets/body_rotation.json','/gui_assets/TEXTURE_CREDITS.txt','/gui_assets/mission_dv_reference.json'):
                 path=RESOURCE_ROOT/'gui_assets'/url.path.rsplit('/',1)[-1]
-            elif url.path in tuple('/gui_assets/planet_textures/2k_'+name+'.jpg' for name in ('jupiter','saturn','uranus','neptune')):
+            elif url.path.startswith('/gui_assets/body_textures/'):
+                root=(RESOURCE_ROOT/'gui_assets/body_textures').resolve()
+                name=urllib.parse.unquote(url.path[len('/gui_assets/body_textures/'):])
+                path=(root/name).resolve()
+                if Path(name).name!=name or not path.is_relative_to(root) or path.suffix.lower() not in ('.jpg','.png','.js','.json','.txt','.license'):
+                    raise ValueError('Invalid body texture path')
+            elif url.path in tuple('/gui_assets/planet_textures/2k_'+name+'.jpg' for name in ('mercury','venus_atmosphere','earth_daymap','mars','jupiter','saturn','uranus','neptune','moon'))+tuple('/gui_assets/planet_textures/'+name for name in ('zula_mars.jpg','zula_jupiter.jpg','zula_neptune.jpg','zula_saturn.png','zula_uranus.png')):
                 path=RESOURCE_ROOT/'gui_assets'/'planet_textures'/url.path.rsplit('/',1)[-1]
             elif url.path in ('/gui_assets/fonts/Orbitron-Variable.ttf','/gui_assets/fonts/Exo2-Variable.ttf','/gui_assets/fonts/Exo2-Italic-Variable.ttf','/gui_assets/fonts/Greyscale_Basic_Bold.ttf','/gui_assets/fonts/Greyscale_Basic_Bold_Italic.ttf','/gui_assets/fonts/Greyscale_Basic_Regular.ttf','/gui_assets/fonts/Greyscale_Basic_Regular_Italic.ttf'):
                 path=RESOURCE_ROOT/'gui_assets'/'fonts'/url.path.rsplit('/',1)[-1]
-            elif url.path in ('/','/gui.html','/gui.js','/electric_gui.js','/system_ops_gl.js','/system_ops_view.js','/system_ops_gui.js','/browser_lifecycle.js','/mission_metrics.js','/launch_energy_review.js','/gui.css'):
+            elif url.path in ('/','/gui.html','/gui.js','/api_errors.js','/viewer_time.js','/tour_library.js','/mission_budget.js','/body_rotation.js','/planet_preview.js','/electric_gui.js','/system_ops_gl.js','/system_ops_view.js','/system_ops_gui.js','/browser_lifecycle.js','/mission_metrics.js','/launch_energy_review.js','/gui.css'):
                 path = RESOURCE_ROOT/('gui.html' if url.path=='/' else url.path[1:])
             else:
                 self.send_error(404)
@@ -1555,6 +1609,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json(self.app.cancel_integration(value['run'],value['candidate']))
             if self.path=='/api/target-moon':
                 return self.json(self.app.target_moon(value['run'],value['candidate'],value.get('moon_id'),value.get('mode','approach'),value.get('altitude_km',1000.),value.get('max_added_mps',700.),value.get('effort','quick'),value.get('inclination_deg'),value.get('target_latitude_deg'),value.get('target_longitude_deg'),value.get('allow_projection',False)))
+            if self.path=='/api/moon-bridge':
+                return self.json(self.app.start_moon_bridge(value['run'],value['candidate'],value['moon_id'],value['arrival_date'],value.get('body'),value.get('target_object'),value.get('altitude_km',450.),value.get('max_added_mps',700.),value.get('arrival_window_days',1.),value.get('moon_date')))
+            if self.path=='/api/stop-moon-bridge':
+                return self.json(self.app.moon_bridge_status(value['run'],value['candidate'],value['branch'],True))
             if self.path=='/api/stop-moon-target':
                 return self.json(self.app.stop_moon_target(value['run'],value['candidate'],value['branch']))
             if self.path=='/api/select-moon-export':

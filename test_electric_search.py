@@ -10,10 +10,13 @@ from test_electric_propulsion import CircularEphemerides
 
 class ElectricSearchTests(unittest.TestCase):
     def test_search_bounds_and_hard_c3_floor(self):
-        for change in [dict(minimum_c3=4),dict(minimum_c3=30,maximum_c3=20),dict(launch_start='2040-01-01',launch_end='2030-01-01'),dict(target='Pluto'),dict(max_attempts=0)]:
+        for change in [dict(minimum_c3=-1),dict(minimum_c3=30,maximum_c3=20),dict(launch_start='2040-01-01',launch_end='2030-01-01'),dict(target='Pluto'),dict(max_attempts=0)]:
             with self.assertRaises(ValueError):normalize_search(dict(dict(target='Jupiter'),**change))
         q=normalize_search(dict(target='Jupiter',minimum_c3=20.3,maximum_c3=20.3))
         self.assertEqual(q['minimum_c3'],q['maximum_c3'])
+        for energy in (0.,.01,1.,4.99):
+            self.assertEqual(normalize_search(dict(target='Jupiter',launch_c3=energy))['launch_c3'],energy)
+            self.assertEqual(normalize_search(dict(target='Jupiter',minimum_c3=energy,maximum_c3=4.99))['minimum_c3'],energy)
 
     def test_launch_queue_covers_years_without_near_duplicate_starts(self):
         q=normalize_search(dict(target='Jupiter',launch_start='2038-01-01',launch_end='2040-12-31',launch_step_days=90,max_attempts=20))

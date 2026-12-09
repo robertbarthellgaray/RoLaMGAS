@@ -1,0 +1,128 @@
+{
+  "target": "Saturn",
+  "launch_start": "2043-09-30T23:59:59.499983",
+  "launch_end": "2043-10-01T00:00:00.500017",
+  "max_years": 12.0,
+  "vinf_tolerance_mps": 0.1,
+  "min_c3": 6.25,
+  "max_c3": 50.0,
+  "max_arrival_vinf_kms": 12.0,
+  "max_dsm_kms": 0.7,
+  "max_single_dsm_kms": 0.7,
+  "max_powered_flyby_kms": 0.2,
+  "dsm_velocity_box_kms": 6.0,
+  "minimum_altitude_km": {
+    "Mercury": 200.0,
+    "Venus": 300.0,
+    "Earth": 200.0,
+    "Mars": 200.0,
+    "Jupiter": 10000.0,
+    "Saturn": 10000.0,
+    "Uranus": 1000.0,
+    "Neptune": 1000.0
+  },
+  "samples_per_sequence": 3000,
+  "refinements_per_sequence": 36,
+  "max_nfev": 250,
+  "branch_families": 16,
+  "batches": 1,
+  "seed": 502,
+  "keep": 100,
+  "max_ephemeris_step_days": 1.0,
+  "sequences": [
+    "EVEES"
+  ],
+  "chemical_backend": "auto",
+  "route_overrides": {
+    "EVEES": {
+      "leg_days": [
+        [
+          196.10246192803606,
+          589.3073857841082
+        ],
+        [
+          295.0942513984628,
+          886.2827541953884
+        ],
+        [
+          489.73263091640547,
+          1470.1978927492164
+        ],
+        [
+          943.2413831395097,
+          2830.724149418529
+        ]
+      ],
+      "branch_options": [
+        [
+          [
+            1,
+            false
+          ]
+        ],
+        [
+          [
+            1,
+            true
+          ]
+        ],
+        [
+          [
+            0,
+            true
+          ]
+        ],
+        [
+          [
+            0,
+            true
+          ]
+        ]
+      ]
+    }
+  },
+  "target_object": null,
+  "custom_leg_days": [
+    30.0,
+    18262.5
+  ],
+  "search_objective": "feasibility",
+  "cost_refinements": 3,
+  "powered_flybys": false,
+  "arrival_plane_objective": null,
+  "mercury_resonant_seeds": true,
+  "earth_return_seeds": true,
+  "historical_mission_seeds": true,
+  "arrival_date": null,
+  "arrival_tolerance_days": 0.0,
+  "transfer_direction": "prograde",
+  "mission_profile": "custom",
+  "c3_seed_boundary": "minimum",
+  "max_venus_c3": null,
+  "prefer_outbound_encounters": true,
+  "moon_target": null,
+  "display_name": "Saturn 2043-10 EVEES \u00b7 original numerical example \u2014 JPL-checked [EVEES]",
+  "source_reference_note": null,
+  "event_windows": [
+    [
+      "2043-09-30T23:59:59.499983",
+      "2043-10-01T00:00:00.500017"
+    ],
+    [
+      "2044-10-27T04:55:04.921147",
+      "2044-10-27T04:55:05.921182"
+    ],
+    [
+      "2046-06-09T09:26:31.562802",
+      "2046-06-09T09:26:32.562836"
+    ],
+    [
+      "2049-02-12T20:36:30.185156",
+      "2049-02-12T20:36:31.185191"
+    ],
+    [
+      "2054-04-14T08:11:41.191664",
+      "2054-04-14T08:11:42.191699"
+    ]
+  ]
+}

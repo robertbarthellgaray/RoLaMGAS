@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import vm from 'node:vm';import fs from 'node:fs';
 const source=fs.readFileSync(new URL('../system_ops_view.js',import.meta.url),'utf8');
 function fixture(span,speedValue='1'){
- const frames=[],storage=new Map(),context={window:{},console,requestAnimationFrame:f=>frames.push(f),localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)}};
+ const frames=[],storage=new Map(),context={window:{addEventListener(){}},console,requestAnimationFrame:f=>frames.push(f),localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)}};
  vm.createContext(context);vm.runInContext(source,context);
  const events={},canvas={style:{},addEventListener(){},getBoundingClientRect:()=>({width:0,height:0})},slider={value:'0',addEventListener:(n,f)=>events[n]=f},play={},speed={value:speedValue,options:[{value:'1'},{value:'0.25'},{value:'30'}],addEventListener:(n,f)=>events['speed-'+n]=f};
  const viewer=context.window.SystemTourView.create({canvas,slider,epoch:{},note:{},play,speed,getPreview:()=>({start_jd_tdb:2460000,end_jd_tdb:2460000+span,paths:[]}),getView:()=> '3d',ui:{zoom:1,pan:[0,0]},changed(){}});

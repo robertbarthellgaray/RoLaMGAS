@@ -13,7 +13,7 @@ from earth_return_seeds import rtn_basis
 def references():
     historical=json.loads((RESOURCE_ROOT/'departure_seeds/historical_missions.json').read_text(encoding='utf-8'))['missions']
     studies=[]
-    for filename in ('mission_studies.json','decadal_missions.json','reachstar_tour.json','new_frontiers_missions.json'):
+    for filename in ('mission_studies.json','decadal_missions.json','reachstar_tour.json','new_frontiers_missions.json','neptune_titan_proposals.json','neptune_titan_verified.json','reconstructed_proposals.json'):
         study_path=RESOURCE_ROOT/'departure_seeds'/filename
         if study_path.exists():studies.extend(json.loads(study_path.read_text(encoding='utf-8'))['missions'])
     return historical+[m for m in studies if m.get('seed_eligible')]
@@ -26,6 +26,9 @@ def matching_references(model):
         for actual,known in zip(model.bodies,mission['bodies']):
             if actual!=known:break
             count+=1
+        if mission.get('seed_scope')=='matching_prefix':
+            if count<min(3,len(model.bodies)):continue
+            if [i for i in mission.get('dsm_legs',[]) if i<count-1]!=[i for i in model.dsm_legs if i<count-1]:continue
         if count>=2:rows.append((count,mission))
     from ephemeris import jd
     lo,hi=model.config['launch_jd']
@@ -42,6 +45,11 @@ def timing_guess(model,x,mission):
     if launch:
         from ephemeris import jd
         lo,hi=(windows[0] if windows else model.config['launch_jd']);desired=jd(launch)
+        repeat=mission.get('launch_repeat_days')
+        if repeat and not lo<=desired<=hi:
+            n=round(((lo+hi)/2-desired)/repeat)
+            candidates=[desired+k*repeat for k in (n-1,n,n+1) if lo<=desired+k*repeat<=hi]
+            if candidates:desired=min(candidates,key=lambda t:abs(t-(lo+hi)/2))
         if lo<=desired<=hi:point[0]=.5 if lo==hi else (desired-lo)/(hi-lo)
         dates=model.dates(point)
     for i,days in enumerate(mission['planet_leg_days'],1):
@@ -63,7 +71,7 @@ def timing_guess(model,x,mission):
     return point
 
 def seed_missions(samples,model,branches):
-    stats=dict(source='NASA mission timing + JPL Horizons Earth-RTN departures',eligible=0,attempted=0,retained=0,c3_rejected=0,duplicates=0,missions=[])
+    stats=dict(source='Historical/proposal timings + JPL Horizons Earth-RTN departures',eligible=0,attempted=0,retained=0,c3_rejected=0,duplicates=0,missions=[])
     if len(samples)==0:return [],stats
     from cost_refinement import boundary_seed
     seeds=[]

@@ -1,0 +1,137 @@
+{
+  "target": "Neptune",
+  "launch_start": "2029-09-20",
+  "launch_end": "2029-09-20T23:59:59",
+  "max_years": 14.35,
+  "vinf_tolerance_mps": 20.0,
+  "min_c3": 13.1625,
+  "max_c3": 28.3125,
+  "max_arrival_vinf_kms": 13.273000000000001,
+  "max_dsm_kms": 2.8375,
+  "max_single_dsm_kms": 0.7,
+  "max_powered_flyby_kms": 2.7975,
+  "dsm_velocity_box_kms": 6.0,
+  "minimum_altitude_km": {
+    "Mercury": 200.0,
+    "Venus": 300.0,
+    "Earth": 300.0,
+    "Mars": 200.0,
+    "Jupiter": 100000.0,
+    "Saturn": 50000.0,
+    "Uranus": 50000.0,
+    "Neptune": 1000.0
+  },
+  "samples_per_sequence": 3000,
+  "refinements_per_sequence": 36,
+  "max_nfev": 250,
+  "branch_families": 16,
+  "batches": 1,
+  "seed": 502,
+  "keep": 100,
+  "max_ephemeris_step_days": 1.0,
+  "sequences": [
+    "EVEJN"
+  ],
+  "route_overrides": {
+    "EVEJN": {
+      "leg_days": [
+        [
+          45,
+          500
+        ],
+        [
+          45,
+          500
+        ],
+        [
+          300,
+          1800
+        ],
+        [
+          2500,
+          6500
+        ]
+      ],
+      "branch_options": [
+        [
+          [
+            0,
+            true
+          ],
+          [
+            1,
+            true
+          ],
+          [
+            1,
+            false
+          ],
+          [
+            2,
+            true
+          ],
+          [
+            2,
+            false
+          ]
+        ],
+        [
+          [
+            0,
+            true
+          ],
+          [
+            1,
+            true
+          ],
+          [
+            1,
+            false
+          ],
+          [
+            2,
+            true
+          ],
+          [
+            2,
+            false
+          ]
+        ],
+        [
+          [
+            0,
+            true
+          ]
+        ],
+        [
+          [
+            0,
+            true
+          ]
+        ]
+      ]
+    }
+  },
+  "target_object": null,
+  "custom_leg_days": [
+    30.0,
+    18262.5
+  ],
+  "search_objective": "feasibility",
+  "cost_refinements": 3,
+  "powered_flybys": true,
+  "arrival_plane_objective": null,
+  "mercury_resonant_seeds": true,
+  "earth_return_seeds": true,
+  "historical_mission_seeds": true,
+  "arrival_date": "2044-01-08",
+  "arrival_tolerance_days": 3.0,
+  "transfer_direction": "prograde",
+  "mission_profile": "custom",
+  "c3_seed_boundary": "minimum",
+  "max_venus_c3": null,
+  "prefer_outbound_encounters": true,
+  "moon_target": null,
+  "display_name": "Hughes Neptune 2029-09-20 EVEJN [EVEJN] \u00b7 powered-flyby approximation of source PF",
+  "source_reference_note": "Paper path VE*JN maps to app sequence EVEJN. Intermediate leg durations are analyst initializations, not published encounter dates. Analytic-ephemeris patched-conic study; JPL solutions require independent optimization and screening. Source PF impulse occurs three days after the marked flyby; this app preset instead permits a periapsis-powered flyby. Reported burn magnitude is not a validated cost for that different maneuver model."
+}

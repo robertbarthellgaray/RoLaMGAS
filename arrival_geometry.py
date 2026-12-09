@@ -39,6 +39,8 @@ _POLES={
  'Uranus':(257.311,0.,-15.175,0.,()),
  'Neptune':(299.36,0.,43.46,0.,((357.85,52.316,.70,-.51),)),
  'Titan':(39.4827,0.,83.4279,0.,()),
+ 'Pluto':(132.993,0.,-6.163,0.,()),
+ 'Ceres':(291.418,0.,66.764,0.,()),
 }
 # NAIF ECLIPJ2000: IAU 1976 mean obliquity, 84381.448 arcseconds.
 _OBLIQUITY=math.radians(84381.448/3600.)
@@ -62,6 +64,8 @@ def validate_inclination(value):
 
 def planet_pole(body,epoch_jd_tdb):
     """IAU text-PCK north pole, expressed in Horizons Ecliptic J2000 axes."""
+    from moon_targets import canonical_parent
+    body=canonical_parent(body)
     if body not in _POLES:
         raise ValueError('Arrival inclination targeting requires a body with a supported IAU pole')
     epoch=float(epoch_jd_tdb)
@@ -127,15 +131,21 @@ def closest_plane_axis(direction,pole):
 
 def capture_assessment(body,date,mu,incoming,position,velocity,requested=None):
     """Describe the arrival plane and an unapplied, coplanar circular capture."""
-    pole=planet_pole(body,date);r=np.asarray(position,dtype=float);v=np.asarray(velocity,dtype=float)
+    reference='Planet equator; IAU north-pole convention';source=POLE_SOURCE;source_url=POLE_URL
+    try:pole=planet_pole(body,date)
+    except ValueError:
+        if requested is not None:raise
+        pole=np.array([0.,0.,1.]);reference='Ecliptic J2000 reference (equator unknown)'
+        source='Ecliptic reference only; no measured spin-pole model';source_url=None
+    r=np.asarray(position,dtype=float);v=np.asarray(velocity,dtype=float)
     h=unit(np.cross(r,v));speed=float(np.linalg.norm(v));rp=float(np.linalg.norm(r))
     incoming=np.asarray(incoming,dtype=float);vinf=float(np.linalg.norm(incoming))
     achieved=math.degrees(math.acos(float(np.clip(h@pole,-1.,1.))))
     circular=math.sqrt(mu/rp);delta=(circular-speed)*unit(v)
     bmag=rp*math.sqrt(1+2*mu/(rp*vinf*vinf))
     return dict(requested_inclination_deg=validate_inclination(requested),
-        achieved_inclination_deg=achieved,reference_plane='Planet equator; IAU north-pole convention',
-        pole_model=POLE_SOURCE,pole_source_url=POLE_URL,pole_vector_ecliptic_j2000=pole.tolist(),
+        achieved_inclination_deg=achieved,reference_plane=reference,
+        pole_model=source,pole_source_url=source_url,pole_vector_ecliptic_j2000=pole.tolist(),
         fixed_asymptote_inclination_range_deg=inclination_bounds(incoming,pole),
         b_plane_vector_km=(bmag*np.cross(unit(incoming),h)).tolist(),
         circular_capture_radius_km=rp,circular_speed_kms=circular,

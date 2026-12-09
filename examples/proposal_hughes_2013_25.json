@@ -1,0 +1,111 @@
+{
+  "target": "Neptune",
+  "launch_start": "2053-05-02",
+  "launch_end": "2053-05-02T23:59:59",
+  "max_years": 14.700000000000001,
+  "vinf_tolerance_mps": 20.0,
+  "min_c3": 43.599465,
+  "max_c3": 86.845125,
+  "max_arrival_vinf_kms": 16.25,
+  "max_dsm_kms": 1.3375000000000001,
+  "max_single_dsm_kms": 1.3375000000000001,
+  "max_powered_flyby_kms": 0.2,
+  "dsm_velocity_box_kms": 6.0,
+  "minimum_altitude_km": {
+    "Mercury": 200.0,
+    "Venus": 300.0,
+    "Earth": 300.0,
+    "Mars": 200.0,
+    "Jupiter": 100000.0,
+    "Saturn": 50000.0,
+    "Uranus": 50000.0,
+    "Neptune": 1000.0
+  },
+  "samples_per_sequence": 3000,
+  "refinements_per_sequence": 36,
+  "max_nfev": 250,
+  "branch_families": 16,
+  "batches": 1,
+  "seed": 502,
+  "keep": 100,
+  "max_ephemeris_step_days": 1.0,
+  "sequences": [
+    "EdvEJN"
+  ],
+  "route_overrides": {
+    "EdvEJN": {
+      "leg_days": [
+        [
+          500,
+          2191.5381780239995
+        ],
+        [
+          300,
+          1800
+        ],
+        [
+          2271.392547984,
+          6500
+        ]
+      ],
+      "branch_options": [
+        [
+          [
+            0,
+            true
+          ],
+          [
+            1,
+            true
+          ],
+          [
+            1,
+            false
+          ],
+          [
+            2,
+            true
+          ],
+          [
+            2,
+            false
+          ]
+        ],
+        [
+          [
+            0,
+            true
+          ]
+        ],
+        [
+          [
+            0,
+            true
+          ]
+        ]
+      ]
+    }
+  },
+  "target_object": null,
+  "custom_leg_days": [
+    30.0,
+    18262.5
+  ],
+  "search_objective": "feasibility",
+  "cost_refinements": 3,
+  "powered_flybys": false,
+  "arrival_plane_objective": null,
+  "mercury_resonant_seeds": true,
+  "earth_return_seeds": true,
+  "historical_mission_seeds": true,
+  "arrival_date": "2067-12-25",
+  "arrival_tolerance_days": 3.0,
+  "transfer_direction": "prograde",
+  "mission_profile": "custom",
+  "c3_seed_boundary": "minimum",
+  "max_venus_c3": null,
+  "prefer_outbound_encounters": true,
+  "moon_target": null,
+  "display_name": "Hughes Neptune 2053-05-02 EdvEJN \u00b7 4:1 [EdvEJN] \u00b7 initial guess",
+  "source_reference_note": "Paper path *EJN maps to app sequence EdvEJN. Intermediate leg durations are analyst initializations, not published encounter dates. Analytic-ephemeris patched-conic study; JPL solutions require independent optimization and screening."
+}

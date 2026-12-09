@@ -9,7 +9,7 @@ from scipy.sparse import lil_matrix
 from ephemeris import AU,DAY,MU_SUN,BODIES,atomic_json
 from dynamics import kepler
 from low_thrust import ElectricVehicle,initial_state,_propagate,integrate_adaptive
-from electric_propulsion import node_from_peri,unit,MODEL,plot_result,planet_patch_dates,electric_parameters
+from electric_propulsion import node_from_peri,unit,MODEL,plot_result,planet_patch_dates,electric_parameters,power_description,capture_estimate
 
 @njit(cache=True)
 def batch_propagate(starts,t0,t1,controls,p,step,mu):
@@ -173,6 +173,7 @@ def solve_joint(plan,options,output,ep,progress=lambda **k:None,finalize=True):
     complete=all(r['feasible'] for r in replay);result=dict(model=MODEL,name=plan['name'],sequence=plan['sequence'],feasible=complete,status='connected_within_reduced_model' if complete else 'not_connected',automatic_sharing_allowed=False,
       solver='Sparse simultaneous multiple shooting; adaptive forward replay',initial_mass_kg=vehicle.initial_mass_kg,final_mass_kg=mass,propellant_kg=vehicle.initial_mass_kg-mass,integrated_thrust_delta_v_kms=sum(r['integrated_thrust_delta_v_kms'] for r in replay),legs=replay,
       launch_c3_km2_s2=nodes[0]['vinf_kms']**2,arrival_vinf_kms=nodes[-1]['vinf_kms'],flybys=nodes[1:-1],hidden_patch_burn_kms=0.,limitations=['Simplified constant-Isp power model','No thermal/attitude, staging, chemical capture, n-body or all-body collision audit'])
+    result.update(power_model=power_description(vehicle),capture_estimate=capture_estimate(nodes[-1]))
     atomic_json(output/'electric_report.json',result);atomic_json(output/'plan.json',dict(plan,nodes=nodes));atomic_json(output/'options.json',options);plot_result(output,histories,plan,replay)
     import csv
     with (output/'thrust_schedule.csv').open('w',newline='',encoding='utf-8') as f:

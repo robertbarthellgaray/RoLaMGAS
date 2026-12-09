@@ -15,6 +15,8 @@ moon_state.sun_state=lambda date:np.array([1e9,0,0,0,0,0])
 
 
 class SceneTests(unittest.TestCase):
+    def setUp(self):
+        lighting=patch('system_ops_ephemerides.illumination',return_value=(moon_state.sun_state,{}));lighting.start();self.addCleanup(lighting.stop)
     def test_background_preview_has_major_moons_without_any_tour(self):
         with tempfile.TemporaryDirectory() as tmp,patch('system_ops_ephemerides.load',return_value=(moon_state,{})):
             scenes=SystemScenes(Path(tmp)/'scenes',Path(tmp)/'cache');result=scenes.start('Uranus',2460000.)
@@ -41,10 +43,10 @@ class SceneTests(unittest.TestCase):
             def __init__(self,r):self.r=r
             def state(self,*args):return np.array([self.r,0,0,0,np.sqrt(5793950.6103/self.r),0])
         with patch('system_ops_ephemerides.Ephemerides',return_value=Ep(436000.)):
-            titania=sampling_step('unused','Uranus',dict(name='Titania'),2460000,None,print,lambda:False)
+            titania=sampling_step('unused','Uranus',dict(name='Titania'),2460000,None,lambda *a,**kw:None,lambda:False)
         with patch('system_ops_ephemerides.Ephemerides',return_value=Ep(129390.)):
-            miranda=sampling_step('unused','Uranus',dict(name='Miranda'),2460000,None,print,lambda:False)
-        self.assertGreater(titania*1440,120);self.assertLess(miranda*1440,25)
+            miranda=sampling_step('unused','Uranus',dict(name='Miranda'),2460000,None,lambda *a,**kw:None,lambda:False)
+        self.assertGreater(titania*1440,120);self.assertLess(miranda,titania);self.assertLess(miranda*1440,90)
 
 
 class NextLegTests(unittest.TestCase):

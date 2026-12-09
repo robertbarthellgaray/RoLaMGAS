@@ -24,7 +24,10 @@ def compile_kernel(source, destination):
     def call(name,*args):
         code=getattr(compiler,name)(*args)
         if code:raise RuntimeError(f'{name} failed ({code})')
-    program=C.c_void_p();call('nvrtcCreateProgram',C.byref(program),Path(source).read_bytes(),b'gpu_kernel.cu',0,None,None)
+    code=Path(source).read_bytes()
+    chemical=Path(source).with_name('chemical_kernel.cu')
+    if chemical.is_file():code+=b'\n'+chemical.read_bytes()
+    program=C.c_void_p();call('nvrtcCreateProgram',C.byref(program),code,b'gpu_kernel.cu',0,None,None)
     try:
         opts=(C.c_char_p*3)(b'--gpu-architecture=compute_60',b'--std=c++11',b'--fmad=false')
         code=compiler.nvrtcCompileProgram(program,len(opts),opts)
@@ -103,7 +106,7 @@ class GPUPropagator:
                 if u.shape!=(n,3) or e.shape!=(n+1,) or not np.all(np.diff(e)>0):raise ValueError('Invalid GPU control history')
                 starts[i,j]=a['state'];edges[i,j,:n+1]=e;controls[i,j,:n]=u;counts[i,j]=n;ages[i,j]=a['age_days']
         p=np.ascontiguousarray(vehicle,dtype=np.float64)
-        if p.shape!=(13,) or not step_days>0:raise ValueError('Invalid GPU vehicle or integrator step')
+        if p.shape!=(16,) or not step_days>0:raise ValueError('Invalid GPU vehicle or integrator step')
         if not all(np.isfinite(a).all() for a in [starts,edges,controls,ages,p]):raise ValueError('Nonfinite GPU batch')
         ends=np.empty((trials,legs,8));minima=np.empty((trials,legs));status=np.zeros(trials,dtype=np.int32)
         arrays=[starts,edges,controls,counts,ages,p,ends,minima,status];pointers=[]

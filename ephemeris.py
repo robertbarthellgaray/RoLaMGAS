@@ -64,7 +64,7 @@ def parse_horizons(text, body, center_id=10):
     descriptor = identity(body)
     checks = [rf'Center body name:\s*[^\n]*?\({int(center_id)}\)', r'Output units\s*:\s*KM-S',
               r'GEOMETRIC cartesian states', r'Ecliptic of J2000\.0', r'JDTDB(?:\s*,|\s+Calendar Date)']
-    if body in BODIES or descriptor.get('kind')!='small_body':
+    if descriptor.get('kind')!='small_body':
         target_ok=bool(re.search(rf'Target body name:\s*.*?\s+\({re.escape(str(descriptor["id"]))}\)',header))
     else:
         # Horizons small-body vector headers name the object but do not print
@@ -73,7 +73,7 @@ def parse_horizons(text, body, center_id=10):
         line=re.search(r'Target body name:\s*([^\n]+)',header)
         actual=line[1].split('{')[0].strip() if line else ''
         compact=lambda s:re.sub(r'[^A-Za-z0-9]','',s).casefold()
-        target_ok=compact(actual)==compact(descriptor['name'])
+        target_ok=compact(actual) in {compact(descriptor['name']),compact(descriptor.get('fullname',descriptor['name']))}
         designation=descriptor.get('designation','')
         if not target_ok and designation and not designation.isdigit():
             target_ok=bool(re.search(r'(?<![A-Za-z0-9])'+re.escape(designation)+r'(?![A-Za-z0-9])',actual,re.I))

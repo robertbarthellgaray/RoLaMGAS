@@ -13,6 +13,11 @@ The Windows preview bundles Python and scientific libraries. Their license texts
 - numba 0.61.2: third_party_licenses/numba/LICENSE, third_party_licenses/numba/LICENSES.third-party
 - llvmlite 0.44.0: third_party_licenses/llvmlite/LICENSE, third_party_licenses/llvmlite/LICENSE.thirdparty
 - lamberthub 1.0.0: third_party_licenses/lamberthub/licenses/LICENSE
+
+The FP64 chemical CUDA Lambert implementation in `chemical_kernel.cu` adapts
+the Izzo solver equations and iteration logic from lamberthub 1.0.0,
+copyright Jorge Martinez Garrido and lamberthub contributors, under GPLv3.
+
 - matplotlib 3.9.2: third_party_licenses/matplotlib/LICENSE
 - pillow 10.4.0: third_party_licenses/pillow/LICENSE
 - contourpy 1.3.0: third_party_licenses/contourpy/LICENSE
@@ -58,3 +63,9 @@ Planet maps in gui_assets/planet_textures: Solar System Scope / INOVE, CC BY 4.0
 https://www.solarsystemscope.com/textures/
 https://creativecommons.org/licenses/by/4.0/
 Original JPEGs, no image modifications; displayed with lighting and pole alignment.
+
+Moon and Pluto maps: individual CC BY, CC BY-SA, CC0 or public-domain licenses.
+See gui_assets/body_textures/CREDITS.txt, manifest.json and image .license sidecars
+for authors, source URLs and licenses. Image licenses are separate from the code
+license. Celestia maps are unmodified; Wikimedia Pluto/Charon are 1280px thumbnails.
+Rendering illumination is illustrative, not an IAU surface-rotation prediction.

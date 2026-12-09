@@ -60,7 +60,7 @@ for i,n in enumerate(reference):
 
 # Analytic derivatives through a reusable RK4 map; all commands are constrained.
 y=ca.SX.sym('y',7);u=ca.SX.sym('u',4);dt=ca.SX.sym('dt');r=ca.sqrt(ca.dot(y[:3],y[:3]));v=vehicle
-available=ca.fmax(0,ca.fmin(v.array_power_1au_w/r**2,v.array_power_cap_w)-v.bus_power_w)
+available=ca.fmax(0,ca.fmin(v.array_power_1au_w/r**2+v.constant_power_w,v.array_power_cap_w)-v.bus_power_w)
 taper=ca.fmin(1,ca.fmax(0,(available-v.minimum_ep_power_w)/v.power_taper_w));fraction=taper*taper*(3-2*taper)
 force=fraction*v.duty_cycle*ca.fmin(v.thrust_limit_n,2*v.efficiency*available/(9.80665*v.isp_s))
 norm=u[3]

@@ -7,7 +7,7 @@ function context(){
  const nodes={},node=id=>nodes[id]??={value:'',children:[],selectedOptions:[],append(x){this.children.push(x)},replaceChildren(){this.children=[]},querySelector(){return {}}};
  const eris=catalog.systems.find(s=>s.name==='Eris'),makemake=catalog.systems.find(s=>s.name==='Makemake');
  const state={boot:{moon_aliases:{'136199 eris (2003 ub313)':'Eris','eris (primary body)':'Eris'},moon_targets:{Eris:eris.moons,Makemake:makemake.moons},moon_parents:{Eris:{name:eris.fullname,id:'20136199',command:'136199;',kind:'small_body'}},routes:[]},limits:{}};
- const ctx=vm.createContext({state,$:node,document:{querySelector:()=>({})},targetMode:()=> 'object',setRoutes(){},message(){},clearTimeout(){},moonTargetControls(){},checkMoonTarget(){},structuredClone,element:(tag,text)=>({tag,text})});
+ const ctx=vm.createContext({state,$:node,document:{querySelector:()=>({})},targetMode:()=> 'object',setRoutes(){},message(){},clearTimeout(){},setupBridgeMoons(){},moonTargetControls(){},checkMoonTarget(){},structuredClone,element:(tag,text)=>({tag,text})});
  vm.runInContext(flow+setup,ctx);return {ctx,state,node};
 }
 test('an imported Eris SB name shows Dysnomia in the moon menu',()=>{

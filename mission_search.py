@@ -31,15 +31,24 @@ _PROGRESS_QUEUE = None
 
 
 def load_database():
-    return json.loads(DATABASE.read_text(encoding='utf-8'))
+    from proposal_seed_catalog import augment_database
+    return augment_database(json.loads(DATABASE.read_text(encoding='utf-8')))
 
 
-def default_branch_options(a,b,maximum_days):
+def default_branch_options(a,b,maximum_days,target_object=None):
     if a==b=='Mercury':
         from mercury_returns import branch_options
         return branch_options(maximum_days)
     maximum=2 if a==b else (1 if a in ('Earth','Venus','Mercury') and b in ('Earth','Venus','Mercury') else 0)
     if a=='Venus' and b=='Mercury' and maximum_days>=350:maximum=max(maximum,2)
+    if target_object and b==target_object.get('name'):
+        # Near-Earth/Horizons targets can require a complete solar revolution,
+        # just like planet-to-planet returns. An unknown name is not evidence
+        # that only a zero-revolution transfer exists.
+        axis=target_object.get('semimajor_axis_au')
+        if isinstance(axis,(int,float)) and math.isfinite(axis) and 0<axis<=2.5:
+            period=365.25*axis**1.5
+            if maximum_days>=period*.5:maximum=max(maximum,min(2,math.ceil(maximum_days/period)))
     return [[0,True]]+[[m,low] for m in range(1,maximum+1) for low in (True,False)]
 
 
@@ -65,7 +74,7 @@ def resolve_route(sequence, db, target_object=None, custom_leg_days=None):
             else:
                 pair=a+'-'+b
                 ranges.append(pair_bounds(a,b,db))
-            options.append(default_branch_options(a,b,ranges[-1][1]))
+            options.append(default_branch_options(a,b,ranges[-1][1],target_object))
         return dict(id=sequence,bodies=bodies,dsm_legs=dsms,leg_days=ranges,branch_options=options,
                     target=target_object['name'],provenance='Planet assists to a resolved Horizons terminal target')
     for route in db['sequences']:
@@ -99,14 +108,17 @@ def normalize(config, config_dir=HERE):
              max_dsm_kms=1.5,max_single_dsm_kms=.7,max_powered_flyby_kms=.2,dsm_velocity_box_kms=6., minimum_altitude_km={},
              samples_per_sequence=3000, refinements_per_sequence=36, max_nfev=250,
              branch_families=16, workers=max(1,min(4,(os.cpu_count() or 2)-1)), batches=1,
-             seed=502, keep=100, cache='cache', max_ephemeris_step_days=1., sequences=[],
+             seed=502, keep=100, cache='cache', max_ephemeris_step_days=1., sequences=[],chemical_backend='auto',
              route_overrides={},target_object=None,custom_leg_days=list(OTHER_DEFAULT_DAYS),search_objective='feasibility',cost_refinements=3,powered_flybys=False,
              arrival_plane_objective=None,local_refinement=None,mercury_resonant_seeds=True,earth_return_seeds=True,historical_mission_seeds=True,append_flyby=None,
-             arrival_date=None,arrival_tolerance_days=0.,transfer_direction='prograde',mission_profile='custom',c3_seed_boundary='minimum',max_venus_c3=30.,prefer_outbound_encounters=True,moon_target=None)
+             arrival_date=None,arrival_tolerance_days=0.,transfer_direction='prograde',mission_profile='custom',c3_seed_boundary='minimum',max_venus_c3=30.,prefer_outbound_encounters=True,moon_target=None,display_name=None,source_reference_note=None)
     unknown = set(config)-set(c)-{'event_windows','launch_jd','event_windows_jd','arrival_window_jd','effective_min_c3'}
     if unknown:
         raise ValueError(f'Unknown configuration keys: {sorted(unknown)}')
     c.update(config)
+    if c['chemical_backend'] not in ('auto','cpu','gpu'):raise ValueError('Chemical backend must be auto, cpu or gpu')
+    for label in ('display_name','source_reference_note'):
+        if c[label] is not None and (not isinstance(c[label],str) or len(c[label])>2000):raise ValueError('Invalid preset description')
     from arrival_plane_objective import normalize_target
     c['arrival_plane_objective']=normalize_target(c.get('arrival_plane_objective'))
     from moon_targets import moon_intent
@@ -149,9 +161,9 @@ def normalize(config, config_dir=HERE):
             raise ValueError(f'{name} must be positive and finite')
     c['effective_min_c3']=max(HARD_MIN_C3,c['min_c3'])
     if c['max_venus_c3'] is not None:
-        if isinstance(c['max_venus_c3'],bool):raise ValueError('Venus-assist C3 ceiling must be at least 5, or null to disable')
+        if isinstance(c['max_venus_c3'],bool):raise ValueError('Venus-assist C3 ceiling must be nonnegative, or null to disable')
         c['max_venus_c3']=float(c['max_venus_c3'])
-        if not math.isfinite(c['max_venus_c3']) or c['max_venus_c3']<HARD_MIN_C3:raise ValueError('Venus-assist C3 ceiling must be at least 5, or null to disable')
+        if not math.isfinite(c['max_venus_c3']) or c['max_venus_c3']<HARD_MIN_C3:raise ValueError('Venus-assist C3 ceiling must be nonnegative, or null to disable')
     if c['c3_seed_boundary'] not in ('minimum','maximum'):raise ValueError('C3 seed boundary must be minimum or maximum')
     if c['effective_min_c3']>c['max_c3']:raise ValueError(f'Maximum C3 must be at least the effective search floor {c["effective_min_c3"]:g} kmÂ²/sÂ²')
     if c['min_c3'] > c['max_c3']:
@@ -383,6 +395,11 @@ def job_search(job):
         _WORKER_EP = get_ephemerides(c,routes_for(c))
     ep = _WORKER_EP
     model = Model(route,c,ep)
+    def report_stage(message):
+        if _PROGRESS_QUEUE is not None:
+            try:_PROGRESS_QUEUE.put_nowait(dict(job_id=identifier,compute_stage=route['id']+' · '+message))
+            except queue.Full:pass
+    report_stage('Preparing date samples and departure seeds on CPU')
     rng = np.random.default_rng(seed)
     dimension = model.dimension
     # Latin hypercube spreads the initial dates over all allowed launch epochs.
@@ -397,6 +414,10 @@ def job_search(job):
     for k in range(len(model.dsm_legs)):
         offset = model.n+4*k+1
         samples[:nsamples//2,offset:offset+3] = np.clip(rng.normal(.5,.06,(nsamples//2,3)),.001,.999)
+    if model.dsm_legs and not model.extension:
+        # A DSM route includes the unperturbed Lambert coast as a valid warm
+        # start. Random velocity perturbations must not erase that solution.
+        samples[0]=model.canonical_variables(np.full(dimension,.5))
     if model.extension:
         samples=np.array([model.expand_variables(model.active_variables(x)) for x in samples])
     from earth_return_seeds import seed_departures
@@ -467,8 +488,20 @@ def job_search(job):
         for x in root_seeds:record(x)
     local_start=record(local['seed_x']) if local else None
     for x in boundary_seeds:record(x)
+    from chemical_gpu import screening
+    report_stage('Batch Lambert discovery · '+c.get('chemical_backend','auto').upper())
+    gpu_batch,chemical_backend=screening(model,samples,branch)
+    print(f'{route["id"]}: chemical {chemical_backend["backend"].upper()} discovery · '+chemical_backend.get('device',chemical_backend.get('reason','CPU selected'))+'; CPU refinement and final checks.',flush=True)
     valid = 0
-    for x in samples:
+    if gpu_batch is not None:
+        model.c3_pruned_evaluations+=chemical_backend['c3_pruned']
+    for index,x in enumerate(samples):
+        if gpu_batch is not None:
+            if gpu_batch['status'][index]!=0:continue
+            res=gpu_batch['residuals'][index]
+            valid+=1;ranked.append((float(res@res),x))
+            if np.linalg.norm(res)<1:record(x)
+            continue
         try:energy=model.launch_c3(x,branch)
         except (ValueError,RuntimeError,AssertionError,OverflowError,ZeroDivisionError,FloatingPointError):continue
         if not model.c3_in_bounds(energy):
@@ -481,6 +514,7 @@ def job_search(job):
             if np.linalg.norm(res) < 1:
                 record(x)
     # Every retained historical/proposal guess gets its own short refinement.
+    report_stage('CPU refinement · '+('GPU discovery on '+chemical_backend['device'] if chemical_backend['backend']=='gpu' else chemical_backend.get('reason','CPU discovery')))
     # Otherwise a useful reference can be crowded out by random samples or
     # by the small number of full-refinement slots assigned to this branch.
     historical_stats.update(refinement_attempted=0,refinement_evaluated=0,refinement_passing=0,
@@ -540,6 +574,7 @@ def job_search(job):
                 random_evaluations=len(samples),requested_random_evaluations=nsamples,collapsed_random_samples=nsamples-len(samples),valid_random_evaluations=valid,refinements=len(starts)+len(warm_starts)+historical_stats['refinement_attempted']+venus_stats['refinement_attempted'],known_seed_refinements=len(warm_starts),mercury_resonant_seed_rows=resonant_rows,
                 appended_return_roots=len(root_seeds),earth_return_departure_seeds=departure_seed_stats,historical_mission_seeds=historical_stats,
                 venus_resonant_shooting_seeds=venus_stats,
+                chemical_backend=chemical_backend,
                 c3_seed_boundary=c.get('c3_seed_boundary','minimum'),c3_boundary_seed_count=len(boundary_seeds),
                 effective_min_c3=model.c3_minimum,effective_max_c3=model.c3_maximum,c3_preflight_evaluations=model.c3_preflight_evaluations,
                 c3_pruned_evaluations=model.c3_pruned_evaluations,
@@ -604,6 +639,9 @@ def planned_jobs(c, routes):
         for ri,route in enumerate(routes):
             preferred=(c.get('local_refinement') or {}).get('branches')
             if preferred is None:
+                from proposal_replays import preferred_branch as proposal_branch
+                preferred=proposal_branch(c,route)
+            if preferred is None:
                 from earth_return_seeds import preferred_chain_branch
                 preferred=preferred_chain_branch(c,route)
             if preferred is None:
@@ -638,6 +676,9 @@ def run(c, routes, output, resume=False, stop_file=None, managed=False, checkpoi
         from candidate_archive import collect_candidates
         archive=collect_candidates(c,routes,ep,HERE/'runs',exclude=output)
         archive['accepted'].extend(online['accepted']);archive['near_misses']=online['near_misses']
+        from proposal_replays import verified_seeds as verified_proposals
+        proposal_seeds=verified_proposals(c,routes,ep)
+        archive['accepted'].extend(proposal_seeds['accepted']);archive['proposal_seed_stats']=proposal_seeds['stats']
         from earth_return_seeds import verified_chain_seeds
         chain_seeds=verified_chain_seeds(c,routes,ep)
         archive['accepted'].extend(chain_seeds['accepted']);archive['chain_seed_stats']=chain_seeds['stats']
@@ -662,7 +703,7 @@ def run(c, routes, output, resume=False, stop_file=None, managed=False, checkpoi
     archive_hash=hashlib.sha256(archive_path.read_bytes()).hexdigest()
     if reused:print(f'Revalidated {len(reused)} compatible saved candidates against all current limits.',flush=True)
     engine_hashes = {name:hashlib.sha256((RESOURCE_ROOT/name).read_bytes()).hexdigest()
-                     for name in ('mission_search.py','dynamics.py','trajectory_policy.py','ephemeris.py','bootstrap.py','horizons_targets.py','cost_refinement.py','encounter_preferences.py','powered_flyby.py','mercury_returns.py','append_flyby.py','candidate_archive.py','community.py','earth_return_seeds.py','historical_seeds.py','resonant_shooting_seeds.py','departure_seeds/reachstar_tour.json','departure_seeds/historical_missions.json','departure_seeds/mission_studies.json','departure_seeds/decadal_missions.json','departure_seeds/new_frontiers_missions.json','departure_seeds/juice_departure.json','departure_seeds/eevee_chain.json','departure_seeds/double_earth_uranus.json')}
+                     for name in ('chemical_gpu.py','chemical_kernel.cu','gpu_kernel.ptx','gpu_propagation.py','mission_search.py','dynamics.py','trajectory_policy.py','ephemeris.py','bootstrap.py','horizons_targets.py','cost_refinement.py','encounter_preferences.py','powered_flyby.py','mercury_returns.py','append_flyby.py','candidate_archive.py','community.py','earth_return_seeds.py','historical_seeds.py','resonant_shooting_seeds.py','departure_seeds/reachstar_tour.json','departure_seeds/historical_missions.json','departure_seeds/mission_studies.json','departure_seeds/decadal_missions.json','departure_seeds/new_frontiers_missions.json','departure_seeds/neptune_titan_proposals.json','departure_seeds/neptune_titan_verified.json','proposal_seed_catalog.py','proposal_replays.py','departure_seeds/reconstructed_proposals.json','departure_seeds/juice_departure.json','departure_seeds/eevee_chain.json','departure_seeds/double_earth_uranus.json')}
     signature = hashlib.sha256(json.dumps([c,routes,ep.manifest,engine_hashes,archive_hash],sort_keys=True).encode()).hexdigest()
     manifest_path = output/'run_manifest.json'
     if resume:
@@ -765,6 +806,9 @@ def run(c, routes, output, resume=False, stop_file=None, managed=False, checkpoi
                 except queue.Empty:
                     break
                 if packet['job_id'] not in futures.values():
+                    continue
+                if 'compute_stage' in packet:
+                    progress['compute_stage']=packet['compute_stage'];dirty=True
                     continue
                 bucket = pending_live.setdefault(packet['job_id'],dict(accepted=[],near_misses=[]))
                 q = packet['candidate']

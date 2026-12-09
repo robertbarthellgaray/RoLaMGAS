@@ -465,6 +465,8 @@ def export(candidate,config,output,arrival_altitude_km=None,powered_flybys=None,
     def status(message):
         atomic_json(output/'integration_status.json',dict(state='running',message=message))
     q=json.loads(Path(candidate).read_text(encoding='utf-8'))
+    from system_bodies import capture_export_parent
+    config=capture_export_parent(config,q)
     if not supported_launch_energy(q.get('launch_c3_km2_s2')):
         raise ValueError(f'Candidate launch C3 must be finite and at least {HARD_MIN_C3:g} km²/s²; rerun the launch search.')
     if q.get('propulsion_mode')=='electric':

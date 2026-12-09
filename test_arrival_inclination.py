@@ -18,7 +18,7 @@ class ArrivalInclinationTests(unittest.TestCase):
         # Ecliptic J2000 z despite the planet's retrograde spin.
         self.assertGreater(planet_pole('Uranus',2451545.)[2],0)
         self.assertGreater(np.linalg.norm(planet_pole('Mars',2451545.)-planet_pole('Mars',2488070.)),1e-4)
-        for body in BODIES:self.assertAlmostEqual(np.linalg.norm(planet_pole(body,2460000.)),1.)
+        for body in ('Mercury','Venus','Earth','Mars','Jupiter','Saturn','Uranus','Neptune'):self.assertAlmostEqual(np.linalg.norm(planet_pole(body,2460000.)),1.)
 
     def test_fixed_asymptote_bounds_and_inaccessible_target(self):
         incoming=np.array([math.cos(math.pi/6),0.,math.sin(math.pi/6)])
@@ -39,7 +39,7 @@ class ArrivalInclinationTests(unittest.TestCase):
 
     def test_all_planets_polar_hyperbola_preserves_asymptote_periapsis_and_energy(self):
         incoming=np.array([5.,-3.,2.]);ep=LinearPlanet()
-        for body in BODIES:
+        for body in ('Mercury','Venus','Earth','Mars','Jupiter','Saturn','Uranus','Neptune'):
             with self.subTest(body=body):
                 node=planet_pieces(body,JD0,ep,uin=incoming,altitude=200.,terminal=True,arrival_inclination_deg=90.)
                 r,v=node['peri_position'],node['peri_in_velocity'];mu=BODIES[body][1]

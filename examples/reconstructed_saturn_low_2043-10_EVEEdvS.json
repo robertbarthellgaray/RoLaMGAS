@@ -1,0 +1,128 @@
+{
+  "target": "Saturn",
+  "launch_start": "2043-10-19T20:25:34.392898",
+  "launch_end": "2043-10-19T20:25:35.392933",
+  "max_years": 13.0,
+  "vinf_tolerance_mps": 20.0,
+  "min_c3": 5.0,
+  "max_c3": 30.0,
+  "max_arrival_vinf_kms": 10.0,
+  "max_dsm_kms": 1.5,
+  "max_single_dsm_kms": 0.7,
+  "max_powered_flyby_kms": 0.2,
+  "dsm_velocity_box_kms": 6.0,
+  "minimum_altitude_km": {
+    "Mercury": 200.0,
+    "Venus": 300.0,
+    "Earth": 200.0,
+    "Mars": 200.0,
+    "Jupiter": 10000.0,
+    "Saturn": 10000.0,
+    "Uranus": 1000.0,
+    "Neptune": 1000.0
+  },
+  "samples_per_sequence": 3000,
+  "refinements_per_sequence": 36,
+  "max_nfev": 250,
+  "branch_families": 16,
+  "batches": 1,
+  "seed": 502,
+  "keep": 100,
+  "max_ephemeris_step_days": 1.0,
+  "sequences": [
+    "EVEEdvS"
+  ],
+  "chemical_backend": "auto",
+  "route_overrides": {
+    "EVEEdvS": {
+      "leg_days": [
+        [
+          60,
+          650
+        ],
+        [
+          80,
+          1300
+        ],
+        [
+          300,
+          1500
+        ],
+        [
+          800,
+          4200
+        ]
+      ],
+      "branch_options": [
+        [
+          [
+            1,
+            false
+          ]
+        ],
+        [
+          [
+            1,
+            true
+          ]
+        ],
+        [
+          [
+            0,
+            true
+          ]
+        ],
+        [
+          [
+            0,
+            true
+          ]
+        ]
+      ]
+    }
+  },
+  "target_object": null,
+  "custom_leg_days": [
+    30.0,
+    18262.5
+  ],
+  "search_objective": "feasibility",
+  "cost_refinements": 3,
+  "powered_flybys": false,
+  "arrival_plane_objective": null,
+  "mercury_resonant_seeds": true,
+  "earth_return_seeds": true,
+  "historical_mission_seeds": true,
+  "arrival_date": null,
+  "arrival_tolerance_days": 0.0,
+  "transfer_direction": "prograde",
+  "mission_profile": "custom",
+  "c3_seed_boundary": "minimum",
+  "max_venus_c3": 30.0,
+  "prefer_outbound_encounters": true,
+  "moon_target": null,
+  "display_name": "Saturn low-C3 EVEEdvS 2043-10 \u2014 JPL-checked [EVEEdvS]",
+  "source_reference_note": null,
+  "event_windows": [
+    [
+      "2043-10-19T20:25:34.392898",
+      "2043-10-19T20:25:35.392933"
+    ],
+    [
+      "2044-11-08T18:47:05.830176",
+      "2044-11-08T18:47:06.830211"
+    ],
+    [
+      "2046-05-27T22:52:59.760933",
+      "2046-05-27T22:53:00.760968"
+    ],
+    [
+      "2049-02-16T10:25:31.812479",
+      "2049-02-16T10:25:32.812513"
+    ],
+    [
+      "2054-01-13T02:56:30.041855",
+      "2054-01-13T02:56:31.041890"
+    ]
+  ]
+}

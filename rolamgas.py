@@ -25,11 +25,23 @@ def self_check():
     electric_end,_,_=_propagate(electric_state,numpy.array([0.,1.]),numpy.zeros((1,3)),electric_vehicle.vector(),.125,MU_SUN*DAY**2/AU**3)
     if not numpy.isfinite(electric_end).all() or not _propagate.signatures or thrust_capacity(1.,0.,electric_vehicle.vector())<=0:
         raise RuntimeError('Compiled electric-propulsion kernel self-check failed')
-    required=('gui.html','gui.js','electric_gui.js','system_ops_gui.js','browser_lifecycle.js','departure_seeds/electric_missions.json','mission_metrics.js','gui.css','sequence_database.json','gui_assets/launch_mass_c3.png','gui_assets/rolamgas-icon.png','departure_seeds/juice_departure.json','departure_seeds/eevee_chain.json','departure_seeds/historical_missions.json',
+    nuclear_vehicle=ElectricVehicle(array_power_1au_w=0.,constant_power_w=10000.,bus_power_w=0.)
+    if abs(thrust_capacity(1.,0.,nuclear_vehicle.vector())-thrust_capacity(40.,0.,nuclear_vehicle.vector()))>1e-12:
+        raise RuntimeError('Nuclear electric power self-check failed')
+    required=('chemical_kernel.cu','gpu_kernel.ptx','gui.html','gui.js','electric_gui.js','system_ops_gui.js','browser_lifecycle.js','departure_seeds/electric_missions.json','departure_seeds/reconstructed_proposals.json','departure_seeds/moon_bridge_studies.json','mission_metrics.js','gui.css','sequence_database.json','gui_assets/launch_mass_c3.png','gui_assets/rolamgas-icon.png','departure_seeds/juice_departure.json','departure_seeds/eevee_chain.json','departure_seeds/historical_missions.json','departure_seeds/neptune_titan_proposals.json','departure_seeds/neptune_titan_verified.json',
               'departure_seeds/mission_studies.json','departure_seeds/decadal_missions.json',
               'celestia_assets/dwarf_planet_orbits.json','celestia_assets/small_body_orbits.json','model_assets/LowPolySatPanels.3ds','model_assets/LowPolySatRTG.3ds','LICENSE')
     missing=[name for name in required if not (RESOURCE_ROOT/name).is_file()]
     if missing:raise RuntimeError('Bundled resources missing: '+', '.join(missing))
+    chemical_gpu=dict(available=False)
+    try:
+        from chemical_gpu import ChemicalGPU
+        with ChemicalGPU() as gpu:
+            vectors,_,_,status=gpu.solve(numpy.array([[numpy.r_[r0,[0.,0.,0.]],numpy.r_[r1,[0.,0.,0.]]]]),numpy.array([[0.,60.]]),numpy.array([[0,1,1]]),numpy.zeros((1,1,4)),0.,1e6)
+            gpu_error=float(numpy.linalg.norm(vectors[0,0,:3]-va))
+            if status[0]!=0 or gpu_error>1e-8:raise ValueError('Chemical GPU Lambert self-check disagrees with CPU')
+            chemical_gpu=dict(available=True,device=gpu.name,departure_velocity_error_kms=gpu_error)
+    except (RuntimeError,OSError) as exc:chemical_gpu['fallback_reason']=str(exc)
     with zipfile.ZipFile(RESOURCE_ROOT/'baseline_ephemerides.zip') as archive:
         manifest=json.loads(archive.read('baseline_manifest.json'))
         if not manifest.get('completed') or {item['body'] for item in manifest['entries']}!=set(BODIES):
@@ -45,7 +57,9 @@ def self_check():
     return dict(name='RoLaMGAS',numpy=numpy.__version__,scipy=scipy.__version__,numba=numba.__version__,
         data_root=str(DATA_ROOT),scientific_self_check=dict(endpoint_error_km=error,
         numba_kernels_compiled=compiled,electric_propulsion_kernel_compiled=True),bundled_resource_count=len(required),baseline_planets=len(BODIES),
-        certificate_verification=True,certificate_context=type(context).__module__+'.'+type(context).__name__,
+        chemical_gpu=chemical_gpu,certificate_verification=True,certificate_context=type(context).__module__+'.'+type(context).__name__,
+        reconstructed_references=len(json.loads((RESOURCE_ROOT/'departure_seeds/reconstructed_proposals.json').read_text(encoding='utf-8'))['missions']),
+        finite_moon_bridge_references=len(json.loads((RESOURCE_ROOT/'departure_seeds/moon_bridge_studies.json').read_text(encoding='utf-8'))['missions']),
         decadal_timing_seeds=sum(bool(r.get('seed_eligible')) for r in json.loads((RESOURCE_ROOT/'departure_seeds/decadal_missions.json').read_text(encoding='utf-8'))['missions']))
 
 
@@ -61,11 +75,14 @@ def main():
         sys.stderr=sys.stdout
     if len(sys.argv)>2 and sys.argv[1]=='--rolamgas-module':
         module=sys.argv[2]
-        if module not in ('gui_worker','system_ops_worker','system_ops_export','integrate_export','electric_propulsion','electric_search','moon_screen','moon_targeting','moon_continuation','titan_entry','mission_search','baseline_cache'):
+        if module not in ('moon_bridge_worker','gui_worker','system_ops_worker','system_ops_export','integrate_export','electric_propulsion','electric_search','moon_screen','moon_targeting','moon_continuation','titan_entry','mission_search','baseline_cache'):
             raise ValueError('Unsupported worker module')
         sys.argv=[module+'.py',*sys.argv[3:]]
         import runpy
         try:
+            # A frozen chemical CLI must keep worker functions importable as
+            # mission_search.*, rather than temporary runpy __main__ objects.
+            if module=='mission_search':return importlib.import_module(module).main()
             return runpy.run_module(module,run_name='__main__')
         except Exception:
             # A windowed frozen worker must exit, not wait on PyInstaller's

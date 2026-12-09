@@ -61,7 +61,8 @@ def prepare(study,report,rows,candidate,cache):
     arrival=json.loads((folder/'arrival_state.json').read_text(encoding='utf-8'))
     if upstream.get('arrival_state') is not None and upstream['arrival_state']!=arrival:raise ValueError('The saved cruise arrival differs from its validated report')
     parent=report['parent'];epoch=float(arrival['epoch_jd_tdb'])
-    if arrival.get('body')!=parent or abs(epoch-report['start_jd_tdb'])*DAY>.002:raise ValueError('The cruise arrival does not match this tour planet/date')
+    from moon_targets import canonical_parent
+    if canonical_parent(arrival.get('body'))!=parent or abs(epoch-report['start_jd_tdb'])*DAY>.002:raise ValueError('The cruise arrival does not match this tour planet/date')
     written_tour=samples(Path(study)/'trajectory.xyzv')
     if abs(written_tour[0,0]-rows[0,0])*DAY>.002 or np.linalg.norm(written_tour[0,1:4]-rows[0,1:4])>.001 or np.linalg.norm(written_tour[0,4:]-rows[0,4:])*1000>.001:
         raise ValueError('The written planet-centered XYZV differs from the saved tour start')
@@ -80,7 +81,7 @@ def prepare(study,report,rows,candidate,cache):
     if abs(np.linalg.norm(delta)*1000-capture[0]['magnitude_mps'])>.001:raise ValueError('The capture burn vector and reported magnitude disagree')
     pos=float(np.linalg.norm(rows[0,1:4]-relative[:3]));vel=float(np.linalg.norm(rows[0,4:]-relative[3:]-delta)*1000)
     if pos>.001 or vel>.001:raise ValueError('The interplanetary cruise and moon tour do not join through the recorded capture burn')
-    sources=(upstream.get('ephemeris_sources') or {}).get(parent)
+    sources=next((v for k,v in (upstream.get('ephemeris_sources') or {}).items() if canonical_parent(k)==parent),None)
     if not sources:raise ValueError('The validated cruise has no JPL destination-planet provenance for a continuous frame switch')
     return dict(folder=folder,report=upstream,arrival=arrival,rows=cruise,planet_source=sources,
         epoch=epoch,planet=planet,incoming=incoming,captured=written_tour[0,1:].copy(),capture_delta_v=delta,
@@ -127,15 +128,26 @@ def write_spacecraft(file,object_name,parent,mesh,start,capture,end,cruise_parts
 ''',encoding='utf-8')
 
 
-def verify_handoff(cruise,patches,root,parent):
+def verify_handoff(cruise,patches,root,parent,*,allow_unpatched=False):
     patch=next((p for p in patches.get('patches',[]) if p['body']==parent),None)
-    if patch is None:raise ValueError('The complete mission requires a JPL destination planet patch')
+    if patch is None:
+        if not allow_unpatched:raise ValueError('The complete mission requires a JPL destination planet patch')
+        # Audit the saved source vectors without claiming to know the orbit in
+        # the user's Celestia installation. No replacement position is invented.
+        post=cruise['planet']+cruise['captured'];incoming=cruise['rows'][-1,1:]
+        pos=float(np.linalg.norm(post[:3]-incoming[:3]));velocity=float(np.linalg.norm(post[3:]-incoming[3:]-cruise['capture_delta_v'])*1000)
+        if pos>.001 or velocity>.001:raise ValueError('Saved source cruise/tour states would jump')
+        return dict(passed=None,source_continuity_passed=True,celestia_frame_verified=False,
+            epoch_jd_tdb=cruise['epoch'],source_position_jump_km=pos,source_unaccounted_velocity_jump_mps=velocity,
+            capture_burn_mps=float(np.linalg.norm(cruise['capture_delta_v'])*1000),
+            exact_planet_sample_retained=False,planet_patch_model='installed_celestia_orbit_unverified',
+            note='Destination patch disabled by user. Source JPL vectors join, but the installed Celestia orbit was not checked. A visible position jump at the frame switch is possible.')
     epoch=cruise['epoch']
     from celestia_kepler_patch import patch_state
     planet=patch_state(patch,root,epoch);post=planet+cruise['captured'];incoming=cruise['rows'][-1,1:]
     pos=float(np.linalg.norm(post[:3]-incoming[:3]));velocity=float(np.linalg.norm(post[3:]-incoming[3:]-cruise['capture_delta_v'])*1000)
     if pos>.001 or velocity>.001:raise ValueError('Celestia frame handoff would jump: the written JPL patch does not join the saved cruise/tour')
-    return dict(passed=True,epoch_jd_tdb=epoch,position_jump_km=pos,unaccounted_velocity_jump_mps=velocity,
+    return dict(passed=True,source_continuity_passed=True,celestia_frame_verified=True,epoch_jd_tdb=epoch,position_jump_km=pos,unaccounted_velocity_jump_mps=velocity,
         capture_burn_mps=float(np.linalg.norm(cruise['capture_delta_v'])*1000),
         exact_planet_sample_retained=True,planet_patch_model=patch.get('model','sampled_xyzv'),
         note='Compared the written Sun-centered cruise endpoint to the written encounter planet orbit plus the first planet-centered tour state. Only the recorded capture impulse changes velocity; no position reset or trajectory reintegration.')

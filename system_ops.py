@@ -17,25 +17,32 @@ from ephemeris import BODIES,DAY,Ephemerides,atomic_json,calendar
 from arrival_geometry import planet_pole,inclination_bounds,unit
 from moon_targets import canonical_parent,target_options
 
-SUPPORTED=('Jupiter','Saturn','Uranus','Neptune')
+from system_bodies import ensure_parent,supported_parents,body_pole,has_known_pole
+SUPPORTED=tuple(supported_parents())
 _DEFAULT_APO={'Jupiter':15000000.,'Saturn':12000000.,'Uranus':6000000.,'Neptune':7000000.}
 _DEFAULT_PERI={'Jupiter':200000.,'Saturn':180000.,'Uranus':70000.,'Neptune':10000.}
 _MAIN={'Jupiter':['501','502','503','504'],'Saturn':['606','605','604','603','602'],
-       'Uranus':['701','702','703','704','705'],'Neptune':['801']}
+       'Uranus':['701','702','703','704','705'],'Neptune':['801'],
+       'Earth':['301'],'Mars':['401','402'],'Pluto':['901','902','903','904','905']}
 
 
 def normalize_options(options,parent=None):
     if not isinstance(options,dict):raise ValueError('System options must be an object')
     parent=canonical_parent(parent or options.get('parent') or 'Jupiter')
-    if parent not in SUPPORTED:raise ValueError('System exploration currently supports Jupiter, Saturn, Uranus and Neptune')
+    parent=ensure_parent(parent)
+    available_moons=usable_moons(parent)
+    default_ids=[m['id'] for m in available_moons if m['group']=='main']
+    radius=BODIES[parent][2]
+    default_peri=_DEFAULT_PERI.get(parent,max(BODIES[parent][3],min(200.,radius*.2)))
+    default_apo=_DEFAULT_APO.get(parent,max(10*radius,radius+default_peri+1000.))
     aliases={'periapsis_altitude_km':'capture_periapsis_altitude_km','apoapsis_radius_km':'capture_apoapsis_km',
              'max_flybys':'max_encounters','minimum_moon_altitude_km':'min_moon_altitude_km',
              'moons':'moon_ids','low_inclination':'prefer_low_inclination'}
     values={aliases.get(k,k):v for k,v in options.items()}
-    out=dict(parent=parent,duration_days=365.,capture_periapsis_altitude_km=_DEFAULT_PERI[parent],
-        capture_apoapsis_km=_DEFAULT_APO[parent],capture_burn_cap_mps=3000.,correction_cap_mps=150.,
-        max_total_correction_mps=500.,min_moon_altitude_km=200.,max_encounters=3,
-        samples_per_moon=24,beam_width=4,moon_ids=list(_MAIN[parent]),prefer_low_inclination=True,reference_plane='auto',tour_objective='balanced',resonant_returns=True,compute_backend='auto',balance_moon_visits=True)
+    out=dict(parent=parent,duration_days=365.,capture_periapsis_altitude_km=default_peri,
+        capture_apoapsis_km=default_apo,capture_burn_cap_mps=3000.,correction_cap_mps=150.,
+        max_total_correction_mps=500.,min_moon_altitude_km=1. if parent=='Mars' else (200. if parent in _DEFAULT_APO else 25.),max_encounters=None if available_moons else 0,
+        samples_per_moon=24,beam_width=4,moon_ids=default_ids,prefer_low_inclination=True,reference_plane='auto',tour_objective='balanced',resonant_returns=True,compute_backend='auto',balance_moon_visits=True)
     limits={'duration_days':(1.,3652.5),'capture_periapsis_altitude_km':(BODIES[parent][3],1e7),
         'capture_apoapsis_km':(BODIES[parent][2]+BODIES[parent][3]+1.,1e8),
         'capture_burn_cap_mps':(1.,20000.),'correction_cap_mps':(0.,2000.),
@@ -119,7 +126,8 @@ def usable_moons(parent):
     for moon in target_options(parent):
         m=dict(moon);m['gm']=float(m.get('gm') or 0);m['radius_km']=float(m.get('radius_km') or (radii.get(m['name'],0) if parent=='Uranus' else 0))
         if not m.get('targeting_available',True) or m['radius_km']<=0:continue
-        m.update(group='main' if str(m['id']) in _MAIN.get(parent,[]) else 'small',observation_only=m['gm']<=0)
+        major=_MAIN.get(parent,[v['id'] for v in target_options(parent) if v.get('targeting_available',True)][:4])
+        m.update(group='main' if str(m['id']) in major else 'small',observation_only=m['gm']<=0)
         if parent=='Uranus' and m['name'] in radii:m['radius_source']='https://nssdc.gsfc.nasa.gov/planetary/factsheet/uraniansatfact.html'
         result.append(m)
     return result
@@ -167,7 +175,11 @@ def reference(parent,date,options,moon_state=None):
     from arrival_plane_objective import system_reference
     # Once fixed at the original epoch, comparison must not query that moon
     # again. It may be display-only and absent from encounter ephemerides.
-    result=system_reference(parent,date,options,None if options.get('_reference_pole') is not None else moon_state)
+    try:result=system_reference(parent,date,options,None if options.get('_reference_pole') is not None else moon_state)
+    except ValueError:
+        if has_known_pole(parent) or options.get('reference_plane')=='target_moon':raise
+        result=dict(name='Ecliptic J2000 reference (equator unknown)',pole_vector=[0.,0.,1.],estimated=True,
+            note='Spin pole unavailable; this reference is not the body equator. Choose a moon orbital plane when available.')
     if options.get('_reference_pole') is not None:result.update(pole_vector=options['_reference_pole'],name=options.get('_reference_name',result['name']),estimated=False)
     return result
 
@@ -186,7 +198,7 @@ def arrival_conditions(state,parent,date,apoapsis_km=None):
     mu=BODIES[parent][1];r=float(np.linalg.norm(y[:3]));speed=float(np.linalg.norm(y[3:]))
     if r<=BODIES[parent][2]:raise ValueError('Arrival condition lies inside the planet')
     escape=math.sqrt(2*mu/r);energy2=speed*speed-escape*escape
-    h=np.cross(y[:3],y[3:]);pole=planet_pole(parent,date)
+    h=np.cross(y[:3],y[3:]);pole=body_pole(parent,date)
     inclination=float(np.degrees(np.arccos(np.clip(unit(h)@pole,-1,1)))) if np.linalg.norm(h)>1e-10 else None
     radial=float(y[:3]@y[3:]/r);tangent=math.sqrt(max(0.,speed*speed-radial*radial))
     result=dict(source='finite incoming state',estimated=False,date=calendar(date),julian_date_tdb=float(date),
@@ -203,9 +215,10 @@ def arrival_conditions(state,parent,date,apoapsis_km=None):
 def describe(candidate,config,cache):
     q=json.loads(Path(candidate).read_text(encoding='utf-8')) if not isinstance(candidate,dict) else candidate
     parent=canonical_parent((q.get('bodies') or [''])[-1])
-    if parent not in SUPPORTED:
+    try:parent=ensure_parent(parent)
+    except ValueError as error:
         return dict(supported=False,ready=False,parent=parent,body=parent,moons=[],defaults={},
-            reason='Burn into the system currently supports the four giant planets.')
+            reason=str(error))
     defaults=normalize_options({},parent);date=float(q['dates_jd_tdb'][-1] if q.get('dates_jd_tdb') else q['events'][-1]['julian_date_tdb'])
     arrival=dict(julian_date_tdb=date,date=calendar(date),vinf_kms=q.get('arrival_vinf_kms'),
         inclination_deg=None,estimated=True,source='Selected trajectory; finite arrival not yet exported')
@@ -225,7 +238,7 @@ def describe(candidate,config,cache):
         try:
             from integrate_export import plane_axis,rotate
             uin=np.asarray(uin,float);vinf=float(np.linalg.norm(uin));mu=BODIES[parent][1]
-            bounds=inclination_bounds(uin,planet_pole(parent,date));rp=BODIES[parent][2]+defaults['capture_periapsis_altitude_km']
+            bounds=inclination_bounds(uin,body_pole(parent,date));rp=BODIES[parent][2]+defaults['capture_periapsis_altitude_km']
             h=plane_axis(planet[:3],uin);alpha=math.asin(1/(1+rp*vinf*vinf/mu))
             tangent=rotate(unit(uin),h,alpha);radial=np.cross(tangent,h)
             estimate=np.r_[rp*radial,math.sqrt(vinf*vinf+2*mu/rp)*tangent]
@@ -239,12 +252,12 @@ def describe(candidate,config,cache):
         arrival['source']='Validated finite exported incoming state'
     from arrival_plane_objective import regular_pole
     ref=reference(parent,date,defaults)
-    if uin is not None:bounds=inclination_bounds(uin,regular_pole(parent,date))
+    if uin is not None:bounds=inclination_bounds(uin,regular_pole(parent,date) if has_known_pole(parent) else body_pole(parent,date))
     if arrival.get('inclination_deg') is not None:arrival['reference_inclination_deg']=180.-arrival['inclination_deg'] if parent=='Uranus' else arrival['inclination_deg']
     return dict(inclination_reference=ref,supported=True,ready=True,parent=parent,body=parent,moons=usable_moons(parent),display_moons=viewable_moons(parent),defaults=defaults,
         arrival=arrival,inclination_bounds_deg=bounds,parent_mu_km3_s2=BODIES[parent][1],planet_radius_km=BODIES[parent][2],
         reason='A separate finite-arrival branch will be captured and searched. All insertion and targeting impulses are counted.',
-        limitations='Planet/moon point masses, finite SOI patches; no rings, J2, atmosphere, radiation or n-body validation.')
+        limitations='Primary/moon point masses and finite SOI patches; no J2, atmosphere or n-body validation. Binary systems (especially Pluto–Charon) and close asteroid orbits need higher-fidelity gravity. A missing spin pole uses a labeled Ecliptic J2000 reference.')
 
 
 def orbit_elements(state,mu,pole=None):
@@ -270,7 +283,7 @@ def capture_state(incoming,parent,date,options):
     radial=unit(r);ref=reference(parent,date,options);normal=ref['pole_vector']
     if normal is None:
         if options['prefer_low_inclination']:raise ValueError('Load the chosen JPL moon reference before choosing capture inclination')
-        normal=planet_pole(parent,date)
+        normal=body_pole(parent,date)
     normal=np.asarray(normal,float)
     tangent=v-float(v@radial)*radial
     if np.linalg.norm(tangent)<1e-10:raise ValueError('Radial arrival needs a separate B-plane targeting stage')
@@ -416,8 +429,10 @@ def _cancel(cancel):
 def _safe_parent(arc,parent):
     if arc['kind']=='moon':
         y=np.array([arc['state'](t) for t in np.linspace(arc['start'],arc['end'],31)])
-        return bool(np.min(np.linalg.norm(y[:,:3],axis=1))>BODIES[parent][2]+BODIES[parent][3])
-    return orbit_elements(arc['state'](arc['start']),BODIES[parent][1])['periapsis_km']>BODIES[parent][2]+BODIES[parent][3]
+        minimum=float(np.min(np.linalg.norm(y[:,:3],axis=1)))
+    else:minimum=orbit_elements(arc['state'](arc['start']),BODIES[parent][1])['periapsis_km']
+    # The user floor is inclusive; allow only millimeter-scale roundoff.
+    return minimum>BODIES[parent][2] and minimum>=BODIES[parent][2]+BODIES[parent][3]-1e-6
 
 
 def close_approaches(arcs,moons,moon_state,minimum_altitude,cancel=lambda:False):
@@ -683,7 +698,7 @@ def _table(path,rows):
         writer=csv.DictWriter(f,fields);writer.writeheader();writer.writerows({k:json.dumps(v) if isinstance(v,(list,dict)) else v for k,v in r.items()} for r in rows)
 
 
-def write_solution(output,parent,start,initial,capture,tour,moons,moon_state,options,source=None,complete=False,cancel=lambda:False):
+def write_solution(output,parent,start,initial,capture,tour,moons,moon_state,options,source=None,complete=False,cancel=lambda:False,sunlight=None):
     output=Path(output);output.mkdir(parents=True,exist_ok=True);ref=reference(parent,start,options,moon_state);pole=np.asarray(ref['pole_vector']);mu=BODIES[parent][1]
     arcs=tour['arcs'];initial_orbit=orbit_elements(initial,mu,pole);final=arcs[-1]['state'](arcs[-1]['end']);final_orbit=orbit_elements(final,mu,pole)
     paths=[];flat=[];maxjoin=0.;maxvel=0.
@@ -738,7 +753,7 @@ def write_solution(output,parent,start,initial,capture,tour,moons,moon_state,opt
     report['leg_limits']=audit_limits(arcs,parent,options)
     if complete and not report['leg_limits']['passed']:raise ValueError('New tour exceeds the user hard orbit limits')
     if complete and not tour['encounters']:
-        report['message']='Capture only: no moon flyby met the selected timing, targeting-burn and clearance limits. The capture orbit is retained; this is not a successful moon tour.'
+        report['message']=('Capture-only orbit: insertion and the requested coast are retained; no moon search was requested.' if options['max_encounters']==0 else 'Capture only: no moon flyby met the selected timing, targeting-burn and clearance limits. The capture orbit is retained; this is not a successful moon tour.')
     if complete:
         audit=close_approaches(arcs,moons,moon_state,options['min_moon_altitude_km'],cancel)
         report['moon_clearances']=audit;report['no_moon_impacts']=all(r['altitude_km']>0 for r in audit)
@@ -753,14 +768,13 @@ def write_solution(output,parent,start,initial,capture,tour,moons,moon_state,opt
             events.append(dict(kind='atmospheric_entry',body=parent,position_km=final[:3].tolist(),julian_date_tdb=arcs[-1]['end'],date=calendar(arcs[-1]['end'])))
             report['numerical_validation_passed']&=report['no_moon_impacts'] and intentional
         else:report['numerical_validation_passed']&=report['no_moon_impacts'] and report['passes_planet_floor']
-    sunlight=[]
-    if moon_state is not None and hasattr(moon_state,'sun_state'):
+    sunlight=[] if sunlight is None else sunlight
+    if not sunlight and moon_state is not None and hasattr(moon_state,'sun_state'):
         for t in np.linspace(start,arcs[-1]['end'],max(2,min(366,int((arcs[-1]['end']-start)/7)+2))):
             sunlight.append(dict(jd_tdb=float(t),to_sun_km=moon_state.sun_state(float(t))[:3].tolist()))
     from system_scene import tracks
     visual=tracks(parent,moons,moon_state,start,arcs[-1]['end']) if moons and moon_state else {}
-    from arrival_geometry import planet_pole
-    preview=dict(planet_pole_vector=planet_pole(parent,start).tolist(),moon_tracks=visual.get('moon_tracks',[]),start_jd_tdb=start,end_jd_tdb=float(arcs[-1]['end']),sunlight=sunlight,parent=parent,frame='Planet-centered Ecliptic J2000',pole_vector=pole.tolist(),
+    preview=dict(view_reference_name=parent+' equator' if has_known_pole(parent) else 'Ecliptic J2000 (equator unknown)',planet_pole_vector=body_pole(parent,start).tolist(),moon_tracks=visual.get('moon_tracks',[]),start_jd_tdb=start,end_jd_tdb=float(arcs[-1]['end']),sunlight=sunlight,parent=parent,frame='Planet-centered Ecliptic J2000',pole_vector=pole.tolist(),
         planet_radius_km=BODIES[parent][2],paths=paths,moon_orbits=moon_orbits,events=events,
         extent_km=float(max(np.linalg.norm(np.asarray(path['points']),axis=1).max() for path in paths if path['points'])),
         complete=complete)
@@ -783,7 +797,7 @@ def _baseline(request,output,parent,options,progress,cancel):
     arrival=folder/'arrival_state.json'
     if arrival.is_file():
         state=json.loads(arrival.read_text(encoding='utf-8'))
-        if state.get('body')!=parent:raise ValueError('Finite export belongs to a different arrival body')
+        if canonical_parent(state.get('body'))!=parent:raise ValueError('Finite export belongs to a different arrival body')
         report=folder/'integration_report.json'
         if not report.is_file() or not json.loads(report.read_text(encoding='utf-8')).get('numerical_validation_passed'):
             raise ValueError('Finite export has not passed its numerical checks')
@@ -799,7 +813,7 @@ def _baseline(request,output,parent,options,progress,cancel):
         matching_plane=validate_plane_target(saved_report.get('arrival_plane_target_option'))==validate_plane_target(request.get('_arrival_plane_target'))
         if mismatch<1. and matching_plane:
             progress('Using the validated saved finite-radius arrival; preparing capture from its incoming state.',phase='finite_arrival_cached')
-            return folder,state
+            return folder,dict(state,body=parent)
         progress('The selected finite arrival uses a different periapsis. Retargeting a separate upstream branch...',phase='finite_arrival')
         folder=output/'source_export';arrival=folder/'arrival_state.json'
     from system_arrival_cache import find as find_arrival
@@ -810,8 +824,9 @@ def _baseline(request,output,parent,options,progress,cancel):
     progress('Building a continuous finite-radius interplanetary arrival before capture; no matching validated arrival is cached.',phase='finite_arrival')
     folder.mkdir(parents=True,exist_ok=True)
     config_file=request['config_file']
-    if request.get('_arrival_plane_target'):
-        config=json.loads(Path(config_file).read_text(encoding='utf-8'));config['_arrival_plane_target']=request['_arrival_plane_target']
+    if request.get('_arrival_plane_target') or parent not in ('Mercury','Venus','Earth','Mars','Jupiter','Saturn','Uranus','Neptune'):
+        config=json.loads(Path(config_file).read_text(encoding='utf-8'));config['_system_capture_parent']=parent
+        if request.get('_arrival_plane_target'):config['_arrival_plane_target']=request['_arrival_plane_target']
         config_file=folder/'arrival_target_config.json';atomic_json(config_file,config)
     args=worker_command('integrate_export','--candidate',request['candidate_file'],'--config',str(config_file),
         '--output',str(folder),'--arrival-altitude-km',options['capture_periapsis_altitude_km'],
@@ -828,7 +843,7 @@ def _baseline(request,output,parent,options,progress,cancel):
     if not report.get('numerical_validation_passed'):raise ValueError('Finite arrival did not pass numerical checks')
     from system_arrival_cache import remember
     remember(folder,request,parent,options['capture_periapsis_altitude_km'])
-    return folder,state
+    return folder,dict(state,body=parent)
 
 
 def run(request,output,progress,cancel):
@@ -857,12 +872,15 @@ def run(request,output,progress,cancel):
     capture_tour=dict(arcs=[coast_arc(start,end,initial,BODIES[parent][1])],burns=[],encounters=[],attempts=[],counters={},correction_mps=0.)
     # Publish the actual captured orbit before potentially slow first-time
     # moon downloads. The UI can display it while the worker fills in moons.
+    from system_ops_ephemerides import illumination,sample_sunlight
+    direction,_=illumination(request['cache'],parent,start,end,progress,cancel)
     write_solution(output,parent,start,initial,capture,capture_tour,[],None,options,
-        dict(candidate_id=q.get('id'),baseline_folder=str(baseline),moon_ephemerides_pending=True),False,cancel)
+        dict(candidate_id=q.get('id'),baseline_folder=str(baseline),moon_ephemerides_pending=True),False,cancel,sunlight=sample_sunlight(direction,start,end))
     progress('Captured orbit ready; loading geometric JPL moon vectors...',phase='moon_ephemerides')
     from system_ops_ephemerides import load
     moon_state,ephemeris_sources=load(request['cache'],parent,audit_moons,start,end,progress,cancel)
     upstream=json.loads((baseline/'integration_report.json').read_text(encoding='utf-8'))
+    upstream['ephemeris_sources']={canonical_parent(k):v for k,v in upstream.get('ephemeris_sources',{}).items()}
     source=dict(candidate_id=q.get('id'),sequence=q.get('sequence'),baseline_folder=str(baseline),
         arrival_state_sha256=__import__('hashlib').sha256((baseline/'arrival_state.json').read_bytes()).hexdigest(),
         finite_arrival_altitude_km=float(np.linalg.norm(incoming[:3])-BODIES[parent][2]),

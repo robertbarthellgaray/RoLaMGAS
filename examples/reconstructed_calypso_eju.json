@@ -1,0 +1,100 @@
+{
+  "target": "Uranus",
+  "launch_start": "2035-07-11T14:55:04.351594",
+  "launch_end": "2035-07-11T14:55:05.351628",
+  "max_years": 6.330746064339493,
+  "vinf_tolerance_mps": 0.1,
+  "min_c3": 118.0,
+  "max_c3": 121.0,
+  "max_arrival_vinf_kms": 12.540000000000001,
+  "max_dsm_kms": 0.001,
+  "max_single_dsm_kms": 0.7,
+  "max_powered_flyby_kms": 0.2,
+  "dsm_velocity_box_kms": 6.0,
+  "minimum_altitude_km": {
+    "Mercury": 200.0,
+    "Venus": 200.0,
+    "Earth": 200.0,
+    "Mars": 200.0,
+    "Jupiter": 10000.0,
+    "Saturn": 10000.0,
+    "Uranus": 1000.0,
+    "Neptune": 1000.0
+  },
+  "samples_per_sequence": 3000,
+  "refinements_per_sequence": 36,
+  "max_nfev": 250,
+  "branch_families": 16,
+  "batches": 1,
+  "seed": 502,
+  "keep": 100,
+  "max_ephemeris_step_days": 1.0,
+  "sequences": [
+    "EJU"
+  ],
+  "chemical_backend": "auto",
+  "route_overrides": {
+    "EJU": {
+      "leg_days": [
+        [
+          1.0,
+          10000.0
+        ],
+        [
+          1.0,
+          10000.0
+        ]
+      ],
+      "branch_options": [
+        [
+          [
+            0,
+            true
+          ]
+        ],
+        [
+          [
+            0,
+            true
+          ]
+        ]
+      ]
+    }
+  },
+  "target_object": null,
+  "custom_leg_days": [
+    30.0,
+    18262.5
+  ],
+  "search_objective": "feasibility",
+  "cost_refinements": 3,
+  "powered_flybys": false,
+  "arrival_plane_objective": null,
+  "mercury_resonant_seeds": true,
+  "earth_return_seeds": true,
+  "historical_mission_seeds": true,
+  "arrival_date": null,
+  "arrival_tolerance_days": 0.0,
+  "transfer_direction": "prograde",
+  "mission_profile": "custom",
+  "c3_seed_boundary": "minimum",
+  "max_venus_c3": null,
+  "prefer_outbound_encounters": true,
+  "moon_target": null,
+  "display_name": "CALYPSO 2035 Jupiter\u2013Uranus prefix \u2014 JPL reconstruction [EJU]",
+  "source_reference_note": null,
+  "event_windows": [
+    [
+      "2035-07-11T14:55:04.351594",
+      "2035-07-11T14:55:05.351628"
+    ],
+    [
+      "2036-11-17T17:08:53.618443",
+      "2036-11-17T17:08:54.618478"
+    ],
+    [
+      "2041-11-03T14:55:04.351594",
+      "2041-11-03T14:55:05.351628"
+    ]
+  ]
+}

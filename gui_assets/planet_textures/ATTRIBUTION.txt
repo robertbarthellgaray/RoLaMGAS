@@ -1,8 +1,23 @@
 Planet textures: Solar System Scope / INOVE
 Source: https://www.solarsystemscope.com/textures/
-Original downloads: https://www.solarsystemscope.com/textures/download/2k_{jupiter,saturn,uranus,neptune}.jpg
+Original downloads: https://www.solarsystemscope.com/textures/download/2k_{mercury,venus_atmosphere,earth_daymap,mars,jupiter,saturn,uranus,neptune,moon}.jpg
 License: Creative Commons Attribution 4.0 International
 https://creativecommons.org/licenses/by/4.0/
 Original JPEG files are bundled without image modifications. Rendered with
-lighting and pole alignment. The display does not establish an exact surface
-longitude or rotation phase. One 2048x1024 RGBA texture is resident at a time.
+lighting and pole alignment. Mean IAU rotation follows playback time; exact surface navigation is not modeled. Maps load on demand when bodies are resolved, with at most 16 resident textures.
+
+James Hastings-Trew - JHT's Planetary Pixel Emporium
+Author identified by Robert Barthell Garay for the locally supplied "zula" maps.
+Source website: http://planetpixelemporium.com/planets.html
+Mars: marsmap1k zula.jpg -> zula_mars.jpg
+Jupiter: jupitermap zula_upscayl_2x_high-fidelity-4x.jpg -> zula_jupiter.jpg
+Neptune: neptune zula.jpg -> zula_neptune.jpg
+Saturn: zp_saturn huesat.png -> zula_saturn.png
+Uranus: uranus zula.png -> zula_uranus.png
+Copied as supplied without further image modifications. Jupiter is the user's
+upscaled derivative; Saturn's filename indicates prior hue/saturation edits.
+The Solar System Scope CC BY license does not apply to these replacements.
+Original per-file licensing was not supplied and the author's website could not
+be reached during this local preview update; no additional license is asserted.
+
+Jupiter display correction (test9): longitude sampling is mirrored horizontally in the renderer to correct the reported map handedness. The source image bytes are unchanged.

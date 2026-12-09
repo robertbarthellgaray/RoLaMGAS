@@ -9,7 +9,7 @@ function context(){
  const nodes={},node=id=>nodes[id]??={value:'',children:[],append(x){this.children.push(x)},replaceChildren(){this.children=[]},selectedOptions:[],querySelector(){return {}}};
  const radio={checked:false},routes=[];
  const state={moonIntent:null,boot:{moon_targets:{Jupiter:[{id:'502',name:'Europa'},{id:'503',name:'Ganymede'}],Saturn:[{id:'606',name:'Titan'}]},routes:[{id:'EJ',target:'Jupiter'},{id:'EVEEJ',target:'Jupiter'},{id:'ES',target:'Saturn'}]},limits:{}};
- const ctx=vm.createContext({state,$:node,targetMode:()=>radio.checked?'planet':'object',document:{querySelector:()=>radio},setRoutes:r=>routes.push(r),message(){},clearTimeout(){},moonTargetControls(){},checkMoonTarget(){},element:(tag,text)=>({tag,text})});
+ const ctx=vm.createContext({state,$:node,targetMode:()=>radio.checked?'planet':'object',document:{querySelector:()=>radio},setRoutes:r=>routes.push(r),message(){},clearTimeout(){},setupBridgeMoons(){},moonTargetControls(){},checkMoonTarget(){},element:(tag,text)=>({tag,text})});
  vm.runInContext(flow+setup,ctx);return {ctx,state,node,radio,routes};
 }
 test('Europa selects Jupiter repository routes while retaining the requested moon',()=>{

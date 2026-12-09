@@ -23,8 +23,8 @@ class TrajectoryPrefixTests(unittest.TestCase):
     def test_prefix_arrival_limit_is_rechecked(self):
         q,c,r=self.fixture();records=public_records(q,dict(c,max_arrival_vinf_kms=.01),r)
         self.assertEqual(len(records),1) # Parent eligibility is handled by its original caller.
-    def test_low_energy_or_red_parent_never_produces_children(self):
-        q,c,r=self.fixture();q['launch_c3_km2_s2']=0;self.assertEqual(public_records(q,c,r),[])
+    def test_invalid_energy_or_red_parent_never_produces_children(self):
+        q,c,r=self.fixture();q['launch_c3_km2_s2']=-1;self.assertEqual(public_records(q,c,r),[])
         q,c,r=self.fixture();q['periapsis_violation']=True;self.assertEqual(public_records(q,c,r),[])
     def test_route_token_slicing_handles_repeated_planets_and_later_dsms(self):
         q,c,r=self.fixture();p=prefix_route(r,1);self.assertEqual(p['id'],'EV');self.assertEqual(p['dsm_legs'],[])

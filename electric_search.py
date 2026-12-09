@@ -13,7 +13,7 @@ from scipy.optimize import least_squares
 from ephemeris import AU,DAY,MU_SUN,BODIES,jd,calendar,atomic_json
 from dynamics import kepler,lambert
 from integrate_export import hyperbolic_state
-from electric_propulsion import study_presets,vehicle_presets,normalize_options,scale_vehicle,prepare_ephemerides,node_from_peri,node_from_asymptotes,solve_plan,allowed_thrust_windows,electric_target,electric_parameters
+from electric_propulsion import study_presets,vehicle_presets,normalize_options,scale_vehicle,prepare_ephemerides,node_from_peri,node_from_asymptotes,solve_plan,allowed_thrust_windows,electric_target,electric_parameters,capture_estimate
 from electric_multiple_shooting import encode_nodes,decode_nodes
 from low_thrust import ElectricVehicle,initial_state,_propagate,thrust_capacity
 from app_paths import DATA_ROOT
@@ -43,10 +43,13 @@ def normalize_search(raw):
         descriptor=target_for_epoch(descriptor,start)
     altitude=float(raw.get('arrival_altitude_km',1000.))
     if not math.isfinite(altitude) or not .001<=altitude<=1e7:raise ValueError('Approach altitude/distance must be between 0.001 and 10,000,000 km')
-    values=dict(target=target,target_object=descriptor,arrival_altitude_km=altitude,start_jd_tdb=start,end_jd_tdb=end,launch_step_days=float(raw.get('launch_step_days',90)),
+    goal=raw.get('arrival_goal','flyby');capture_budget=float(raw.get('max_capture_dv_kms',.5))
+    if goal not in ('flyby','capture'):raise ValueError('Unknown electric arrival goal')
+    if not math.isfinite(capture_budget) or capture_budget<=0:raise ValueError('Capture burn budget must be positive and finite')
+    values=dict(target=target,target_object=descriptor,arrival_altitude_km=altitude,arrival_goal=goal,max_capture_dv_kms=capture_budget,start_jd_tdb=start,end_jd_tdb=end,launch_step_days=float(raw.get('launch_step_days',90)),
         compute_backend=raw.get('compute_backend','cpu'),cpu_workers=int(raw.get('cpu_workers',1)),max_attempts=int(raw.get('max_attempts',12)),search_iterations=int(raw.get('search_iterations',45)),
         polish_iterations=int(raw.get('polish_iterations',25)),
-        minimum_c3=float(raw.get('minimum_c3',5)),maximum_c3=float(raw.get('maximum_c3',60)),
+        minimum_c3=float(raw.get('minimum_c3',0)),maximum_c3=float(raw.get('maximum_c3',60)),
         max_flight_years=float(raw.get('max_flight_years',25)),max_arrival_vinf_kms=float(raw.get('max_arrival_vinf_kms',15)),
         objective=raw.get('objective','fuel'),families=list(raw.get('families') or []),seed_id=raw.get('seed_id'),
         local_seed=copy.deepcopy(raw.get('local_seed')),date_windows_jd=raw.get('date_windows_jd'),refinement_source=raw.get('refinement_source'),
@@ -56,7 +59,7 @@ def normalize_search(raw):
         spacecraft_mode=raw.get('spacecraft_mode','scaled_reference' if raw.get('wet_mass_kg') is not None else 'fixed_hardware'),
         reference_vehicle=raw.get('reference_vehicle','automatic'),steering_terms=int(raw.get('steering_terms',6)))
     if values['launch_c3'] is not None:
-        if not math.isfinite(values['launch_c3']) or not 5<=values['launch_c3']<=250:raise ValueError('Initial launch C3 must be between 5 and 250 km²/s²')
+        if not math.isfinite(values['launch_c3']) or not 0<=values['launch_c3']<=250:raise ValueError('Initial launch C3 must be between 0 and 250 km²/s²')
         values['minimum_c3']=values['maximum_c3']=values['launch_c3']
     mass=values['wet_mass_kg'];xenon=values['xenon_mass_kg']
     if mass is not None and (not math.isfinite(mass) or not 1<=mass<=1e7):raise ValueError('Initial wet mass must be between 1 and 10,000,000 kg')
@@ -66,7 +69,7 @@ def normalize_search(raw):
     if not 2<=values['steering_terms']<=8:raise ValueError('Use 2 to 8 electric steering terms')
     if not math.isfinite(start+end) or not start<=end or end-start>80*YEAR:raise ValueError('Use an ordered launch window spanning at most 80 years')
     if values['compute_backend'] not in ('cpu','gpu','auto'):raise ValueError('Unknown electric compute backend')
-    for key,low,high in [('cpu_workers',1,16),('launch_step_days',1,730),('max_attempts',1,200),('search_iterations',2,300),('polish_iterations',1,300),('minimum_c3',5,250),('maximum_c3',5,250),('max_flight_years',.1,60),('max_arrival_vinf_kms',.01,100)]:
+    for key,low,high in [('cpu_workers',1,16),('launch_step_days',1,730),('max_attempts',1,200),('search_iterations',2,300),('polish_iterations',1,300),('minimum_c3',0,250),('maximum_c3',0,250),('max_flight_years',.1,60),('max_arrival_vinf_kms',.01,100)]:
         if not math.isfinite(values[key]) or not low<=values[key]<=high:raise ValueError('Electric search '+key+' is outside its supported range')
     if values['maximum_c3']<values['minimum_c3']:raise ValueError('Maximum C3 must be at least minimum C3')
     from arrival_plane_objective import normalize_target
@@ -75,6 +78,18 @@ def normalize_search(raw):
     if values['objective']=='inclination' and target not in BODIES:raise ValueError('Inclination refinement needs a supported target equator')
     if any(f not in FAMILIES for f in values['families']):raise ValueError('Unknown electric route family')
     return values
+
+def arrival_speed_limit(search):
+    """Constrain braking during the solve, rather than merely warn afterwards."""
+    cap=search['max_arrival_vinf_kms']
+    if search.get('arrival_goal')=='capture':
+        _,mu,radius,_=electric_parameters(search['target'])
+        if mu<=0 or radius<=0:raise ValueError('Orbit-capable arrival requires a measured target GM and radius')
+        circular=math.sqrt(mu/(radius+search['arrival_altitude_km']))
+        square=(search['max_capture_dv_kms']+circular)**2-2*circular*circular
+        if square<=1e-8:raise ValueError('Capture budget is below the near-parabolic circularization burn at this altitude; raise the budget or altitude')
+        cap=min(cap,math.sqrt(square))
+    return cap
 
 def local_seeds(target):
     result=[]
@@ -114,6 +129,8 @@ def seed_pool(search,options=None):
         return [seed]
     connected=[copy.deepcopy(p) for p in study_presets() if p.get('warm_plan')]+local_seeds(search['target'])
     result=[p for p in connected if p['events'][-1]['body']==search['target']]
+    from electric_nep_seeds import seeds as nuclear_seeds
+    result+=nuclear_seeds(search,options)
     # Shared Earth-return families can initialize other destinations as well.
     # These retargeted templates acquire no inherited feasible status.
     if search['target_object']:
@@ -271,15 +288,17 @@ def transport_seed(seed,launch,ep,options):
     nodes=[]
     exact=abs(shift)<1e-10 and not seed.get('retarget_to') and not seed.get('initial_dates_jd')
     for i,(n,date) in enumerate(zip(old,dates)):
-        if exact:
+        if exact and (i<len(old)-1 or abs(n['altitude_km']-options.get('arrival_altitude_km',n['altitude_km']))<1e-8):
             nodes.append(copy.deepcopy(n));continue
         if i==len(old)-1 and seed.get('retarget_to'):
             body=seed['retarget_to'];left=ep.state(old[-2]['body'],dates[-2]);right=ep.state(body,date)
             _,arrival=lambert(left[:3],right[:3],date-dates[-2],(0,True))
-            nodes.append(node_from_asymptotes(body,date,arrival-right[3:],None,ep,options.get('arrival_altitude_km',1000.) if body not in BODIES else 200. if body in ('Mercury','Mars') else 300. if body=='Venus' else 10000.,'arrival'))
+            nodes.append(node_from_asymptotes(body,date,arrival-right[3:],None,ep,options.get('arrival_altitude_km',1000.),'arrival'))
         else:
             rotation=orbital_frame(ep.state(n['body'],date))@seed_frame(n,ep).T
-            nodes.append(node_from_peri(n['body'],date,rotation@np.array(n['peri_r_km']),rotation@np.array(n['peri_v_kms']),ep,n['kind']))
+            if i==len(old)-1 and abs(n['altitude_km']-options.get('arrival_altitude_km',n['altitude_km']))>1e-8:
+                nodes.append(node_from_asymptotes(n['body'],date,rotation@np.array(n['incoming_vinf_kms']),None,ep,options['arrival_altitude_km'],'arrival'))
+            else:nodes.append(node_from_peri(n['body'],date,rotation@np.array(n['peri_r_km']),rotation@np.array(n['peri_v_kms']),ep,n['kind']))
     return dict(name=seed['name']+' — launch-window variant',sequence=seed['sequence'] if not seed.get('retarget_to') else ''.join('Me' if n['body']=='Mercury' else n['body'][0] if n['body'] in BODIES else 'X' for n in nodes),nodes=nodes,
         source_seed_id=seed['id'],target_object=options.get('target_object'),repository_source_id=seed.get('repository_record',{}).get('id'),source_note='Transported and re-solved finite-thrust seed; independent replay required. No correction impulse is permitted.')
 
@@ -288,6 +307,9 @@ def fit_trial(seed,launch,ep,options,search,progress=lambda **kw:None):
     if seed.get('repository_record'):
         from electric_repository_seeds import materialize
         seed=materialize(seed,ep,options,search)
+    elif seed.get('initialization')=='nep_dates':
+        from electric_nep_seeds import materialize
+        seed=materialize(seed,launch,ep,options,search)
     options=dict(options,arrival_altitude_km=search.get('arrival_altitude_km',1000.))
     from electric_backend import BackendJacobian
     import threading
@@ -295,6 +317,7 @@ def fit_trial(seed,launch,ep,options,search,progress=lambda **kw:None):
     plan=transport_seed(seed,launch,ep,options);reference=plan['nodes'];old=seed['warm_plan']['nodes'];leg_count=len(reference)-1
     vehicle=ElectricVehicle(**options['vehicle']);source_vehicle=ElectricVehicle(**seed.get('source_vehicle',vehicle_presets()[seed['vehicle_preset']]['vehicle']))
     z,lower,upper,slices=encode_nodes(reference,ep);node_count=len(z)
+    upper[slices[-1].start]=min(upper[slices[-1].start],arrival_speed_limit(search))
     for i,n in enumerate(reference[1:-1],1):
         floor=min(n['altitude_km'],BODIES[n['body']][3]);lower[slices[i].start+3]=math.log(max(1,floor))
     initial_durations=np.diff([n['periapsis_jd_tdb'] for n in reference]);duration_low=[];duration_high=[]
@@ -327,9 +350,13 @@ def fit_trial(seed,launch,ep,options,search,progress=lambda **kw:None):
     source_capacity=float(thrust_capacity(1.,0.,source_vehicle.vector()));new_capacity=float(thrust_capacity(1.,0.,vehicle.vector()))
     command_scale=vehicle.initial_mass_kg/source_vehicle.initial_mass_kg*source_capacity/max(1e-9,new_capacity)
     schedule=options.get('thrust_windows_fraction')
-    if schedule is None:schedule=seed.get('thrust_windows_fraction')
+    if schedule is None and vehicle.constant_power_w==0:schedule=seed.get('thrust_windows_fraction')
     if schedule is not None and len(schedule)!=leg_count:raise ValueError('Thrust windows need one entry per cruise leg')
-    relative_cutoff=seed.get('cutoff_jd_tdb');relative_cutoff=None if relative_cutoff is None else relative_cutoff-old[0]['periapsis_jd_tdb']
+    # A nuclear stage does not inherit the source SEP stage's solar-distance
+    # shutdown. An explicitly entered cutoff still applies to either model.
+    cutoff=options.get('cutoff_jd_tdb')
+    if cutoff is None and vehicle.constant_power_w==0:cutoff=seed.get('cutoff_jd_tdb')
+    relative_cutoff=None if cutoff is None else cutoff-old[0]['periapsis_jd_tdb']
     evaluations=0;last_notice=0.;best=[float('inf'),x.copy()]
     def unpack(values):
         c3=values[node_count]**2;epoch=launch if fixed_launch else launch+values[node_count+1]*YEAR
@@ -409,7 +436,7 @@ def fit_trial(seed,launch,ep,options,search,progress=lambda **kw:None):
         fit=least_squares(residual,x,bounds=(lo,hi),jac=derivative if derivative.workers>1 or derivative.requested!='cpu' else '2-point',x_scale='jac',diff_step=2e-5,max_nfev=search['search_iterations'],ftol=1e-11,xtol=1e-12,gtol=1e-11)
         backend_info.update(derivative.info)
     chosen=fit.x if np.linalg.norm(residual(fit.x))<=best[0] else best[1]
-    nodes,commands,cutoff=unpack(chosen);plan.update(name=f"{nodes[-1]['body']} SEP: C3 {nodes[0]['vinf_kms']**2:.2f}, {vehicle.initial_mass_kg:g} kg",nodes=nodes,warm_controls=commands)
+    nodes,commands,cutoff=unpack(chosen);power='NEP' if vehicle.constant_power_w>0 else 'SEP';plan.update(name=f"{nodes[-1]['body']} {power}: C3 {nodes[0]['vinf_kms']**2:.2f}, {vehicle.initial_mass_kg:g} kg",nodes=nodes,warm_controls=commands)
     plan['search_fit']=dict(evaluations=evaluations,optimizer_success=bool(fit.success),message=fit.message,scaled_defect=best[0],launch_window_jd_tdb=[search['start_jd_tdb'],search['end_jd_tdb']],fixed_c3=search['minimum_c3'] if fixed_c3 else None,c3_bounds=[search['minimum_c3'],search['maximum_c3']],energy_band=seed.get('trial_energy_band','full range'),steering_terms=terms,cpu_workers=search.get('cpu_workers',1),compute_backend=dict(backend_info))
     final_options=dict(options,compute_backend=search.get('compute_backend','cpu'),cpu_workers=search.get('cpu_workers',1),method='fixed',thrust_windows_fraction=schedule,cutoff_jd_tdb=cutoff,maxiter=search['polish_iterations'] if search.get('refinement_source') else min(options['maxiter'],search['polish_iterations']))
     return plan,final_options
@@ -417,6 +444,8 @@ def fit_trial(seed,launch,ep,options,search,progress=lambda **kw:None):
 def candidate_row(identifier,plan,report,search):
     nodes=plan['nodes'];start=nodes[0]['periapsis_jd_tdb'];end=nodes[-1]['periapsis_jd_tdb'];years=(end-start)/365.25;warnings=[]
     if report['arrival_vinf_kms']>search['max_arrival_vinf_kms']:warnings.append('Arrival V-infinity exceeds requested limit')
+    capture=capture_estimate(nodes[-1])
+    if search.get('arrival_goal')=='capture' and (not capture['available'] or capture['delta_v_kms']>search['max_capture_dv_kms']+1e-8):warnings.append('Circular capture burn exceeds requested budget')
     if years>search['max_flight_years']+1e-6:warnings.append('Flight time exceeds requested limit')
     inclination=None
     if nodes[-1].get('peri_r_km') and nodes[-1]['body'] in BODIES:
@@ -428,7 +457,7 @@ def candidate_row(identifier,plan,report,search):
         h=np.cross(nodes[-1]['peri_r_km'],nodes[-1]['peri_v_kms']);h=h/np.linalg.norm(h)
         actual=float(np.degrees(np.arccos(np.clip(h@np.asarray(target['pole_vector']),-1,1))))
         target_result=dict(**target,achieved_inclination_deg=actual,inclination_error_deg=node_score(nodes[-1],target),scope='Finite incoming hyperbola; capture burn is separate')
-    return dict(arrival_plane_target_result=target_result,arrival_inclination_deg=inclination,refinement_source=search.get('refinement_source'),id=identifier,sequence=plan['sequence'],target=search['target'],target_object=search.get('target_object'),seed_id=plan['source_seed_id'],status='yellow' if warnings else 'pass',warnings=warnings,
+    return dict(capture_estimate=capture,arrival_goal=search.get('arrival_goal','flyby'),power_model=report.get('power_model'),arrival_plane_target_result=target_result,arrival_inclination_deg=inclination,refinement_source=search.get('refinement_source'),id=identifier,sequence=plan['sequence'],target=search['target'],target_object=search.get('target_object'),seed_id=plan['source_seed_id'],status='yellow' if warnings else 'pass',warnings=warnings,
         launch_jd_tdb=start,arrival_jd_tdb=end,launch_calendar_tdb=calendar(start),arrival_calendar_tdb=calendar(end),flight_years=years,
         launch_c3_km2_s2=report['launch_c3_km2_s2'],propellant_kg=report['propellant_kg'],propellant_fraction=report['propellant_kg']/report['initial_mass_kg'],
         initial_mass_kg=report['initial_mass_kg'],integrated_thrust_delta_v_kms=report['integrated_thrust_delta_v_kms'],arrival_vinf_kms=report['arrival_vinf_kms'])

@@ -74,6 +74,8 @@ class GentleEncounterTests(unittest.TestCase):
 
 
 class DisplayMoonTests(unittest.TestCase):
+    def setUp(self):
+        lighting=patch('system_ops_ephemerides.illumination',return_value=(moon_state.sun_state,{}));lighting.start();self.addCleanup(lighting.stop)
     def ready(self,scenes,result):
         for _ in range(300):
             status=scenes.status(result['key'])

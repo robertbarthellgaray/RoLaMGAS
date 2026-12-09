@@ -1,0 +1,146 @@
+{
+  "schema_version": 1,
+  "kind": "Offline-replayable JPL initializations; no automatically accepted future candidate",
+  "missions": [
+    {
+      "id": "hughes_jpl_en",
+      "name": "JPL-recomputed Hughes EN 2067-08-22",
+      "reference_kind": "Numerically reconstructed proposal initialization, not a flown mission",
+      "sequence": "EN",
+      "bodies": [
+        "Earth",
+        "Neptune"
+      ],
+      "dsm_legs": [],
+      "dates": [
+        "2067-08-22T00:00:00.000000",
+        "2081-05-03T22:11:59.999984"
+      ],
+      "planet_leg_days": [
+        5003.924999999814
+      ],
+      "c3": 156.29026084902455,
+      "vinf": 7.902493330785505,
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "launch_repeat_days": 367.48671194316216,
+      "sources": [
+        "https://engineering.purdue.edu/AAC/wp-content/uploads/2012/09/Ballistic_Trajectories_to_Neptune-AAS-13-805.pdf"
+      ],
+      "source_proposal_id": "hughes_2013_01",
+      "reference_events": [
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2476249.5,
+          "date": "2067-08-22T00:00:00 TDB",
+          "planet_state_km_kms": [
+            128464896.0011788,
+            -80013611.65229742,
+            10392.66256811097,
+            15.25263290022281,
+            25.16609299490511,
+            -0.005039997228438509
+          ]
+        },
+        {
+          "body": "Neptune",
+          "julian_date_tdb": 2481253.425,
+          "date": "2081-05-03T22:11:59 TDB",
+          "planet_state_km_kms": [
+            -2480075322.337236,
+            3743044959.6464715,
+            -19935481.553722046,
+            -4.556293605512064,
+            -2.952600045465761,
+            0.16658424252608156
+          ]
+        }
+      ],
+      "validation": {
+        "maximum_dop853_endpoint_error_km": 0.017127508268009774,
+        "maximum_velocity_difference_kms": 5.2742602697033495e-11,
+        "passed": true,
+        "nbody_validated": false
+      },
+      "note": "Flyby epoch is computed with JPL, not printed in the paper. Seed use never inherits this passing status. Planet-center Lambert arcs; finite flyby export targeting and capture require separate checks."
+    },
+    {
+      "id": "hughes_jpl_ejn",
+      "name": "JPL-recomputed Hughes EJN 2032-03-23",
+      "reference_kind": "Numerically reconstructed proposal initialization, not a flown mission",
+      "sequence": "EJN",
+      "bodies": [
+        "Earth",
+        "Jupiter",
+        "Neptune"
+      ],
+      "dsm_legs": [],
+      "dates": [
+        "2032-03-23T00:00:00.000000",
+        "2033-09-13T10:56:32.816305",
+        "2045-09-07T06:21:36.000011"
+      ],
+      "planet_leg_days": [
+        539.4559353739023,
+        4376.809064626228
+      ],
+      "c3": 100.00433418187946,
+      "vinf": 8.699821551476914,
+      "seed_eligible": true,
+      "seed_scope": "matching_prefix",
+      "launch_repeat_days": 398.8840476278754,
+      "sources": [
+        "https://engineering.purdue.edu/AAC/wp-content/uploads/2012/09/Ballistic_Trajectories_to_Neptune-AAS-13-805.pdf"
+      ],
+      "source_proposal_id": "hughes_2013_03",
+      "reference_events": [
+        {
+          "body": "Earth",
+          "julian_date_tdb": 2463314.5,
+          "date": "2032-03-23T00:00:00 TDB",
+          "planet_state_km_kms": [
+            -148958548.9103768,
+            -6433828.882561466,
+            1897.793884377927,
+            0.8067276089027644,
+            -29.86421070648967,
+            0.002002655443570589
+          ]
+        },
+        {
+          "body": "Jupiter",
+          "julian_date_tdb": 2463853.955935374,
+          "date": "2033-09-13T10:56:32 TDB",
+          "planet_state_km_kms": [
+            670997188.5643494,
+            -333040508.9547629,
+            -13627251.928894874,
+            5.654778236576318,
+            12.324709355201724,
+            -0.17779416434375708
+          ]
+        },
+        {
+          "body": "Neptune",
+          "julian_date_tdb": 2468230.765,
+          "date": "2045-09-07T06:21:36 TDB",
+          "planet_state_km_kms": [
+            3170062317.621676,
+            3133823859.396322,
+            -137596447.9169912,
+            -3.8482130996603354,
+            3.9098977008500704,
+            0.009007448344192974
+          ]
+        }
+      ],
+      "validation": {
+        "maximum_dop853_endpoint_error_km": 0.0015365248196330227,
+        "maximum_velocity_difference_kms": 5.390367229388994e-11,
+        "passed": true,
+        "nbody_validated": false
+      },
+      "note": "Flyby epoch is computed with JPL, not printed in the paper. Seed use never inherits this passing status. Planet-center Lambert arcs; finite flyby export targeting and capture require separate checks."
+    }
+  ]
+}

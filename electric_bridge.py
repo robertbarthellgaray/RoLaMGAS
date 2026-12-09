@@ -35,7 +35,7 @@ def common_request(name,job,request):
         target=search.get('target',request.get('target','Jupiter'));epoch=search.get('start_jd_tdb',2462502.5);sequence=None
     return dict(propulsion_mode='electric',electric_job=job,electric_search=search,electric_options=options,electric_preset=preset,
         target=target,target_object=search.get('target_object') or options.get('target_object'),launch_start=calendar(epoch)[:10],launch_end=calendar(search.get('end_jd_tdb',epoch))[:10],
-        sequences=[sequence] if sequence else [],min_c3=search.get('minimum_c3',5.),max_c3=search.get('maximum_c3',250.),
+        sequences=[sequence] if sequence else [],min_c3=search.get('minimum_c3',0.),max_c3=search.get('maximum_c3',250.),
         max_years=search.get('max_flight_years',50.),max_arrival_vinf_kms=search.get('max_arrival_vinf_kms',30.),
         max_dsm_kms=1.,max_single_dsm_kms=.7,max_powered_flyby_kms=.2,vinf_tolerance_mps=1.,
         minimum_altitude_km={b:v[3] for b,v in BODIES.items()},powered_flybys=False,
@@ -92,7 +92,7 @@ def candidate(case,run,job,identifier,row=None):
         arrival_plane_target_result=(row or {}).get('arrival_plane_target_result'),arrival_inclination_deg=(row or {}).get('arrival_inclination_deg'),arrival_inclination_reference='Regular-moon equator',
         electric_refinement_source=(row or {}).get('refinement_source'),refinement_baseline=bool((row or {}).get('refinement_baseline')),inclination_improvement_deg=(row or {}).get('inclination_improvement_deg'),electric_delta_v_kms=r['integrated_thrust_delta_v_kms'],electric_vehicle=options['vehicle'],electric_source=reference,
         electric_warnings=(row or {}).get('warnings',[]),discovered_unix=(case/'electric_report.json').stat().st_mtime,
-        model=r['model'],numerically_replayed=True)
+        model=r['model'],numerically_replayed=True,power_model=r.get('power_model'),capture_estimate=r.get('capture_estimate'),arrival_goal=(row or {}).get('arrival_goal','flyby'))
     if (row or {}).get('status')=='yellow':q['status']='electric_over_preference'
     return q
 

@@ -1,4 +1,4 @@
-"""Experimental finite-thrust solar cruise; not yet connected to the GUI/exporter.
+"""Finite-thrust solar/nuclear electric cruise with independent adaptive replay.
 
 Optimize inertial thrust vectors between fixed *position and velocity* boundaries.
 Explicit power, thrust, mass, solar-clearance and coast-window constraints apply.
@@ -36,24 +36,33 @@ class ElectricVehicle:
     minimum_solar_radius_au:float=.3
     array_age_days:float=0.
     power_taper_w:float=0.
+    # Electrical output at the power bus, not reactor thermal power. Zero keeps
+    # legacy solar-only spacecraft unchanged. Solar degradation does not apply.
+    constant_power_w:float=0.
+    reactor_start_days:float=-1.e9
+    reactor_stop_days:float=1.e9
 
     def __post_init__(self):
         if not all(math.isfinite(v) for v in asdict(self).values()):raise ValueError('Vehicle values must be finite')
         if not 0<self.minimum_mass_kg<=self.initial_mass_kg:raise ValueError('Require positive minimum mass <= initial mass')
         if min(self.isp_s,self.array_power_cap_w,self.minimum_solar_radius_au)<=0:raise ValueError('Isp, power cap and solar clearance must be positive')
-        if min(self.thrust_limit_n,self.array_power_1au_w,self.bus_power_w,self.minimum_ep_power_w)<0:raise ValueError('Power and thrust must be nonnegative')
+        if min(self.thrust_limit_n,self.array_power_1au_w,self.bus_power_w,self.minimum_ep_power_w,self.constant_power_w)<0:raise ValueError('Power and thrust must be nonnegative')
         if self.array_age_days<0:raise ValueError('Array age must be nonnegative')
         if self.power_taper_w<0:raise ValueError('Power taper must be nonnegative')
+        if self.reactor_stop_days<=self.reactor_start_days:raise ValueError('Reactor shutdown must follow startup')
         if not 0<self.efficiency<=1 or not 0<=self.duty_cycle<=1 or not 0<=self.array_degradation_per_year<1:raise ValueError('Invalid efficiency, duty or degradation')
     def vector(self):
         return np.array([self.thrust_limit_n,self.isp_s,self.efficiency,self.array_power_1au_w,
             self.bus_power_w,self.array_power_cap_w,self.minimum_ep_power_w,self.duty_cycle,
-            self.initial_mass_kg,self.minimum_mass_kg,self.array_degradation_per_year,self.array_age_days,self.power_taper_w])
+            self.initial_mass_kg,self.minimum_mass_kg,self.array_degradation_per_year,self.array_age_days,self.power_taper_w,self.constant_power_w,self.reactor_start_days,self.reactor_stop_days])
 
 @njit(cache=True)
 def thrust_capacity(radius_au,elapsed_days,p):
     solar=p[3]*(1-p[10])**((p[11]+max(0.,elapsed_days))/365.25)/(radius_au*radius_au)
-    available=max(0.,min(solar,p[5])-p[4])
+    age=p[11]+max(0.,elapsed_days)
+    ramp_up=min(1.,max(0.,age-p[14]));ramp_down=min(1.,max(0.,p[15]-age))
+    reactor=p[13]*(ramp_up*ramp_up*(3-2*ramp_up))*(ramp_down*ramp_down*(3-2*ramp_down))
+    available=max(0.,min(solar+reactor,p[5])-p[4])
     if available<p[6]:return 0.
     fraction=1.
     if p[12]>0:
@@ -97,7 +106,8 @@ def _propagate(y0,edges,controls,p,step_days,mu,fast_coasts=True):
         duration=edges[j+1]-edges[j]
         if fast_coasts:
             no_command=controls[j]@controls[j]<1e-28
-            no_power=thrust_capacity(np.linalg.norm(y[:3]),edges[j],p)==0 and y[:3]@y[3:6]>0
+            future_reactor=p[13]>0 and p[11]+edges[j]<p[14]+1 and p[11]+edges[j+1]>p[14]
+            no_power=not future_reactor and thrust_capacity(np.linalg.norm(y[:3]),edges[j],p)==0 and y[:3]@y[3:6]>0
             if no_command or no_power:
                 coast,rmin=_coast(y,duration,mu)
                 # Outbound motion cannot regain solar power before aphelion.

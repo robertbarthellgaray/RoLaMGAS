@@ -30,7 +30,7 @@ def request(candidate,config,runs,days=30.,objective='inclination',inclination_t
         warm_plan=dict(nodes=copy.deepcopy(plan['nodes']),warm_controls=controls),cutoff_jd_tdb=options.get('cutoff_jd_tdb'),thrust_windows_fraction=options.get('thrust_windows_fraction'))
     original=config.get('electric_search') or {};c3=report['launch_c3_km2_s2']
     search=dict(target=plan['nodes'][-1]['body'],target_object=options.get('target_object'),start_jd_tdb=windows[0][0],end_jd_tdb=windows[0][1],
-        minimum_c3=original.get('minimum_c3',max(5.,c3*.8)),maximum_c3=original.get('maximum_c3',min(250.,c3*1.2+1)),
+        minimum_c3=original.get('minimum_c3',max(0.,c3*.8)),maximum_c3=original.get('maximum_c3',min(250.,c3*1.2+1)),
         max_flight_years=original.get('max_flight_years',(dates[-1]-dates[0]+2*days)/365.25+.01),max_arrival_vinf_kms=original.get('max_arrival_vinf_kms',max(1.,report['arrival_vinf_kms']*1.2)),
         compute_backend=options.get('compute_backend','auto'),cpu_workers=options.get('cpu_workers',1),launch_step_days=max(1.,days),max_attempts=5,
         search_iterations=80,polish_iterations=40,objective=objective,seed_id=seed['id'],families=[],local_seed=seed,date_windows_jd=windows,

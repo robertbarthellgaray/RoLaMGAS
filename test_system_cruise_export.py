@@ -37,7 +37,7 @@ class CruiseExportTests(unittest.TestCase):
     def tearDown(self):self.f.tearDown()
     def prepared(self):return prepare(self.f.old,self.report,self.f.rows,self.q,self.f.root/'cache')
     def test_whole_mission_timeline_keeps_exact_source_files_and_charges_capture(self):
-        request=dict(study_folder=str(self.f.old),cache='unused',options=dict(model='RTG',patch_planet=False,moon_ids=[]))
+        request=dict(study_folder=str(self.f.old),cache='unused',options=dict(model='RTG',patch_planet=True,moon_ids=[]))
         with patch('system_ops_export.make_patches',side_effect=fake_patches):result=build(request,self.f.root/'package',lambda *a,**kw:None,lambda:False)
         m=result['manifest'];self.assertTrue(m['complete_mission']);self.assertTrue(m['options']['patch_planet']);self.assertEqual(m['start_jd_tdb'],self.f.start-10)
         self.assertEqual(m['system_start_jd_tdb'],self.f.start);self.assertTrue(m['frame_handoff']['passed']);self.assertAlmostEqual(m['frame_handoff']['capture_burn_mps'],900.)
@@ -71,8 +71,32 @@ class CruiseExportTests(unittest.TestCase):
         meta=fake_patches(root,'Neptune',[],self.f.start-3,self.f.start+3,None,None,None,None,None,None,parent_anchor=(self.f.start,self.planet),parent_start=self.f.start-10)
         data=np.loadtxt(root/'data/jpl_neptune.xyzv');data[:,1]+=100.;np.savetxt(root/'data/jpl_neptune.xyzv',data,fmt='%.12f')
         with self.assertRaisesRegex(ValueError,'would jump'):verify_handoff(cruise,meta,root,'Neptune')
-    def test_full_mission_export_requires_destination_patch_even_if_old_client_unchecks(self):
-        self.assertTrue(validate_options(dict(patch_planet=False),'Neptune')['patch_planet'])
+    def test_destination_patch_can_be_disabled_without_claiming_celestia_continuity(self):
+        self.assertFalse(validate_options(dict(patch_planet=False),'Neptune')['patch_planet'])
+        request=dict(study_folder=str(self.f.old),cache='unused',options=dict(model='RTG',patch_planet=False,moon_ids=[],cruise_planets=[]))
+        with patch('system_ops_export.make_patches') as make:
+            result=build(request,self.f.root/'unpatched',lambda *a,**kw:None,lambda:False)
+        make.assert_not_called();m=result['manifest'];self.assertEqual(m['planet_moon_patches']['patches'],[])
+        self.assertIsNone(m['frame_handoff']['passed']);self.assertTrue(m['frame_handoff']['source_continuity_passed']);self.assertFalse(m['frame_handoff']['celestia_frame_verified'])
+        with zipfile.ZipFile(self.f.root/'unpatched'/result['package_filename']) as z:
+            self.assertIn('Destination patch disabled',z.read(result['addon_name']+'/README.txt').decode())
+
+    def test_cruise_planet_selection_is_independent_of_destination(self):
+        request=dict(study_folder=str(self.f.old),cache='unused',options=dict(model='RTG',patch_planet=False,moon_ids=[],cruise_planets=['Earth']))
+        events=[dict(body='Earth',julian_date_tdb=self.f.start-5),dict(body='Venus',julian_date_tdb=self.f.start-4)]
+        source=json.loads((self.baseline/'integration_report.json').read_text());source['ephemeris_sources'].update(Earth=[],Venus=[])
+        # Nonempty provenance so the selected planet reaches the patch builder.
+        source['ephemeris_sources'].update(Earth=[dict(raw_file='earth')],Venus=[dict(raw_file='venus')]);atomic_json(self.baseline/'integration_report.json',source)
+        with patch('celestia_playback.event_epochs',return_value=(events,[])),patch('system_ops_export.make_patches',return_value=dict(patches=[])) as make:
+            result=build(request,self.f.root/'selected',lambda *a,**kw:None,lambda:False)
+        self.assertEqual(make.call_count,1);self.assertEqual(make.call_args.args[1],'Earth');self.assertTrue(make.call_args.args[7]['patch_planet'])
+        self.assertFalse(result['manifest']['options']['patch_planet'])
+
+    def test_cruise_planet_validation_and_default(self):
+        self.assertIsNone(validate_options({},'Neptune')['cruise_planets'])
+        self.assertEqual(validate_options(dict(cruise_planets=['Earth','Earth','Neptune']),'Neptune')['cruise_planets'],['Earth'])
+        for value in ['Earth',['not-a-planet'],[None]]:
+            with self.assertRaisesRegex(ValueError,'valid cruise'):validate_options(dict(cruise_planets=value),'Neptune')
 
 
 if __name__=='__main__':unittest.main()

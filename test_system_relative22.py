@@ -116,7 +116,7 @@ class MoonPatchTests(unittest.TestCase):
         catalog=dict(objects=[dict(name='Titania',parent='Sol/Uranus',properties={'EllipticalOrbit':'EllipticalOrbit { Period 8.7 SemiMajorAxis 436000 }'})])
         package=self.root/'package';(package/'data').mkdir(parents=True);(package/'reports').mkdir()
         with patch('system_ops_ephemerides.load',return_value=(None,provenance)),patch('system_ops_ephemerides.load_parent',side_effect=AssertionError('unrequested planet download')),patch('planet_moon_patch.templates',return_value=catalog):
-            result=make_patches(package,'Uranus',[dict(name='Titania',gm=226.9)],JD0+1,JD0+2,self.root,{},dict(patch_planet=False,step_minutes=None),lambda *a,**kw:None,lambda:False,[])
+            result=make_patches(package,'Uranus',[dict(name='Titania',gm=226.9)],JD0+1,JD0+2,self.root,{},dict(patch_planet=False,step_minutes=None,patch_profile='precision'),lambda *a,**kw:None,lambda:False,[])
         rows=np.loadtxt(package/'data/jpl_titania.xyzv');expected=spline_states(spline,(rows[:,0]-JD0)*DAY)
         np.testing.assert_allclose(rows[:,1:],expected,atol=.001,rtol=0)
         self.assertEqual(result['patches'][0]['center'],'Sol/Uranus')

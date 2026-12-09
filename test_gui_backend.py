@@ -32,19 +32,19 @@ class GuiBackendTests(unittest.TestCase):
             self.assertEqual(snapshot['limits']['search_objective'],'outer_time')
             self.assertIs(snapshot['limits']['prefer_outbound_encounters'],False)
 
-    def test_old_low_c3_rows_are_removed_before_hydration_and_render_queue(self):
+    def test_only_invalid_energy_rows_are_removed_before_hydration_and_render_queue(self):
         from gui import App
         with tempfile.TemporaryDirectory() as folder,patch('gui.HERE',Path(folder)):
             app=App();root=app.folder('legacy');root.mkdir()
-            rows=[dict(id=f'{i:012x}',launch_c3_km2_s2=c3,status='passes_configured_patched_conic_screen') for i,c3 in enumerate((0.,4.999,6.25,20.))]
-            (root/'live.json').write_text(json.dumps(dict(candidates=rows,distinct_accepted=4)))
+            rows=[dict(id=f'{i:012x}',launch_c3_km2_s2=c3,status='passes_configured_patched_conic_screen') for i,c3 in enumerate((-1.,float('nan'),0.,4.999,6.25,20.))]
+            (root/'live.json').write_text(json.dumps(dict(candidates=rows,distinct_accepted=6)))
             (root/'request.json').write_text(json.dumps(dict(min_c3=0)))
             with patch.object(app,'_register_render_run'),patch.object(app,'_hydrate_render_row',side_effect=lambda name,q,c:q) as hydrate:
                 live=app.snapshot('legacy')['live']
-            self.assertEqual([q['launch_c3_km2_s2'] for q in live['candidates']],[6.25,20.])
+            self.assertEqual([q['launch_c3_km2_s2'] for q in live['candidates']],[0.,4.999,6.25,20.])
             self.assertEqual(live['excluded_below_hard_c3_floor'],2)
-            self.assertEqual(live['distinct_accepted'],2)
-            self.assertEqual(hydrate.call_count,2)
+            self.assertEqual(live['distinct_accepted'],4)
+            self.assertEqual(hydrate.call_count,4)
             app.render_runs={'legacy':0.}
             (root/'live.json').write_text(json.dumps(dict(candidates=rows[:2])))
             with patch.object(app,'_hydrate_render_row',side_effect=AssertionError('Low energy candidate was queued')):
@@ -135,7 +135,9 @@ class GuiBackendTests(unittest.TestCase):
     def test_small_body_lookup_still_loads_orbital_metadata(self):
         lookup={'signature':{'version':'1.1'},'result':[{'spkid':'20000001','name':'1 Ceres','pdes':'A801 AA','type':'asteroid (integrated barycenter)'}]}
         sb={'object':{'fullname':'1 Ceres (A801 AA)','spkid':'20000001','des':'1','orbit_class':{'name':'Main-belt asteroid'}},'orbit':{'elements':[{'name':'a','value':'2.77'}]}}
-        with patch('horizons_targets.request_json',side_effect=[lookup,sb]):
+        # Capture-model tests may already have registered Ceres as a measured
+        # primary. This case specifically exercises a fresh small-body lookup.
+        with patch.dict('ephemeris.BODIES',{k:v for k,v in BODIES.items() if 'Ceres' not in k},clear=True),patch('horizons_targets.request_json',side_effect=[lookup,sb]):
             result=resolve('Ceres')
         self.assertEqual(result['command'],'1;')
         self.assertEqual(result['semimajor_axis_au'],2.77)

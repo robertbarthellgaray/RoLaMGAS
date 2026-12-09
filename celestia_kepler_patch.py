@@ -63,25 +63,37 @@ def parse_orbit(text):
     return {key:float(re.search(r'\b'+key+r'\s+([-+.0-9eE]+)',text)[1]) for key in FIELDS}
 
 
-def create_patch(root,body,props,epochs,jpl_state,mu,sources,half_days=3.):
+def create_patch(root,body,props,epochs,jpl_state,mu,sources,half_days=3.,*,center='Sol',one_period=False):
     """Restore the original Celestia orbit between short independent windows."""
     epochs=sorted(set(map(float,epochs)))
     if not epochs:raise ValueError('Keplerian patch needs an encounter epoch')
     old='\n'.join(props.values());spin='\n'.join(v for k,v in props.items() if k not in ('OrbitFrame','EllipticalOrbit','CustomOrbit'))
-    windows=[];text=[]
+    windows=[];text=[];previous_end=-math.inf
     for i,t in enumerate(epochs):
-        start=max(t-half_days,(epochs[i-1]+t)/2 if i else -math.inf);end=min(t+half_days,(t+epochs[i+1])/2 if i+1<len(epochs) else math.inf)
-        original=np.asarray(jpl_state(t));elements=from_state(original,t,mu);ellipse=orbit_text(elements);serialized=parse_orbit(ellipse)
+        original=np.asarray(jpl_state(t));elements=from_state(original,t,mu)
+        period_days=elements['Period']*365.25;half=period_days/2 if one_period else half_days
+        start=max(t-half,(epochs[i-1]+t)/2 if i else -math.inf);end=min(t+half,(t+epochs[i+1])/2 if i+1<len(epochs) else math.inf)
+        # Celestia uses AU/years for solar children, km/days for planetary children.
+        written=dict(elements)
+        if center!='Sol':written['SemiMajorAxis']*=AU;written['Period']*=365.25
+        ellipse=orbit_text(written);serialized=parse_orbit(ellipse)
+        if center!='Sol':serialized['SemiMajorAxis']/=AU;serialized['Period']/=365.25
         rendered=state_at(serialized,t);dp=float(np.linalg.norm(rendered[:3]-original[:3]));dv=float(np.linalg.norm(rendered[3:]-original[3:])*1000)
         if dp>.001 or dv>.001:raise ValueError(f'{body} Keplerian state conversion failed the 1 m / 1 mm/s epoch check')
         checks=np.linspace(start,end,25);drift=np.array([state_at(serialized,x)-jpl_state(x) for x in checks])
-        windows.append(dict(epoch_jd_tdb=t,start_jd_tdb=start,end_jd_tdb=end,elements=elements,state_km_kms=original.tolist(),
+        windows.append(dict(epoch_jd_tdb=t,start_jd_tdb=start,end_jd_tdb=end,elements=elements,celestia_elements=written,state_km_kms=original.tolist(),
+            orbital_period_days=period_days,requested_window_days=2*half,overlap_clipped=(end-start)<2*half-1e-8,
             epoch_position_residual_km=dp,epoch_velocity_residual_mps=dv,maximum_checked_drift_km=float(np.linalg.norm(drift[:,:3],axis=1).max()),
             maximum_checked_velocity_drift_mps=float(np.linalg.norm(drift[:,3:],axis=1).max()*1000)))
-        text.extend([f' {{ Ending {start:.12f}\n{old}\n }}',f' {{ Ending {end:.12f}\n OrbitFrame {{ EclipticJ2000 {{ Center "Sol" }} }}\n{ellipse}\n{spin}\n }}'])
+        # Adjacent fitted windows need no zero-duration stock-orbit phase.
+        if start>previous_end+1e-10:text.append(f' {{ Ending {start:.12f}\n{old}\n }}')
+        text.append(f' {{ Ending {end:.12f}\n OrbitFrame {{ EclipticJ2000 {{ Center "{center}" }} }}\n{ellipse}\n{spin}\n }}')
+        previous_end=end
     text.append(' {\n'+old+'\n }');file='jpl_'+body.casefold()+'_patch.ssc'
-    (Path(root)/file).write_text(f'# Encounter-local osculating orbit; JPL state exact at epoch. AU, Julian years, degrees.\nModify "{body}" "Sol"\n{{\n Timeline [\n'+'\n'.join(text)+'\n ]\n}\n',encoding='utf-8')
-    return dict(body=body,center='Sol',model='encounter_osculating_keplerian',files=[file],windows=windows,start_jd_tdb=windows[0]['start_jd_tdb'],end_jd_tdb=windows[-1]['end_jd_tdb'],
+    units='AU, Julian years' if center=='Sol' else 'km, days'
+    (Path(root)/file).write_text(f'# Encounter-local osculating orbit; JPL state exact at epoch. {units}, degrees.\nModify "{body}" "{center}"\n{{\n Timeline [\n'+'\n'.join(text)+'\n ]\n}\n',encoding='utf-8')
+    return dict(body=body,center=center,model='encounter_osculating_keplerian',files=[file],windows=windows,start_jd_tdb=windows[0]['start_jd_tdb'],end_jd_tdb=windows[-1]['end_jd_tdb'],
+        one_orbital_period_per_encounter=one_period,
         rows=0,maximum_active_rows=0,ephemeris_sources={body:sources},original_properties=props,
         note='Original Celestia orbit outside each window. JPL position and velocity matched at each encounter epoch; two-body drift increases away from epoch. Celestia low-e fixed-iteration phase bias corrected.')
 
@@ -96,7 +108,9 @@ def patch_state(patch,root,epoch):
         for block in re.findall(r'\bEllipticalOrbit\s*\{[^{}]*\}',text):
             try:elements=parse_orbit(block)
             except (AttributeError,TypeError):continue
-            if elements['Epoch']==window['epoch_jd_tdb']:return state_at(elements,epoch)
+            if elements['Epoch']==window['epoch_jd_tdb']:
+                if patch.get('center','Sol')!='Sol':elements['SemiMajorAxis']/=AU;elements['Period']/=365.25
+                return state_at(elements,epoch)
         raise ValueError('The written SSC has no matching encounter orbit')
     from scipy.interpolate import CubicHermiteSpline
     parts=patch.get('playback_chunks')

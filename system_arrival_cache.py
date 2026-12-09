@@ -30,7 +30,8 @@ def validate(folder,request,parent,altitude):
     state=json.loads((folder/'arrival_state.json').read_text(encoding='utf-8'))
     q=json.loads(Path(request['candidate_file']).read_text(encoding='utf-8'))
     if not report.get('numerical_validation_passed') or report.get('source_candidate_sha256')!=sha(request['candidate_file']):raise ValueError('Cached arrival belongs to a different or unvalidated candidate')
-    if report.get('candidate_id')!=q['id'] or state.get('body')!=parent:raise ValueError('Cached arrival body/identity mismatch')
+    from moon_targets import canonical_parent
+    if report.get('candidate_id')!=q['id'] or canonical_parent(state.get('body'))!=parent:raise ValueError('Cached arrival body/identity mismatch')
     y=np.r_[state['position_km'],state['velocity_kms']]
     if y.shape!=(6,) or not np.isfinite(y).all() or not math.isfinite(state['epoch_jd_tdb']):raise ValueError('Invalid cached incoming state')
     if abs(np.linalg.norm(y[:3])-BODIES[parent][2]-altitude)>.001:raise ValueError('Cached arrival altitude differs')
@@ -42,7 +43,7 @@ def validate(folder,request,parent,altitude):
     recorded=report.get('arrival_state')
     if recorded is not None and recorded!=state:raise ValueError('Cached incoming state differs from its validated report')
     if not (folder/'trajectory.xyzv').is_file():raise ValueError('Cached arrival trajectory is missing')
-    return state
+    return dict(state,body=parent)
 
 
 def remember(folder,request,parent,altitude):

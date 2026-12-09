@@ -9,7 +9,9 @@ __device__ void cross3(const double *a,const double *b,double *c){c[0]=a[1]*b[2]
 __device__ double capacity(double r,double t,const double *p){
  double degradation=p[10]==0?1.:pow(1-p[10],(p[11]+fmax(0.,t))/365.25);
  double solar=p[3]*degradation/(r*r);
- double available=fmax(0.,fmin(solar,p[5])-p[4]); if(available<p[6])return 0.;
+ double age=p[11]+fmax(0.,t),up=fmin(1.,fmax(0.,age-p[14])),down=fmin(1.,fmax(0.,p[15]-age));
+ double reactor=p[13]*up*up*(3-2*up)*down*down*(3-2*down);
+ double available=fmax(0.,fmin(solar+reactor,p[5])-p[4]); if(available<p[6])return 0.;
  double fraction=1.; if(p[12]>0){double x=fmin(1.,fmax(0.,(available-p[6])/p[12]));fraction=x*x*(3-2*x);}
  return fraction*p[7]*fmin(p[0],2*p[2]*available/(9.80665*p[1]));
 }
@@ -61,13 +63,14 @@ extern "C" __global__ void propagate_trials(const double *starts,const double *e
  int trial=blockIdx.x*blockDim.x+threadIdx.x;if(trial>=trials)return;
  double mass=vehicle[8];status[trial]=0;
  for(int leg=0;leg<legs;leg++){
-  int q=trial*legs+leg;double p[13],y[8];for(int i=0;i<13;i++)p[i]=vehicle[i];p[8]=fmax(mass,p[9]);p[11]=ages[q];
+  int q=trial*legs+leg;double p[16],y[8];for(int i=0;i<16;i++)p[i]=vehicle[i];p[8]=fmax(mass,p[9]);p[11]=ages[q];
   for(int i=0;i<3;i++){y[i]=starts[q*6+i]/AU;y[i+3]=starts[q*6+i+3]*DAY/AU;}y[6]=1;y[7]=0;
   double minimum=norm3(y);
   for(int j=0;j<counts[q];j++){
    double a=edges[q*(width+1)+j],b=edges[q*(width+1)+j+1],duration=b-a;
    const double *u=controls+(q*width+j)*3;bool no_command=dot3(u,u)<1e-28;
-   bool no_power=capacity(norm3(y),a,p)==0 && dot3(y,y+3)>0;
+   bool future_reactor=p[13]>0 && p[11]+a<p[14]+1 && p[11]+b>p[14];
+   bool no_power=!future_reactor && capacity(norm3(y),a,p)==0 && dot3(y,y+3)>0;
    if(no_command || no_power){double out[8],rmin;
     if(!coast(y,duration,mu,out,rmin)){status[trial]=1;return;}
     double energy=dot3(y+3,y+3)/2-mu/norm3(y),period=1e300;
