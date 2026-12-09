@@ -174,7 +174,12 @@ class SystemOpsWorkerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root,request=self.inputs(folder);observed=[]
             def runner(q,out,progress,cancel):
-                time.sleep(.07);observed.append(json.loads((out/'status.json').read_text())['elapsed_seconds']);return {}
+                deadline=time.monotonic()+2.
+                elapsed=0.
+                while elapsed<=.025 and time.monotonic()<deadline:
+                    time.sleep(.01)
+                    elapsed=json.loads((out/'status.json').read_text())['elapsed_seconds']
+                observed.append(elapsed);return {}
             execute(request,runner,.01)
             self.assertGreater(observed[0],.025)
 

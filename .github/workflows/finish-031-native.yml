@@ -1,0 +1,92 @@
+name: Finish approved 0.3.1 native downloads
+on:
+  workflow_run:
+    workflows: [Build native downloads]
+    types: [completed]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  finish:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      NATIVE_RUN: ${{ github.event.workflow_run.id }}
+      BUILD_SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+      - name: Verify approved runtime source has not changed
+        run: |
+          python3 - <<'PY'
+          import ast,subprocess
+          from pathlib import Path
+          approved='96720c9928f150fdf7f666532e492d2d727437cf'
+          assert subprocess.check_output(['git','rev-parse','rolamgas-v0.3.1'],text=True).strip()==approved
+          assert "APP_VERSION='0.3.1'" in Path('app_paths.py').read_text()
+          modules=next(ast.literal_eval(n.value) for n in ast.parse(Path('build_release.py').read_text()).body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='MODULES' for t in n.targets))
+          normalize=lambda b:b.replace(b'\r\n',b'\n')
+          for name in modules:
+              assert normalize(Path(name+'.py').read_bytes())==normalize(subprocess.check_output(['git','show',approved+':'+name+'.py'])),name
+          files=subprocess.check_output(['git','diff','--name-only',approved,'HEAD'],text=True).splitlines()
+          assert all(f.startswith(('test_','tools/test_','.github/','docs/')) or f in ('README.md','PUBLIC_README.md') for f in files),files
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          pattern: rolamgas-macos-*
+          merge-multiple: true
+          path: native
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          name: rolamgas-linux-amd64
+          path: native
+      - name: Attach checked native packages and preserve published Windows
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,subprocess
+          from pathlib import Path
+          repo=os.environ['GITHUB_REPOSITORY'];tag='rolamgas-v0.3.1'
+          api=lambda path:json.loads(subprocess.check_output(['gh','api',f'repos/{repo}/'+path],text=True))
+          release=api('releases/tags/'+tag);assert not release['draft']
+          existing={a['name']:a for a in release['assets']};windows='RoLaMGAS-0.3.1-Windows.zip';source='RoLaMGAS-source.zip'
+          assert existing[windows]['digest']=='sha256:3f547a17aa645997cdcb064c8d8dae684143c17ee8dfc3727cf4ae726270a224'
+          assert existing[source]['digest']=='sha256:9a80caee103af4b47564d9a786c13fc75b3a5880dea3660c983c6e8b7908a0e2'
+          metadata={n:dict(bytes=existing[n]['size'],sha256=existing[n]['digest'].removeprefix('sha256:')) for n in (windows,source)}
+          for platform in ('macos-arm64','macos-amd64','linux-amd64'):
+              name='rolamgas_0.3.1_amd64.deb' if platform=='linux-amd64' else 'RoLaMGAS-0.3.1-'+platform+'.dmg'
+              path=Path('native')/name;manifest=json.loads((Path('native')/('release_manifest-'+platform+'.json')).read_text());expected=manifest[name]
+              assert hashlib.sha256(path.read_bytes()).hexdigest()==expected['sha256'] and path.stat().st_size==expected['bytes']
+              if name in existing:assert existing[name]['digest']=='sha256:'+expected['sha256']
+              else:subprocess.run(['gh','release','upload',tag,str(path),'--repo',repo],check=True)
+              metadata[name]=expected
+          out=Path('.build/final-native');out.mkdir(parents=True)
+          (out/'SHA256SUMS.txt').write_text(''.join(v['sha256']+'  '+k+'\n' for k,v in metadata.items()))
+          (out/'release_verification.json').write_text(json.dumps(dict(version='0.3.1',source_sha='96720c9928f150fdf7f666532e492d2d727437cf',native_build_sha=os.environ['BUILD_SHA'],native_build_run=int(os.environ['NATIVE_RUN']),runtime_source_verified=True,windows_preserved=True,assets=metadata),indent=2)+'\n')
+          subprocess.run(['gh','release','upload',tag,str(out/'SHA256SUMS.txt'),str(out/'release_verification.json'),'--repo',repo,'--clobber'],check=True)
+          release=api('releases/tags/'+tag);assets={a['name']:a for a in release['assets']}
+          for name,v in metadata.items():assert assets[name]['digest']=='sha256:'+v['sha256'] and assets[name]['size']==v['bytes']
+          body=release['body'];body=body.split('\n\n',1)[1] if body.startswith('**Windows v0.3.1 and matching GPL source') else body
+          body='**Windows, Apple Silicon / Intel Mac, Linux and matching GPL source are available.**\n\n'+body
+          subprocess.run(['gh','api','--method','PATCH',f'repos/{repo}/releases/'+str(release['id']),'--input','-'],input=json.dumps(dict(body=body)),text=True,check=True)
+          PY
+      - name: Update website native download links
+        run: |
+          git fetch origin main
+          git switch --detach origin/main
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('docs/index.html');s=p.read_text();s=s.replace('0.3.0','0.3.1').replace('Windows v0.3.1 · Mac and Linux v0.3.1','v0.3.1 · Windows, Apple Silicon / Intel Mac, and Linux').replace('Windows is v0.3.1; Mac and Linux remain v0.3.1 while their new packages finish verification.','All platforms are v0.3.1.');p.write_text(s)
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/index.html
+          git diff --cached --quiet || git commit -m 'Link verified Mac and Linux v0.3.1 downloads'
+          git push origin HEAD:main
