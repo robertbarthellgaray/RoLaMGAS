@@ -3,7 +3,8 @@ import {publicLibraryQualityReason} from '../docs/library_policy.js';
 import {targetEphemeris} from './target_ephemeris.mjs';
 import {exportStore} from './export_store.mjs';
 import {missionStore} from './mission_store.mjs';
-const KEYS=['propulsion_mode','electric_signature','electric','schema_version','engine_version','sequence','body_ids','dates_jd_tdb','branches','dsm_controls','classification','solved_at','metrics','segments','id'];
+import {validateLunar} from './lunar_record.mjs';
+const KEYS=['lunar_solution','lunar_preview','propulsion_mode','electric_signature','electric','schema_version','engine_version','sequence','body_ids','dates_jd_tdb','branches','dsm_controls','classification','solved_at','metrics','segments','id'];
 const METRICS=['launch_c3_km2_s2','total_dsm_kms','arrival_vinf_kms','duration_years','max_vinf_mismatch_mps'];
 function number(value,min,max){if(typeof value!=='number'||!Number.isFinite(value)||value<min||value>max)throw Error('Invalid numeric field');return value;}
 function exact(value,keys){if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).some(k=>!keys.includes(k)))throw Error('Unknown record field');}
@@ -16,15 +17,16 @@ export function selectionScore(record){const m=record.metrics,d=record.dates_jd_
 export async function validate(input){
  exact(input,KEYS);
  if(input.schema_version!==1||!['pass','yellow'].includes(input.classification))throw Error('Only pass/yellow science records are accepted');
- if(!/^(?:Me|dv|dV|[EVMJSUNX]){2,30}$/.test(input.sequence))throw Error('Invalid sequence');
+ if(!/^(?:Mo|Me|dv|dV|[EVMJSUNX]){2,30}$/.test(input.sequence))throw Error('Invalid sequence');
  if(typeof input.engine_version!=='string'||!/^[0-9A-Za-z.+-]{1,32}$/.test(input.engine_version))throw Error('Invalid engine version');
- const electric=input.propulsion_mode==='electric';
+ const electric=input.propulsion_mode==='electric',lunar=input.sequence.includes('Mo');
+ if(lunar&&electric||!lunar&&(input.lunar_solution!==undefined||input.lunar_preview!==undefined))throw Error('Finite lunar data needs a Moon route');
  if(input.propulsion_mode!==undefined&&!electric)throw Error('Unsupported propulsion mode');
  const ids=input.body_ids,dates=input.dates_jd_tdb,branches=input.branches;
  if(!Array.isArray(ids)||ids.length<2||ids.length>16||!ids.every(v=>typeof v==='string'&&/^-?\d{1,12}$/.test(v)))throw Error('Invalid body IDs');
  if(!Array.isArray(dates)||dates.length!==ids.length)throw Error('Invalid epochs');
  dates.forEach((n,i)=>{number(n,2300000,2700000);if(i&&n<=dates[i-1])throw Error('Unordered epochs');});
- if(!Array.isArray(branches)||branches.length!==(electric?0:ids.length-1))throw Error('Invalid branches');
+ if(!Array.isArray(branches)||branches.length!==(electric?0:ids.length-(lunar?2:1)))throw Error('Invalid branches');
  branches.forEach(b=>{if(!Array.isArray(b)||![2,3].includes(b.length)||!Number.isInteger(b[0])||b[0]<0||b[0]>16||typeof b[1]!=='boolean'||(b.length===3&&typeof b[2]!=='boolean'))throw Error('Invalid branch');});
  if(!Array.isArray(input.dsm_controls)||input.dsm_controls.length>ids.length-1)throw Error('Invalid DSM controls');
  let previous=-1;
@@ -48,10 +50,11 @@ export async function validate(input){
   e.timeline.forEach(t=>{exact(t,['start_jd_tdb','end_jd_tdb','engine_state']);number(t.start_jd_tdb,dates[0]-.001,dates.at(-1)+.001);number(t.end_jd_tdb,t.start_jd_tdb,dates.at(-1)+.001);if(!['ON','OFF'].includes(t.engine_state))throw Error('Invalid engine state');});
   electricData=e;
  }else if(input.electric!==undefined||input.electric_signature!==undefined)throw Error('Finite-thrust data needs electric mode');
- const key={...(electric?{propulsion_mode:'electric',electric_signature:input.electric_signature}:{}),sequence:input.sequence,body_ids:ids,dates_jd_tdb:dates,branches,dsm_controls:controls};
+ const lunarData=lunar?validateLunar(input):{};
+ const key={...(electric?{propulsion_mode:'electric',electric_signature:input.electric_signature}:{}),sequence:input.sequence,body_ids:ids,dates_jd_tdb:dates,branches,dsm_controls:controls,...(lunar?{lunar_solution:lunarData.lunar_solution}:{})};
  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(canonical(key))));
  const id=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
- return {...key,...(electric?{electric:electricData}:{}),schema_version:1,engine_version:input.engine_version,classification:input.classification,solved_at:new Date(time).toISOString(),metrics,segments,id};
+ return {...key,...(lunar?{lunar_preview:lunarData.lunar_preview}:{}),...(electric?{electric:electricData}:{}),schema_version:1,engine_version:input.engine_version,classification:input.classification,solved_at:new Date(time).toISOString(),metrics,segments,id};
 }
 function headers(origin){return {'Content-Type':'application/json; charset=utf-8','Access-Control-Allow-Origin':origin||'*','Access-Control-Allow-Methods':'GET,POST,PUT,OPTIONS','Access-Control-Allow-Headers':'Content-Type,X-RoLaMGAS-Metadata','Vary':'Origin','X-Content-Type-Options':'nosniff'};}
 function response(value,status=200,origin='',extra={}){return new Response(JSON.stringify(value),{status,headers:{...headers(origin),...extra}});}
@@ -96,9 +99,16 @@ export default {async fetch(request,env,ctx){
     WHERE (excluded.classification='pass' AND candidates.classification='yellow')
      OR (excluded.classification=candidates.classification AND
       (excluded.selection_score<candidates.selection_score OR
-       (excluded.selection_score=candidates.selection_score AND excluded.id<candidates.id)))`;
-   for(const r of records)await env.DB.prepare(sql).bind(r.id,r.body_ids.at(-1),r.sequence,r.dates_jd_tdb[0],r.dates_jd_tdb.at(-1),r.metrics.launch_c3_km2_s2,r.classification,r.solved_at,now,JSON.stringify(r),encounterKey(r),selectionScore(r)).run();
-   return response({accepted:records.length,ids:records.map(r=>r.id)},200,origin);
+       (excluded.selection_score=candidates.selection_score AND excluded.id<candidates.id))) RETURNING id`;
+   const ids=[];
+   for(const r of records){
+    const saved=await env.DB.prepare(sql).bind(r.id,r.body_ids.at(-1),r.sequence,r.dates_jd_tdb[0],r.dates_jd_tdb.at(-1),r.metrics.launch_c3_km2_s2,r.classification,r.solved_at,now,JSON.stringify(r),encounterKey(r),selectionScore(r)).first();
+    // An older/worse duplicate must link a shared tour to the retained source,
+    // rather than acknowledge an ID which was never inserted.
+    const kept=saved||await env.DB.prepare('SELECT id FROM candidates WHERE encounter_key=?1').bind(encounterKey(r)).first();
+    if(!kept)throw Error('Source candidate was not retained');ids.push(kept.id);
+   }
+   return response({accepted:records.length,ids},200,origin);
   }
   if(request.method==='GET'){
    if(url.searchParams.has('resolve_id')){
