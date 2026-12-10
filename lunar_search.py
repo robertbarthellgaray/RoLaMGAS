@@ -81,7 +81,7 @@ def candidate(result,route,config,solar,moon):
     dsms=[dict(b,leg_index=b['leg_index']+1) for b in result.get('dsms',[])];total=sum(b['magnitude_kms'] for b in dsms);peak=max((b['magnitude_kms'] for b in dsms),default=0.)
     energy=p['launch_c3_km2_s2'];duration=(dates[-1]-dates[0])/365.25
     ceiling=c3_ceiling(route['bodies'],config)
-    passed=(config['launch_jd'][0]<=dates[0]<=config['launch_jd'][1] and config['effective_min_c3']<=energy<=ceiling
+    passed=(result['feasible'] and config['launch_jd'][0]<=dates[0]<=config['launch_jd'][1] and config['effective_min_c3']<=energy<=ceiling
         and duration<=config['max_years'] and result['arrival_vinf_kms']<=config['max_arrival_vinf_kms']
         and all(f['passes_turn_screen'] and f['passes_speed_tolerance'] for f in flies))
     window=config.get('arrival_window_jd');arrival_violation=bool(window and not window[0]<=dates[-1]<=window[1])
@@ -128,7 +128,7 @@ def card_data(q,ep,cancel=None):
     return dict(q,paths=paths,planet_paths=orbits)
 
 
-def run(config,routes,output,resume=False,stop_file=None,managed=False,reference_limit=None,geometry_limit=None):
+def run(config,routes,output,resume=False,stop_file=None,managed=False,reference_limit=None,geometry_limit=None,database_gate=None):
     from mission_search import run as chemical_run,normalize,resolve_route,load_database,get_ephemerides,prepare
     from live_gallery import LiveGallery
     output=Path(output);output.mkdir(parents=True,exist_ok=True);began=time.monotonic()
@@ -152,6 +152,24 @@ def run(config,routes,output,resume=False,stop_file=None,managed=False,reference
         live.update(summary,dict(state='stopped' if cancel() else 'finished' if final else 'running',completed_jobs=completed,
             compute_stage=message,elapsed_seconds=time.monotonic()-began),final=final)
     publish('Preparing lunar departure route startersâ€¦')
+    from community import download_candidates,CommunitySync
+    lunar_routes=[r for r in routes if r.get('lunar_departure')]
+    online=download_candidates(config,lunar_routes,ep,stop_file=stop_file)
+    for group,key in ((saved,'accepted'),(near,'near_misses')):
+        known={q['id'] for q in saved+near}
+        group.extend(q for q in online[key] if q['id'] not in known)
+    publish('Verified saved lunar routes; preparing local search.')
+    if database_gate is not None:
+        matches=[q for q in saved if q.get('community_source')]
+        report=dict(passing_matches=len(matches),online_matches=sum(q['community_source']['library']=='online' for q in matches),
+            bundled_matches=sum(q['community_source']['library']=='bundled' for q in matches),online_status=online['online_status'],
+            downloaded_records=online['downloaded_records'],all_user_limits_revalidated=True)
+        atomic_json(output/'database_first.json',report)
+        proceed=database_gate(report);report['cpu_search_started']=bool(proceed);atomic_json(output/'database_first.json',report)
+        if not proceed:
+            publish('Using independently verified repository Moon routes; local optimizer skipped.',final=True)
+            return output/'index.html'
+    sharing=CommunitySync(config,lunar_routes)
     try:
         for route in [r for r in routes if r.get('lunar_departure')]:
             if cancel():break
@@ -161,6 +179,7 @@ def run(config,routes,output,resume=False,stop_file=None,managed=False,reference
                     if old:
                         for group in (saved,near):group[:]=[row for row in group if row['id']!=old['id']]
                     (saved if q['status'].startswith('passes') else near).append(q)
+                    sharing.offer(q)
                     publish(route['id']+': connected paired lunar–Earth return found.')
                 search_route(config,route,ep,output,cancel,publish,accept_pair)
                 completed+=1
@@ -227,11 +246,13 @@ def run(config,routes,output,resume=False,stop_file=None,managed=False,reference
                         if best is not None:
                             for group in (saved,near):group[:]=[row for row in group if row['id']!=best['id']]
                         best=q;(saved if q['status'].startswith('passes') else near).append(q)
+                        sharing.offer(q)
                         publish(f'{route["id"]}: connected lunar route found; continuing other geometriesâ€¦')
                     except (ValueError,RuntimeError,OverflowError,ZeroDivisionError) as exc:
                         log_attempt(outcome='error',message=str(exc));continue
                 completed+=1
     finally:
+        sharing.close(wait_seconds=15.)
         publish('Lunar search stopped; saved candidates retained.' if cancel() else 'Lunar search complete.',final=True)
         if not managed:
             cards=[]

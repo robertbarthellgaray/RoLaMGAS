@@ -47,6 +47,8 @@ def materialize(record,config,route,ep):
     from horizons_targets import register_target
     r=checked(record);s=r['lunar_solution'];ref=s['reference'];paired=s['model_kind']=='lunar_earth_pair'
     if route['id']!=r['sequence']:raise ValueError('Imported lunar sequence differs from settings')
+    if s['moon_altitude_km']+1e-5<config['lunar_flyby_altitude_km']:raise ValueError('Saved Moon flyby is below the current lunar altitude floor')
+    if not paired and abs(s['parking_altitude_km']-config['lunar_parking_altitude_km'])>.1:raise ValueError('Saved lunar departure uses a different parking altitude')
     register_target(dict(name='Moon',id='301',command='301',kind='natural_satellite',parent_body='Earth'))
     epoch=(ref['dates_jd_tdb'][1]-1 if paired else ref['dates_jd_tdb'][0]+4)+s['controls'][0]
     relative=cached_vectors(config['cache'],'Moon',epoch-8,epoch+8,.125,lambda *a,**kw:None,lambda:False,399)

@@ -46,7 +46,7 @@ class LunarSearchTests(unittest.TestCase):
         self.assertTrue(q['status'].startswith('passes'));self.assertEqual(q['bodies'],['Earth','Moon','Venus'])
         self.assertEqual(q['flybys'][0]['event_index'],1);self.assertAlmostEqual(q['flybys'][0]['conservative_equal_speed_altitude_km'],100)
         self.assertEqual(q['launch_c3_km2_s2'],q['lunar_departure']['patch']['launch_c3_km2_s2'])
-        self.assertIsNone(public_record(q,c,route))  # Old schema would discard the finite Moon stage.
+        self.assertIsNone(public_record(q,c,route))  # This fixture omits the original replay reference and preview.
 
     def test_minimum_c3_still_applies_to_moon_candidates(self):
         q,_,_=self.fixture_candidate(6)

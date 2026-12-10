@@ -9,6 +9,7 @@ from ephemeris import BODIES,atomic_json
 from network import tls_context
 
 MAX_BYTES=512000
+MAX_BATCH_BYTES=240000
 SETTINGS=DATA_ROOT/'community_settings.json'
 
 
@@ -97,7 +98,9 @@ def quality(q,c):
 
 def public_record(q,c,route):
     """Never serialize a request, candidate wholesale, paths, names or run IDs."""
-    if q.get('lunar_departure'):return None  # Requires a shared-record format retaining the finite lunar stage.
+    if q.get('lunar_departure'):
+        from lunar_community import public_record as lunar_record
+        return lunar_record(q,c,route)
     if q.get('propulsion_mode')=='electric':
         from electric_community import record
         return record(q,c,route)
@@ -124,6 +127,20 @@ def public_record(q,c,route):
     key={k:record[k] for k in ('sequence','body_ids','dates_jd_tdb','branches','dsm_controls')}
     record['id']=hashlib.sha256(json.dumps(key,sort_keys=True,separators=(',',':'),allow_nan=False).encode()).hexdigest()
     return record
+
+
+def candidate_batches(records):
+    """Bound bytes as well as count: finite lunar previews are larger records."""
+    batch=[]
+    for record in records:
+        trial=batch+[record]
+        size=len(json.dumps(dict(candidates=trial),separators=(',',':'),allow_nan=False).encode())
+        if batch and (len(trial)>10 or size>MAX_BATCH_BYTES):
+            yield batch;batch=[]
+        batch.append(record)
+        if len(json.dumps(dict(candidates=batch),separators=(',',':'),allow_nan=False).encode())>MAX_BATCH_BYTES:
+            raise ValueError('Finite lunar record exceeds the community upload limit')
+    if batch:yield batch
 
 
 def exchange(url,payload=None):
@@ -179,7 +196,8 @@ def download_candidates(c,routes,ep,stop_file=None):
     records=[]
     if pref['endpoint']:
         target=str((c.get('target_object') or {}).get('id') or BODIES[c['target']][0])
-        params=dict(target=target,min_c3=c['effective_min_c3'],max_c3=c['max_c3'],launch_start=c['launch_jd'][0],launch_end=c['launch_jd'][1],max_arrival_vinf=c['max_arrival_vinf_kms'],max_years=c['max_years'],limit=100)
+        params=dict(target=target,min_c3=c['effective_min_c3'],max_c3=c['max_c3'],launch_start=c['launch_jd'][0],launch_end=c['launch_jd'][1],max_arrival_vinf=c['max_arrival_vinf_kms'],max_years=c['max_years'],limit=2 if any(r.get('lunar_departure') for r in routes) else 100)
+        if routes and all(r.get('lunar_departure') for r in routes):params['sequences']=','.join(r['id'] for r in routes)
         cursors=set()
         try:
             while True:
@@ -200,22 +218,27 @@ def download_candidates(c,routes,ep,stop_file=None):
     try:bundled=json.loads((RESOURCE_ROOT/'community_seed_catalog.json').read_text(encoding='utf-8')).get('candidates',[])
     except (OSError,ValueError):bundled=[]
     records.extend(dict(record,seed_source='bundled') for record in bundled)
-    models={r['id']:Model(r,c,ep) for r in routes};seen=set();slots={}
+    models={r['id']:Model(r,c,ep) for r in routes if not r.get('lunar_departure')}
+    lunar_routes={r['id']:r for r in routes if r.get('lunar_departure')};seen=set();slots={}
     for record in records:
         if stop_file and Path(stop_file).exists():raise InterruptedError('Stopped while verifying database matches')
         try:
             if record.get('id') in seen:continue
-            model=models.get(record.get('sequence'))
-            if model is None:continue
-            x,branches=record_variables(record,model)
-            q=model.evaluate(x,branches)
-            q.update(status='passes_configured_patched_conic_screen' if model.accepted(q) else 'near_miss_not_accepted',
-                     screening_residual_norm=float(np.linalg.norm(model.residual(x,branches))),discovered_unix=time.time(),
+            model=models.get(record.get('sequence'));route=lunar_routes.get(record.get('sequence'))
+            if route and record.get('lunar_solution'):
+                from lunar_transfer import materialize
+                q=materialize(record,c,route,ep);passes=q.get('status','').startswith('passes');residual=q['lunar_departure']['maximum_velocity_gap_mps']
+            elif model and not record.get('lunar_solution'):
+                x,branches=record_variables(record,model);q=model.evaluate(x,branches)
+                passes=model.accepted(q);residual=float(np.linalg.norm(model.residual(x,branches)))
+            else:continue
+            q.update(status='passes_configured_patched_conic_screen' if passes else 'near_miss_not_accepted',
+                     screening_residual_norm=residual,discovered_unix=time.time(),
                      community_source=dict(id=record.get('id'),library=record.get('seed_source'),revalidated=True,submitted_classification=record.get('classification')))
             if quality(q,c)=='red':continue
             key=encounter_key(record)
             rank=record_rank(dict(metrics=q,dates_jd_tdb=q['dates_jd_tdb'],classification=quality(q,c),id=record.get('id','')))
-            if key not in slots or rank<slots[key][0]:slots[key]=(rank,q,model.accepted(q))
+            if key not in slots or rank<slots[key][0]:slots[key]=(rank,q,passes)
             seen.add(record.get('id'))
         except (ValueError,KeyError,TypeError,RuntimeError,AssertionError,OverflowError,ZeroDivisionError):continue
     accepted=[q for rank,q,passes in slots.values() if passes];near=[q for rank,q,passes in slots.values() if not passes]
@@ -330,8 +353,8 @@ class CommunitySync:
                 except queue.Empty:break
             with self.lock:
                 batch=[r for r in batch if self.pending.get(r['id']) is r]
-            for offset in range(0,len(batch),10):
-                part=batch[offset:offset+10];pref=settings()
+            for part in candidate_batches(batch):
+                pref=settings()
                 if not pref['share_candidates'] or pref['endpoint']!=self.endpoint:continue
                 with self.lock:
                     # Recheck immediately before sending; a prefix or earlier batch
@@ -362,7 +385,7 @@ class CommunitySync:
                     with self.lock:
                         for record in part:
                             if self.pending.get(record['id']) is record:self.pending.pop(record['id'],None);self.pending_index.remove(record)
-    def close(self):
-        self.stop.set();self.thread.join(timeout=1.)
+    def close(self,wait_seconds=1.):
+        self.stop.set();self.thread.join(timeout=wait_seconds)
         if self.suppressed or self.coalesced:
             print(f'Community sharing: {self.suppressed} nearby/repeated candidates skipped; {self.coalesced} queued improvements coalesced. Local results unchanged.',flush=True)

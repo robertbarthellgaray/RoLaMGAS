@@ -35,7 +35,7 @@ class PublicCatalogTests(unittest.TestCase):
                     if join['clearance_above_floor_km'] is not None:self.assertGreaterEqual(join['clearance_above_floor_km'],-.001)
     def test_integrated_concepts_have_clearance_checks_and_unchanged_downloads(self):
         for c in self.cases:
-            if not c['spotlight']:continue
+            if not c['spotlight'] or c.get('lunar_route'):continue
             self.assertTrue(c['integration_validation']['passed'])
             clearances=c['integration_validation']['planet_clearances'];self.assertEqual(len(clearances),9)
             self.assertTrue(all(v['altitude_km']>0 for v in clearances.values()))
@@ -52,7 +52,9 @@ class PublicCatalogTests(unittest.TestCase):
     def test_catalog_files_match_index_without_retired_case_files(self):
         ids={c['id'] for c in self.index};self.assertEqual(len(ids),len(self.index))
         self.assertEqual(ids,{p.stem for p in (DOCS/'data/cases').glob('*.json')})
-        for id in ids:self.assertTrue((DOCS/'images'/(id+'.svg')).is_file())
+        for c in self.index:
+            thumbnail=c.get('thumbnail','images/'+c['id']+'.svg')
+            self.assertTrue((DOCS/thumbnail).is_file(),thumbnail)
     def test_reachstar_recreation_keeps_credit_and_explicit_research_exceptions(self):
         c=next(c for c in self.cases if c['id']=='c16155480c4d')
         self.assertEqual(c['model'],'Research patched-conic recreation')

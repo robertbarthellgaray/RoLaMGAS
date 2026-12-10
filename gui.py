@@ -495,10 +495,11 @@ class App:
         if record is None:raise ValueError('Rechecked trajectory does not meet public screening rules')
         from trajectory_prefixes import public_records
         records=public_records(verified,c,route);ids=[]
-        for i in range(0,len(records),10):ids.extend(exchange(pref['endpoint']+'/v1/candidates',dict(candidates=records[i:i+10])).get('ids',[]))
+        from community import candidate_batches
+        for batch in candidate_batches(records):ids.extend(exchange(pref['endpoint']+'/v1/candidates',dict(candidates=batch)).get('ids',[]))
         receipt=dict(ids=ids)
-        if record['id'] not in receipt.get('ids',[]):raise ValueError('No matching server receipt; please retry')
-        result=dict(record_id=record['id'],prefixes_submitted=len(records)-1,message=f'Submitted to the community library with {len(records)-1} eligible planet-ending prefixes. Same-day duplicates keep the preferred representative.')
+        if len(ids)!=len(records) or any(not isinstance(i,str) or not re.fullmatch(r'[a-f0-9]{64}',i) for i in ids):raise ValueError('No matching server receipt; please retry')
+        result=dict(record_id=ids[0],prefixes_submitted=len(records)-1,message=f'Submitted to the community library with {len(records)-1} eligible planet-ending prefixes. Same-day duplicates keep the preferred representative.')
         atomic_json(root/'community_upload.json',result)
         return result
 

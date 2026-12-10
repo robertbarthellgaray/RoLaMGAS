@@ -93,7 +93,7 @@ class WebsiteTransferTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'Confirm'):app.share_candidate('share_test',q['id'])
             with patch('community.settings',return_value=dict(share_candidates=False,endpoint='https://example.com')):
                 with self.assertRaisesRegex(ValueError,'Enable'):app.share_candidate('share_test',q['id'],True)
-            with patch('community.settings',return_value=dict(share_candidates=True,endpoint='https://example.com')),patch('gui.get_ephemerides',return_value=EventEphemerides()),patch('community.exchange',side_effect=lambda url,payload:dict(ids=[payload['candidates'][0]['id']])) as upload:
+            with patch('community.settings',return_value=dict(share_candidates=True,endpoint='https://example.com')),patch('gui.get_ephemerides',return_value=EventEphemerides()),patch('community.exchange',side_effect=lambda url,payload:dict(ids=[r['id'] for r in payload['candidates']])) as upload:
                 receipt=app.share_candidate('share_test',q['id'],True)
                 self.assertEqual(len(receipt['record_id']),64);self.assertTrue((root/'community_upload.json').exists())
                 record=upload.call_args.args[1]['candidates'][0]

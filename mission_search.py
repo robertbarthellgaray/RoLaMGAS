@@ -689,7 +689,7 @@ def planned_jobs(c, routes):
 def run(c, routes, output, resume=False, stop_file=None, managed=False, checkpoint_seed=None, database_gate=None):
     if any(r.get('lunar_departure') for r in routes):
         from lunar_search import run as run_lunar
-        return run_lunar(c,routes,output,resume=resume,stop_file=stop_file,managed=managed)
+        return run_lunar(c,routes,output,resume=resume,stop_file=stop_file,managed=managed,database_gate=database_gate)
     from presentation import publish
     from live_gallery import LiveGallery
     output = Path(output).resolve()

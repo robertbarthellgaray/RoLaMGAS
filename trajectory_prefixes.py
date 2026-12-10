@@ -28,6 +28,8 @@ def public_records(q,config,route):
     parent=public_record(q,config,route)
     if parent is None:return []
     records=[parent]
+    # Solar-only prefix reconstruction would drop the finite Moon encounter.
+    if q.get('lunar_departure'):return records
     class EventStates:
         def state(self,body,date):
             for event in q.get('events',[]):
