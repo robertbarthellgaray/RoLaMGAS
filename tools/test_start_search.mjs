@@ -3,6 +3,7 @@ const source=fs.readFileSync(new URL('../gui.js',import.meta.url),'utf8').split(
 function form(mode='planet'){
  const elements={};for(const id of ['planet','customSequences','eventWindows','minC3','maxC3','c3SeedBoundary','missionProfile','launchStart','launchEnd','tolerance','maxDsm','maxSingleDsm','maxPoweredFlyby','maxArrival','maxYears','chemicalBackend','workers','batches','seed','samples','starts','branches','nfev','keep','cadence','objective','costStarts','customMin','customMax','arrivalDate','arrivalTolerance','transferDirection','poweredFlybys','formMessage'])elements[id]={value:'1',checked:false};
  Object.assign(elements,{planet:{value:'Jupiter'},minC3:{value:'6.25'},maxC3:{value:'100'},customSequences:{value:''},eventWindows:{value:''},customMin:{value:'30'},customMax:{value:'18262.5'},routes:{querySelectorAll:()=>[{value:'EJ'}]},altitudes:{querySelectorAll:()=>[]}});
+ Object.assign(elements,{lunarEarthGapHours:{value:'48'},lunarParkingAltitude:{value:'200'},lunarFlybyAltitude:{value:'100'}});
  const selector={value:mode},ctx=vm.createContext({document:{getElementById:id=>elements[id],querySelector:()=>selector},structuredClone});vm.runInContext(source,ctx);
  vm.runInContext("state.target={name:'Pluto Barycenter',id:'9',command:'9'};state.preset={custom_leg_days:[30,18262.5]}",ctx);
  return {elements,selector,run:s=>vm.runInContext(s,ctx)};
