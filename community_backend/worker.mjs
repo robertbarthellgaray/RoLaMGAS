@@ -130,6 +130,11 @@ export default {async fetch(request,env,ctx){
    values.push(vinf);where.push("json_extract(payload,'$.metrics.arrival_vinf_kms')<=?"+values.length);
    values.push(years);where.push("json_extract(payload,'$.metrics.duration_years')<=?"+values.length);
    if(target!=='all'){values.push(target);where.push('target=?'+values.length)}
+   if(p.has('sequences')){
+    const sequences=[...new Set(p.get('sequences').split(','))];
+    if(!sequences.length||sequences.length>100||sequences.some(s=>!/^(?:Mo|Me|dv|dV|[EVMJSUNX]){2,30}$/.test(s)))throw Error('Invalid sequence filter');
+    const slots=sequences.map(s=>{values.push(s);return '?'+values.length});where.push('sequence IN ('+slots.join(',')+')');
+   }
    if(p.has('cursor')){
     const cursor=JSON.parse(p.get('cursor'));
     if(!Array.isArray(cursor)||cursor.length!==2||!iso(cursor[0])||typeof cursor[1]!=='string'||!/^[a-f0-9]{64}$/.test(cursor[1]))throw Error('Invalid cursor');

@@ -31,3 +31,13 @@ test('lunar IDs include finite controls and keep ordinary chemical identity unch
  assert.notEqual((await validate(a)).id,(await validate(b)).id);
  const c=summaryFor(await validate(a));assert.equal(c.target,'Jupiter');assert.ok(c.sequence.includes('Mo'));
 });
+test('sequence-filtered lookup avoids paging through unrelated Jupiter routes',async()=>{
+ const env=localEnv();try{
+  await post(env,[fixture('early'),fixture('paired')]);
+  const get=async sequences=>worker.fetch(new Request('https://example.test/v1/candidates?target=599&sequences='+encodeURIComponent(sequences)),env);
+  assert.equal((await(await get('EMoVEEJ')).json()).candidates.length,1);
+  assert.equal((await(await get('EMoVEEJ,EdvMoEVdvEdvEdvJ')).json()).candidates.length,2);
+  assert.equal((await(await get('EJ')).json()).candidates.length,0);
+  assert.equal((await get("EJ');DROP TABLE candidates;--")).status,400);
+ }finally{env.database.close();}
+});
