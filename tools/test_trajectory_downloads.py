@@ -15,7 +15,23 @@ class DownloadTests(unittest.TestCase):
         index=json.loads((DOCS/'data/index.json').read_text())
         for row in index['cases']:
             with self.subTest(candidate=row['id']):
-                c=json.loads((DOCS/'data/cases'/(row['id']+'.json')).read_text());files=c['trajectory_files']
+                c=json.loads((DOCS/'data/cases'/(row['id']+'.json')).read_text())
+                if c.get('lunar_route'):
+                    # Lunar cases hand off exact numeric controls to the app;
+                    # they do not offer a planet-center XYZV as a finite flyby.
+                    from lunar_transfer import checked
+                    record=checked(c['desktop_record'])
+                    self.assertEqual(record['body_ids'][1],'301')
+                    self.assertEqual(len(record['dates_jd_tdb']),len(c['events']))
+                    self.assertAlmostEqual(record['metrics']['launch_c3_km2_s2'],c['c3'])
+                    self.assertFalse(c.get('trajectory_files',{}).get('finite_radius',False))
+                    self.assertTrue(c['paths'])
+                    self.assertAlmostEqual(c['paths'][0]['start'],c['start'])
+                    self.assertAlmostEqual(c['paths'][-1]['end'],c['end'])
+                    for path in c['paths']:
+                        points=np.asarray(path['points']);self.assertEqual(points.shape[1],3);self.assertTrue(np.isfinite(points).all());self.assertGreater(path['end'],path['start'])
+                    continue
+                files=c['trajectory_files']
                 for key in ['csv','xyzv']:
                     file=DOCS/files[key];self.assertEqual(hashlib.sha256(file.read_bytes()).hexdigest(),files[key+'_sha256'])
                 a=np.loadtxt(DOCS/files['csv'],delimiter=',',skiprows=1,encoding='utf-8');b=np.loadtxt(DOCS/files['xyzv'],comments='#',encoding='utf-8')
