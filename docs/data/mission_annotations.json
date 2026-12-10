@@ -801,6 +801,12 @@
       "featured_priority": 9,
       "moon_tour_available": true,
       "note": "Interplanetary cruise with a saved 44-flyby Neptune-system tour. Preliminary patched-conic recreation; not a validation of the proposed mission."
+    },
+    "5682f71a09fa": {
+      "label": "JUICE \u00b7 date-matched lunar\u2013Earth reconstruction",
+      "mission_kind": "reconstruction",
+      "featured_priority": 5,
+      "note": "Date-matched RoLaMGAS reconstruction of ESA JUICE, not the operational flight trajectory. Finite Moon\u2013Earth encounter independently replayed; later planet assists are asymptotic. C3 6.974 km\u00b2/s\u00b2; 428.986 m/s of explicitly modeled cruise burns, including two added correction maneuvers to close the fixed-date Lambert legs. A fourth DSM control converged to effectively zero. No n-body validation, Jupiter capture or moon tour is claimed."
     }
   }
 }

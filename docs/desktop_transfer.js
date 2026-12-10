@@ -3,6 +3,7 @@ const ids={Mercury:'199',Venus:'299',Earth:'399',Mars:'499',Jupiter:'599',Saturn
 const iso=jd=>{const us=Math.round((jd-2440587.5)*86400*1e6),seconds=Math.floor(us/1e6);return new Date(seconds*1000).toISOString().slice(0,19)+'.'+String(us-seconds*1e6).padStart(6,'0');};
 export function transferDocument(c,label=''){
  let record=c.community_record||c.desktop_record||null;
+ if(record?.lunar_solution){const dates=record.dates_jd_tdb;return {format:'rolamgas-search-options',schema_version:1,app_version:'0.3.2',settings:{target:c.target,sequences:[c.sequence],launch_start:iso(dates[0]-1),launch_end:iso(dates[0]+1),min_c3:0,max_c3:Math.max(30,c.c3+1),max_years:Math.max(20,c.years+1),max_arrival_vinf_kms:Math.max(20,c.vinf+1),lunar_flyby_altitude_km:record.lunar_solution.moon_altitude_km,lunar_parking_altitude_km:record.lunar_solution.parking_altitude_km},trajectory:record,source_candidate_id:c.id,display_name:String(label||c.title||c.sequence).slice(0,100)};}
  const dates=record?.dates_jd_tdb||c.events.map(e=>e.jd),bodies=c.bodies,target=bodies.at(-1);
  const controls=record?.dsm_controls||[],branches=record?.branches;
  // Public notation may use P/Er for readability; desktop custom targets use X.

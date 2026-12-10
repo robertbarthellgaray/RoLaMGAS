@@ -1,3 +1,4 @@
+import {hasMoonTour,tourSummary,reportFromMission} from './moon_tour_details.js?v=20261209';
 import {comparisonMarker} from './chart_markers.js?v=20261206electric';
 import {engineEvents} from './propulsion_events.js?v=20261204engine';
 import {libraryProgress,selectionLoading} from './library_progress.js?v=20261120local-loading';
@@ -6,18 +7,18 @@ import {combinedMismatch} from './mismatch_screen.js?v=20261119motion';
 import {sharedExportDownloads,appendSharedExports} from './export_downloads.js?v=20261119r2';
 import {targetMotion,targetPosition,loadTargetMotion} from './target_motion.js?v=20261119motion';
 import './launch_energy_review.js?v=20261118energy2';
-import {ObservatoryScene} from './observatory_scene.js?v=20261122grey';
+import {ObservatoryScene} from './observatory_scene.js?v=20261209textures3';
 import {openLibraryCache} from './library_cache.js?v=20261116live';
 import {launchVariantKey,nearDuplicate} from './near_duplicates.js?v=20261115pdf';
 import {historicalMatch} from './historical_labels.js?v=20261108b';
 import {matchesGallery,featuredOrder} from './gallery_filters.js?v=20261113a';
 import {publicationDate} from './publication_dates.js?v=20261110b';
-import {transferDocument,finiteRadiusDownload} from './desktop_transfer.js?v=20261112e';
+import {transferDocument,finiteRadiusDownload} from './desktop_transfer.js?v=20261210lunar';
 import './mission_metrics.js?v=20261122silverbird';
 import {planetPanel,smallBodyCards,smallBodyBriefing} from './world_guide.js?v=20261116live';
 import {summaryFor,caseFor,thumbnailFor,trajectoryText,fetchUpdates,bodyName,registerBodyNames,matchesBodyLabel} from './community.js?v=20261204electric2';
 import {CATEGORIES,bodyCategory,encounterDayKey,betterDuplicate,launchYear,sequenceColors,registerBodyCategories,registerBodyPhysical,resolveAlias,filterStateFromHash,filterHash,missionFiltersFromHash,withMissionFilters,chartSettingsFromHash,withChartSettings} from './library_analysis.js?v=20261116live';
-import {trimAlternatives,groupLaunches,launchTimestamp,clearlyDominates,monthlyDirectUranus} from './library_curation.js?v=20261123monthly';
+import {trimAlternatives,groupLaunches,launchTimestamp,clearlyDominates,monthlyDirectUranus,monthlyDirectSaturn} from './library_curation.js?v=20261209saturn';
 import {storedMismatch,estimateFlybys,FLYBY_BODIES} from './flyby_diagnostics.js?v=20261112d';
 const $ = (id) => document.getElementById(id);
 const loading=libraryProgress($('library-loading'),[$('comparison-loading')]);
@@ -26,6 +27,7 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({'
 const fmt = (n, digits = 2) => Number(n).toLocaleString('en-US', {minimumFractionDigits: digits, maximumFractionDigits: digits});
 const colors = ['#79d8f1', '#ffd08a', '#8ae3bd', '#b4aeff', '#ff9f9a', '#9ed2ff'];
 const catalog = [];
+let countedCatalog=[];
 const openLaunchGroups=new Set();
 const nearLaunches=new Map();let libraryRemovals={},libraryWarnings={};
 const missionNames=(()=>{try{const data=JSON.parse(localStorage.getItem('rolamgas-mission-names')||'{}');return data&&typeof data==='object'&&!Array.isArray(data)?Object.fromEntries(Object.entries(data).filter(([id,label])=>typeof label==='string'&&label.length<=100)):{}}catch{return {}}})();
@@ -43,6 +45,8 @@ let planetEphemerides=null,planetLoad=null,animatePlanets=false,encounterBody=nu
 let exportingPdf=false;
 let pdfObjectUrl=null;
 let currentInferiors=new Map();
+let libraryPaintPending=false;
+function paintSharedLibrary(){if(playing){libraryPaintPending=true;return;}libraryPaintPending=false;updateCounts();renderList(null,{passive:true});}
 let destination = 'Jupiter', smallBodyTarget = 'All', selected = null, requestVersion = 0, playing = false, lastTick = 0, fraction = 0;
 const selectedSequences=new Set();
 let yaw = -.35, pitch = .65, zoom = 1, view = '3d', framePending = false;
@@ -66,12 +70,12 @@ function category(c){return bodyCategory(c.target,c.target_id)}
 function makeDestinations() {
   const targets = ['All', 'Mercury', 'Venus', ...(catalog.some(c=>c.target==='Earth')?['Earth']:[]), 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', ...CATEGORIES.filter(t=>t!=='Other bodies'||catalog.some(c=>category(c)===t))];
   $('destinations').innerHTML = targets.map(t => {
-    const n = catalog.filter(c => targetMatches(c, t)).length;
+    const n = countedCatalog.filter(c => targetMatches(c, t)).length;
     return `<button type="button" data-target="${escapeHtml(t)}" aria-pressed="${t === destination}">${escapeHtml(t)}<span>${n}</span></button>`;
   }).join('');
   const grouped=CATEGORIES.includes(destination);
   $('small-body-options').hidden = !grouped;
-  const bodyRows=catalog.filter(c=>targetMatches(c));
+  const bodyRows=countedCatalog.filter(c=>targetMatches(c));
   $('small-body-options').innerHTML = grouped?smallBodyCards(bodyRows,smallBodyTarget,destination,bodyPhysical,$('body-sort').value):'';
   $('body-sort-control').hidden=!grouped;
   const planet=planetPanel(destination,bodyRows.length,globalThis.MissionMetrics.bodies[destination]?.[0]);
@@ -94,7 +98,7 @@ function targetRows(){return catalog.filter(c=>(!encounterBody||c.bodies.include
 function matchingRows(ignoreSequence=false){
  const search=$('search').value.trim().toLowerCase().replace(/\s+/g,'');
  return targetRows().filter(c=>matchesGallery(c,$('mission-kind').value)&&(ignoreSequence||!selectedSequences.size||selectedSequences.has(c.sequence))&&`${missionName(c)} ${c.id} ${c.title} ${c.sequence} ${c.bodies.join(' ')} ${c.launch_date} ${c.arrival_date}`.toLowerCase().replace(/\s+/g,'').includes(search)
-  &&c.classification!=='red'&&(c.classification!=='yellow'||$('include-yellow').checked)&&c.c3<=maximum('max-c3')&&c.vinf<=maximum('max-vinf')&&c.burns_mps<=maximum('max-burns')&&c.years<=maximum('max-years')&&launchYear(c)>=minimumYear()&&launchYear(c)<=maximumYear());
+  &&(!$('moon-tours-only').checked||hasMoonTour(c))&&c.classification!=='red'&&(c.classification!=='yellow'||$('include-yellow').checked)&&c.c3<=maximum('max-c3')&&c.vinf<=maximum('max-vinf')&&c.burns_mps<=maximum('max-burns')&&c.years<=maximum('max-years')&&launchYear(c)>=minimumYear()&&launchYear(c)<=maximumYear());
 }
 function screenMismatch(c,record=c.community_record||c.desktop_record||sharedRecords.get(c.id)){
  const result=combinedMismatch(c,record,planetEphemerides);c.mismatch_screen=result;
@@ -107,13 +111,19 @@ function renderPlanetContext(){
  banner.querySelector('span').textContent=encounterBody?'Routes visiting '+encounterBody+' · all destinations':'';
  if(!observatory?.following&&!observatory?.followedBody)$('scene-status').textContent=encounterBody?'Showing routes visiting '+encounterBody+(selected?' · destination '+selected.target:''):selected?'Destination: '+selected.target:'';
 }
-function gallerySelection(){
- const all=matchingRows(),protectedIds=new Set(all.filter(c=>missionName(c)||c.featured_priority||c.spotlight).map(c=>c.id));
- const monthly=monthlyDirectUranus(all,protectedIds);
+function curateRows(all){
+ const protectedIds=new Set(all.filter(c=>missionName(c)||c.featured_priority||c.spotlight||hasMoonTour(c)).map(c=>c.id));
+ const uranus=monthlyDirectUranus(all,protectedIds),saturn=monthlyDirectSaturn(uranus.rows,protectedIds);
+ const monthly={rows:saturn.rows,hidden:new Map([...uranus.hidden,...saturn.hidden])};
  const keepMonths=new Set([...protectedIds,...monthly.rows.filter(c=>c.sequence==='EU').map(c=>c.id)]);
  const trimmed=trimAlternatives(monthly.rows,keepMonths);
- return {all,rows:$('show-trimmed').checked?all:trimmed.rows,hidden:new Map([...trimmed.hidden,...monthly.hidden]),inferiors:trimmed.hidden,monthly:monthly.hidden};
+ return {rows:trimmed.rows,hidden:new Map([...trimmed.hidden,...monthly.hidden]),inferiors:trimmed.hidden,monthly:monthly.hidden};
 }
+function gallerySelection(){
+ const all=matchingRows(),curated=curateRows(all);
+ return {...curated,all,rows:$('show-trimmed').checked?all:curated.rows};
+}
+function moonBadge(c,info=false){return hasMoonTour(c)?`<span class="moon-tour-available">☾ MOON TOUR ${info?`<span role="button" tabindex="0" class="moon-tour-info" data-tour-info="${escapeHtml(c.id)}" aria-label="Moon-tour delta-v and encounters" title="Moon-tour delta-v and encounters">ⓘ</span>`:''}</span>`:'';}
 function visibleRows(){return gallerySelection().rows;}
 function energyAdvisoryMarkup(c){const e=c.energy_review||LaunchEnergyReview.review(c,launchEnergyReference);return `<span class="energy-advisory energy-${e.energy_level}" title="${escapeHtml(e.energy_explanation)}">${escapeHtml(e.energy_label)}</span>`;}
 function launchGroupMarkup(group){
@@ -121,12 +131,12 @@ function launchGroupMarkup(group){
  const title=missionName(c)||group.sequence,open=openLaunchGroups.has(group.key)||group.rows.some(c=>c.id===selected?.id);
  if(open)openLaunchGroups.add(group.key);
  return `<details class="launch-group" data-launch-group="${escapeHtml(group.key)}" ${open?'open':''}>
-  <summary><div class="card-preview"><img loading="lazy" src="${c.community?sharedPreview(c.id):`images/${c.id}.svg`}" width="320" height="220" alt="${escapeHtml(group.sequence)} trajectory preview"></div>
+  <summary><div class="card-preview"><img loading="lazy" src="${c.community?sharedPreview(c.id):(c.thumbnail||`images/${c.id}.svg`)}" width="320" height="220" alt="${escapeHtml(group.sequence)} trajectory preview"></div>
   <div class="card-title">${escapeHtml(title)} <b>${escapeHtml(group.month)}</b></div>
-  ${group.rows.some(c=>c.moon_tour_available||c.moon_tours?.length||missionFiles.some(m=>m.kind==='moon_tour'&&missionMatches(c,m)))?'<span class="moon-tour-available">☾ MOON TOUR AVAILABLE</span>':''}<p class="card-subtitle">${escapeHtml(group.target)} · ${escapeHtml(group.sequence)} · ${group.rows.length} ${group.rows.length===1?'variant':'variants'}</p>
+  ${moonBadge(group.rows.find(hasMoonTour))}<p class="card-subtitle">${escapeHtml(group.target)} · ${escapeHtml(group.sequence)} · ${group.rows.length} ${group.rows.length===1?'variant':'variants'}</p>
   <div class="card-metrics"><div><span>C3 · km²/s²</span>${range('c3',1)}</div><div><span>FLIGHT · yr</span>${range('years',1)}</div></div>${group.rows.length===1?energyAdvisoryMarkup(c):`<span class="energy-advisory">${group.rows.filter(c=>['high','extreme'].includes(c.energy_review?.energy_level)).length} of ${group.rows.length} variants have high launch energy</span>`}<span class="group-prompt">Choose an exact departure ▾</span></summary>
-  <div class="launch-variants">${group.rows.map(c=>`<button type="button" class="candidate-card variant-card" data-id="${escapeHtml(c.id)}" aria-pressed="${c.id===selected?.id}" aria-label="Inspect ${escapeHtml(missionName(c)||c.sequence)}, launch ${launchTimestamp(c)}, C3 ${fmt(c.c3)}">
-   ${c.moon_tour_available||c.moon_tours?.length||missionFiles.some(m=>m.kind==='moon_tour'&&missionMatches(c,m))?'<span class="moon-tour-available">☾ MOON TOUR AVAILABLE</span>':''}${missionName(c)?`<strong>${escapeHtml(missionName(c))}</strong>`:''}<time>${launchTimestamp(c)}</time>
+  <div class="launch-variants">${group.rows.map(c=>`<div class="variant-row"><button type="button" class="candidate-card variant-card" data-id="${escapeHtml(c.id)}" aria-pressed="${c.id===selected?.id}" aria-label="Inspect ${escapeHtml(missionName(c)||c.sequence)}, launch ${launchTimestamp(c)}, C3 ${fmt(c.c3)}">
+   ${moonBadge(c,false)}${missionName(c)?`<strong>${escapeHtml(missionName(c))}</strong>`:''}<time>${launchTimestamp(c)}</time>
    <span class="variant-arrival">Arrival ${escapeHtml(c.arrival_date)} · ${fmt(c.years,3)} yr</span>
    <span class="variant-added" title="${escapeHtml(publicationDate(c,publicationHistory).basis)}">Added ${escapeHtml(publicationDate(c,publicationHistory).text)}</span>
    <span class="variant-metrics">C3 ${fmt(c.c3,2)} · Modeled Δv ${fmt(c.burns_mps,0)} m/s · V∞ ${fmt(c.vinf,2)} km/s</span>
@@ -135,9 +145,9 @@ function launchGroupMarkup(group){
    ${c.mismatch_max_mps>100?`<span class="variant-gap">Flyby speed gap up to ${fmt(c.mismatch_max_mps,1)} m/s</span>`:''}
    ${currentInferiors.has(c.id)?'<span class="variant-inferior">Clearly inferior alternative</span>':''}
    ${c.review_warning?'<span class="variant-gap">Needs flyby revalidation</span>':''}${c.mismatch_screen?.red?'<span class="mismatch-red">Red · combined flyby velocity mismatch exceeds 1,000 m/s</span>':''}
-  </button>`).join('')}</div></details>`;
+  </button></div>`).join('')}</div></details>`;
 }
-function renderList(revealId=null) {
+function renderList(revealId=null,{passive=false}={}) {
   if(!galleryReady)return;
   renderPlanetContext();
   const {all,rows,hidden,inferiors,monthly}=gallerySelection(),sort=$('sort').value;
@@ -146,14 +156,14 @@ function renderList(revealId=null) {
   const groups=groupLaunches(rows);
   if(revealId){const index=groups.findIndex(g=>g.rows.some(c=>c.id===revealId));if(index>=0)visibleCount=Math.max(visibleCount,Math.ceil((index+1)/48)*48);}
   $('result-count').textContent = `${rows.length} trajectories · ${groups.length} launch groups`;
-  $('curation-status').textContent=hidden.size?`${hidden.size} alternatives ${$('show-trimmed').checked?'included':'trimmed'} (${monthly.size} extra EU entries; one per launch month). Original files and direct links remain available.`:'No clearly inferior alternatives in this selection.';
+  $('curation-status').textContent=hidden.size?`${hidden.size} alternatives ${$('show-trimmed').checked?'included':'trimmed'} (${monthly.size} similar direct-route entries grouped by launch month). Original files and direct links remain available.`:'No clearly inferior alternatives in this selection.';
   $('candidate-more').hidden=visibleCount>=groups.length;
   $('candidate-more').textContent=`Show ${Math.min(48,Math.max(0,groups.length-visibleCount))} more launch groups (${Math.min(visibleCount,groups.length)} of ${groups.length})`;
   $('candidate-list').innerHTML = rows.length ? groups.slice(0,visibleCount).map(launchGroupMarkup).join('')
     : '<p class="empty">No saved examples match these filters. Try raising a limit, changing launch years or choosing another destination.</p>';
   drawTradeoff(rows);
   renderInferiorNote();
-  if (rows.length && !all.some(c => c.id === selected?.id)&&selected?.classification!=='red') selectCandidate(rows[0].id);
+  if (!passive && rows.length && !all.some(c => canonicalId(c.id) === canonicalId(selected?.id))&&selected?.classification!=='red') selectCandidate(rows[0].id);
 }
 function renderInferiorNote(){
  const note=$('mission-inferior');note.replaceChildren();note.hidden=true;
@@ -285,6 +295,8 @@ function canonicalId(id){return resolveAlias(id,{...duplicateAliases,...curatedA
 function updateLocation(id){const hash=withChartSettings(withMissionFilters(filterHash({target:selectedTarget()||destination,mission:id,launchMin:$('launch-year-min').value,launchMax:$('launch-year-max').value}),{metric:$('chart-y').value,maxYears:$('max-years').value,maxC3:$('max-c3').value,maxVinf:$('max-vinf').value,maxBurns:$('max-burns').value}),webChartOptions());const params=new URLSearchParams(hash.replace(/^#/,''));if(encounterBody)params.set('via',encounterBody);history.replaceState(null,'',`${location.pathname}${location.search}#${params}`)}
 function applyTargetHash(target){if(!target)return false;if(['Pluto','Ceres','Eris','Haumea','Makemake','Arrokoth'].includes(target)){destination='Dwarf planets & TNOs';smallBodyTarget=target;return true}if(CATEGORIES.includes(target)||target==='All'||Object.keys(bodyColors).includes(target)){destination=target;smallBodyTarget='All';return true}const row=catalog.find(c=>c.target===target||(c.target_id&&matchesBodyLabel(c.target_id,target)));if(row){destination=category(row);smallBodyTarget=row.target;return true}return false}
 function setPlaying(value) {
+  if(value===playing)return;
+  if(!value&&libraryPaintPending)setTimeout(paintSharedLibrary,0);
   playing = value;
   $('play').textContent = value ? 'Ⅱ' : '▶';
   $('play').setAttribute('aria-label', value ? 'Pause trajectory' : 'Play trajectory');
@@ -362,6 +374,7 @@ async function selectCandidate(id) {
     const files = c.trajectory_files,finite=finiteRadiusDownload(c);
     $('download-csv').textContent=finite?'Trajectory CSV ↓':'Lambert analysis CSV ↓';
     $('download-xyzv').textContent='Flyby trajectory XYZV ↓';
+    $('moon-tour-details').hidden=!hasMoonTour(c);
     $('download-json').textContent=c.desktop_handoff_source?'Open Saturn seed in desktop app ↓':'Use in desktop app ↓';
     for (const [name,key] of [['download-csv','csv'],['download-xyzv','xyzv'],['download-state-readme','readme'],['download-integration-report','integration_report'],['download-burns','burns']]) {
       const link=$(name); link.hidden=!files?.[key];
@@ -379,7 +392,8 @@ async function selectCandidate(id) {
     if(c.refined_alternative){const id=c.refined_alternative.case_id,a=extra(c.refined_alternative.label,'#mission='+id,false);a.onclick=e=>{e.preventDefault();selectCandidate(id);};}
     extras.hidden=extras.childElementCount===0;
     sharedExportDownloads(c,sharedEndpoint).then(rows=>{if(selected?.id===c.id)appendSharedExports(extras,rows);}).catch(()=>{});
-    if(!finite){$('download-xyzv').hidden=true;$('trajectory-download-note').textContent='Preview / analysis CSV uses ideal Lambert coasts joined at planet centers. For Celestia flybys, choose Use in desktop app, load the downloaded file, then choose Integrate & export to construct finite-radius SOI patches and list their extra burns. RoLaMGAS v0.2.4 loads exact candidates; older clients import the search settings.';}
+    if(c.lunar_route)$('trajectory-download-note').textContent=c.note;
+    if(!finite&&!c.lunar_route){$('download-xyzv').hidden=true;$('trajectory-download-note').textContent='Preview / analysis CSV uses ideal Lambert coasts joined at planet centers. For Celestia flybys, choose Use in desktop app, load the downloaded file, then choose Integrate & export to construct finite-radius SOI patches and list their extra burns. RoLaMGAS v0.2.4 loads exact candidates; older clients import the search settings.';}
     if(c.community_record){$('download-csv').hidden=false;$('download-csv').href='#analysis-csv';}
     if(!finite){$('download-xyzv').removeAttribute('href');$('download-xyzv').removeAttribute('download');}else $('download-xyzv').setAttribute('download','');
     if(![...document.querySelectorAll('.candidate-card')].some(b=>b.dataset.id===c.id))renderList(c.id);
@@ -513,7 +527,7 @@ $('destinations').addEventListener('click', e => {
 });
 $('small-body-options').addEventListener('click',e=>{const b=e.target.closest('[data-small-body]');if(!b)return;if(smallBodyTarget!==b.dataset.smallBody)resetDestinationFilters();pendingHashTarget=null;smallBodyTarget=b.dataset.smallBody;visibleCount=48;makeDestinations();renderList();if(selected)updateLocation(selected.id);});
 $('body-sort').addEventListener('change',makeDestinations);
-$('candidate-list').addEventListener('click', async e => { const b=e.target.closest('[data-id]'); if (b) {await selectCandidate(b.dataset.id);if(matchMedia('(max-width:760px)').matches)$('mission-view').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});} });
+$('candidate-list').addEventListener('click', async e => { const info=e.target.closest('[data-tour-info]');if(info){e.preventDefault();e.stopPropagation();openTourDetails(info.dataset.tourInfo);return;} const b=e.target.closest('[data-id]'); if (b) {await selectCandidate(b.dataset.id);if(matchMedia('(max-width:760px)').matches)$('mission-view').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});} });
 $('candidate-list').addEventListener('toggle',e=>{const group=e.target;if(group.matches?.('[data-launch-group]')&&group.isConnected){if(group.open)openLaunchGroups.add(group.dataset.launchGroup);else openLaunchGroups.delete(group.dataset.launchGroup);}},true);
 for (const id of ['search','max-c3','max-vinf','max-burns','max-years','launch-year-min','launch-year-max']) $(id).addEventListener('input', ()=>{visibleCount=48;renderList();if(selected)updateLocation(selected.id)});
 $('launch-country').addEventListener('change',renderLaunchPerformance);
@@ -527,7 +541,8 @@ function toggleSequenceFilter(sequence){
  [...$('tradeoff-legend').querySelectorAll('[data-sequence]')].find(b=>b.dataset.sequence===sequence)?.focus({preventScroll:true});
 }
 $('tradeoff-legend').addEventListener('click',e=>{const b=e.target.closest('[data-sequence]');if(b)toggleSequenceFilter(b.dataset.sequence)});
-$('include-yellow').addEventListener('change',()=>{visibleCount=48;renderList()});
+for(const id of ['include-yellow','moon-tours-only'])$(id).addEventListener('change',()=>{visibleCount=48;renderList()});
+$('candidate-list').addEventListener('keydown',e=>{if(e.target.matches('[data-tour-info]')&&['Enter',' '].includes(e.key)){e.preventDefault();e.stopPropagation();openTourDetails(e.target.dataset.tourInfo);}});
 $('show-trimmed').addEventListener('change',()=>{visibleCount=48;renderList()});
 $('candidate-more').onclick=()=>{const top=$('candidate-list').scrollTop;visibleCount+=48;renderList();$('candidate-list').scrollTop=top};
 $('community-refresh').onclick=()=>syncShared();
@@ -536,7 +551,7 @@ $('chart-porkchop').onclick=()=>setWebChart({x:'departure',y:'arrival',color:'c3
 $('chart-default').onclick=()=>setWebChart({x:'years',y:'c3',color:'sequence'});
 function selectPoint(e){const point=e.target.closest('[data-candidate]');if(!point)return;if(e.type==='keydown'&&!['Enter',' '].includes(e.key))return;e.preventDefault();selectCandidate(point.dataset.candidate);$('mission-view').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
 $('tradeoff-svg').addEventListener('click',selectPoint);$('tradeoff-svg').addEventListener('keydown',selectPoint);
-function resetDestinationFilters(){encounterBody=null;for(const id of ['search','max-c3','max-vinf','max-burns','max-years','launch-year-min','launch-year-max'])$(id).value='';$('include-yellow').checked=true;$('show-trimmed').checked=false;$('sort').value='recommended';$('mission-kind').value='both';selectedSequences.clear();visibleCount=48;}
+function resetDestinationFilters(){encounterBody=null;for(const id of ['search','max-c3','max-vinf','max-burns','max-years','launch-year-min','launch-year-max'])$(id).value='';$('include-yellow').checked=true;$('moon-tours-only').checked=false;$('show-trimmed').checked=false;$('sort').value='recommended';$('mission-kind').value='both';selectedSequences.clear();visibleCount=48;}
 $('clear-filters').addEventListener('click',()=>{resetDestinationFilters();renderList();if(selected)updateLocation(selected.id);});
 document.querySelector('.projection').addEventListener('click', e => { if (e.target.dataset.view) setView(e.target.dataset.view); });
 $('reset-view').addEventListener('click', () => { zoom=1; setView('3d'); });
@@ -586,6 +601,7 @@ async function exportDesktopCandidate(){
  }catch(error){$('trajectory-download-note').textContent='Could not prepare desktop transfer: '+error.message;}
 }
 $('download-json').addEventListener('click',exportDesktopCandidate);
+$('moon-tour-details').addEventListener('click',()=>{if(selected)openTourDetails(selected.id);});
 $('save-plot').addEventListener('click',()=>{if(selected){const plot=document.createElement('canvas');draw(plot,{width:1280,height:720});plot.toBlob(blob=>{if(blob)downloadBlob(blob,`rolamgas-${selected.id}.png`);});}});
 async function exportPdf(){
  if(!selected||exportingPdf)return;
@@ -642,7 +658,7 @@ function addShared(records){let added=0;for(const record of records)try{
  }
  encounterDays.set(key,{record,id:record.id});neighbors.push({record,id:record.id});nearLaunches.set(launchKey,neighbors);catalog.push(summary);added++;
 }catch{}return added}
-function updateCounts(){if(pendingHashTarget&&applyTargetHash(pendingHashTarget))pendingHashTarget=null;$('total-count').textContent=catalog.length.toLocaleString('en-US');$('destination-count').textContent=new Set(catalog.map(c=>c.target)).size;makeDestinations()}
+function updateCounts(){if(pendingHashTarget&&applyTargetHash(pendingHashTarget))pendingHashTarget=null;countedCatalog=curateRows(catalog.filter(c=>c.classification!=='red')).rows;$('total-count').textContent=countedCatalog.length.toLocaleString('en-US');$('total-count').title='Non-trimmed trajectories; includes yellow candidates';$('destination-count').textContent=new Set(countedCatalog.map(c=>c.target)).size;makeDestinations()}
 async function syncShared(){
  if(sharedBusy||!sharedEndpoint)return;sharedBusy=true;$('community-refresh').disabled=true;loading.live();
  let changed=false,lastPaint=0;
@@ -653,7 +669,7 @@ async function syncShared(){
    onPage:async(records,progress)=>{
     loading.live(progress);
     const added=addShared(records);changed=changed||added>0;
-    if(changed&&performance.now()-lastPaint>1500){updateCounts();renderList();changed=false;lastPaint=performance.now();}
+    if(changed&&performance.now()-lastPaint>1500){paintSharedLibrary();changed=false;lastPaint=performance.now();}
     $('community-status').textContent=`${catalog.length.toLocaleString('en-US')} interactive trajectories · loading live library · ${progress.count.toLocaleString('en-US')} records downloaded in ${progress.pages} pages`;
     if(liveCache)try{await liveCache.save(records,progress);}catch{liveCache=null;}
     await new Promise(resolve=>setTimeout(resolve,0));
@@ -665,7 +681,7 @@ async function syncShared(){
  }catch{
   $('community-status').textContent=`${catalog.length.toLocaleString('en-US')} interactive trajectories · live download interrupted; completed pages retained. Retrying from the last page.`;loading.interrupted(catalog.length);
  }finally{
-  if(changed){updateCounts();renderList();}renderSequenceComparison();
+  if(changed)paintSharedLibrary();renderSequenceComparison();
   sharedBusy=false;$('community-refresh').disabled=false;
  }
 }
@@ -673,7 +689,7 @@ async function syncShared(){
 try {
  loading.start(11);
  const loadSaved=path=>loading.file(fetchJson(path));
- const [data,archive,settings,names,historical,annotations,performance,publications,removals,physical,energyReference]=await Promise.all([loadSaved('data/index.json?v=20261113c'),loadSaved('data/community_seed_catalog.json?v=20261119earth').catch(()=>({candidates:[]})),loadSaved('community_config.json').catch(()=>({})),loadSaved('data/body_names.json?v=20261114names').catch(()=>({})),loadSaved('data/historical_labels.json?v=20261108b').catch(()=>({missions:[]})),loadSaved('data/mission_annotations.json?v=20261204uopname').catch(()=>({missions:{}})),loadSaved('data/launch_performance_curves.json?v=20261122silverbird').catch(()=>null),loadSaved('data/publication_dates.json?v=20261113c').catch(()=>({candidates:{}})),loadSaved('data/library_removals.json?v=20261115pdf').catch(()=>({removed:{}})),loadSaved('data/body_physical.json?v=20261116live').catch(()=>({bodies:{}})),loadSaved('data/launch_energy_reference.json?v=20261118energy2').catch(()=>null)]);
+ const [data,archive,settings,names,historical,annotations,performance,publications,removals,physical,energyReference]=await Promise.all([loadSaved('data/index.json?v=20261210lunar'),loadSaved('data/community_seed_catalog.json?v=20261119earth').catch(()=>({candidates:[]})),loadSaved('community_config.json').catch(()=>({})),loadSaved('data/body_names.json?v=20261114names').catch(()=>({})),loadSaved('data/historical_labels.json?v=20261108b').catch(()=>({missions:[]})),loadSaved('data/mission_annotations.json?v=20261204uopname').catch(()=>({missions:{}})),loadSaved('data/launch_performance_curves.json?v=20261122silverbird').catch(()=>null),loadSaved('data/publication_dates.json?v=20261113c').catch(()=>({candidates:{}})),loadSaved('data/library_removals.json?v=20261115pdf').catch(()=>({removed:{}})),loadSaved('data/body_physical.json?v=20261116live').catch(()=>({bodies:{}})),loadSaved('data/launch_energy_reference.json?v=20261118energy2').catch(()=>null)]);
  loading.preparing();
  await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
  launchEnergyReference=energyReference;bodyPhysical=physical;registerBodyPhysical(physical);registerBodyNames(names);registerBodyCategories(names);historicalProfiles=historical.missions||[];ownerMissions=annotations.missions||{};launchPerformance=performance;publicationHistory=publications.candidates||{};
@@ -683,7 +699,7 @@ try {
  liveCache=await openLibraryCache(archive.received_through||'initial');
  if(liveCache)try{const saved=await liveCache.load();if(saved.records.length){addShared(saved.records);updateCounts();}if(saved.watermark)sharedSince=saved.watermark;if(saved.checkpoint)sharedCheckpoint=saved.checkpoint;}catch{liveCache=null;}
 
- planetEphemerides=await fetchJson('data/planet_playback.json?v=20261111c').catch(()=>null);for(const c of catalog)screenMismatch(c);animatePlanets=Boolean(planetEphemerides);$('animate-planets').disabled=true;
+ planetEphemerides=await fetchJson('data/planet_playback.json?v=20261111c').catch(()=>null);for(const c of catalog)screenMismatch(c);updateCounts();animatePlanets=Boolean(planetEphemerides);$('animate-planets').disabled=true;
  const filters=filterStateFromHash(location.hash),initial=canonicalId(filters.mission||'4d76acaf1f6f');
  $('launch-year-min').value=filters.launchMin;$('launch-year-max').value=filters.launchMax;const missionFilters=missionFiltersFromHash(location.hash);const chartSettings=chartSettingsFromHash(location.hash);for(const [id,key]of [['chart-x','x'],['chart-y','y'],['chart-color','color']])$(id).value=chartSettings[key];for(const [id,key]of [['max-years','maxYears'],['max-c3','maxC3'],['max-vinf','maxVinf'],['max-burns','maxBurns']])$(id).value=missionFilters[key];
  if(filters.target){pendingHashTarget=filters.target;if(applyTargetHash(filters.target))pendingHashTarget=null;makeDestinations()}
@@ -704,11 +720,37 @@ document.fonts?.ready.then(() => requestAnimationFrame(drawSoon));
 
 async function refreshMissionFiles(){
  if(!sharedEndpoint)return;
- try{const data=await fetchJson(sharedEndpoint+'/v1/missions');missionFiles=data.missions||[];for(const c of catalog)annotateMission(c);if(galleryReady)renderList();if(selected)renderMissionFiles(selected);}catch{}
+ try{const data=await fetchJson(sharedEndpoint+'/v1/missions');missionFiles=data.missions||[];for(const c of catalog)annotateMission(c);if(galleryReady)paintSharedLibrary();if(selected)renderMissionFiles(selected);}catch{}
 }
 function missionCanonical(id){const seen=new Set();while(id&&!seen.has(id)){seen.add(id);const next=displayAliases[id]||curatedAliases[id]||duplicateAliases[id];if(!next)break;id=next;}return id;}
 function missionMatches(c,m){return c.id===m.candidate_id||c.desktop_record?.id===m.candidate_id||c.community_record?.id===m.candidate_id||missionCanonical(c.id)===missionCanonical(m.candidate_id);}
 function renderMissionFiles(c){
  let box=document.getElementById('shared-mission-downloads');if(!box){box=document.createElement('div');box.id='shared-mission-downloads';box.className='download-links';document.getElementById('trajectory-download-note').after(box);}
  box.innerHTML=missionFiles.filter(m=>missionMatches(c,m)).map(m=>`<a href="${escapeHtml(sharedEndpoint+'/v1/missions/'+m.id+'.json')}" download>↓ ${m.kind==='moon_tour'?'Complete cruise + moon tour':'Complete electric mission'}${m.flybys?' · '+m.flybys+' flybys':''}</a>`).join('');if(box.childElementCount)box.insertAdjacentHTML('beforeend','<p class="quiet">Complete moon-tour and electric mission JSON imports require the RoLaMGAS v0.3.0 preview or newer.</p>');
+}
+
+let tourDialogToken=0;const tourDetailsCache=new Map();
+async function openTourDetails(id){
+ const c=catalog.find(c=>c.id===id);if(!c)return;
+ let dialog=$('moon-tour-dialog');if(!dialog){dialog=document.createElement('dialog');dialog.id='moon-tour-dialog';dialog.className='moon-tour-dialog';document.body.append(dialog);}
+ const token=++tourDialogToken;dialog.replaceChildren();
+ const close=document.createElement('button');close.textContent='Close';close.onclick=()=>{tourDialogToken++;dialog.close();};dialog.append(close);
+ const title=document.createElement('h2');title.textContent=(missionName(c)||c.sequence)+' · moon tours';dialog.append(title);
+ const content=document.createElement('div');content.textContent='Loading saved tour details…';content.setAttribute('role','status');dialog.append(content);if(!dialog.open)dialog.showModal();
+ const tours=missionFiles.filter(m=>m.kind==='moon_tour'&&missionMatches(c,m));
+ if(!tours.length){content.textContent='A moon tour is associated with this candidate, but its report has not been shared yet.';return;}
+ content.replaceChildren();
+ for(const m of tours){
+  const section=document.createElement('section');section.textContent='Loading tour '+m.id+'…';content.append(section);
+  try{
+   let report=tourDetailsCache.get(m.id);
+   if(!report){report=await reportFromMission(await fetchJson(sharedEndpoint+'/v1/missions/'+m.id+'.json'));tourDetailsCache.set(m.id,report);}
+   if(token!==tourDialogToken)return;
+   const q=tourSummary(report);section.replaceChildren();const h=document.createElement('h3');h.textContent=m.label||m.id;section.append(h);
+   const p=document.createElement('p');p.textContent='Capture Δv: '+(q.capture===null?'not recorded':fmt(q.capture,1)+' m/s')+' · Targeting + patch Δv: '+(q.corrections===null?'not recorded':fmt(q.corrections,1)+' m/s')+' · Total system Δv: '+(q.total===null?'not recorded':fmt(q.total,1)+' m/s');section.append(p);
+   const note=document.createElement('p');note.textContent=q.validated?'Saved numerical checks passed.':'This report does not record completed numerical validation.';section.append(note);
+   const list=document.createElement('ol');for(const e of q.encounters){const item=document.createElement('li');item.textContent=e.body+' · '+(e.date||('JD '+e.jd))+(e.altitude===null?'':' · '+fmt(e.altitude,1)+' km altitude');list.append(item);}section.append(list);
+   const a=document.createElement('a');a.href=sharedEndpoint+'/v1/missions/'+m.id+'.json';a.textContent='Download complete mission JSON ↓';section.append(a);
+  }catch(error){section.textContent='Could not load this tour: '+error.message;}
+ }
 }

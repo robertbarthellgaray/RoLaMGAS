@@ -1,0 +1,186 @@
+RoLaMGAS planet and moon texture credits and licenses
+
+Texture licenses are separate from the GPL application license. No agency endorsement is implied.
+
+Planet textures: Solar System Scope / INOVE
+Source: https://www.solarsystemscope.com/textures/
+Original downloads: https://www.solarsystemscope.com/textures/download/2k_{mercury,venus_atmosphere,earth_daymap,mars,jupiter,saturn,uranus,neptune,moon}.jpg
+License: Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+Original JPEG files are bundled without image modifications. Rendered with
+lighting and pole alignment. Mean IAU rotation follows playback time; exact surface navigation is not modeled. Maps load on demand when bodies are resolved, with at most 16 resident textures.
+
+James Hastings-Trew - JHT's Planetary Pixel Emporium
+Author identified by Robert Barthell Garay for the locally supplied "zula" maps.
+Source website: http://planetpixelemporium.com/planets.html
+Mars: marsmap1k zula.jpg -> zula_mars.jpg
+Jupiter: jupitermap zula_upscayl_2x_high-fidelity-4x.jpg -> zula_jupiter.jpg
+Neptune: neptune zula.jpg -> zula_neptune.jpg
+Saturn: zp_saturn huesat.png -> zula_saturn.png
+Uranus: uranus zula.png -> zula_uranus.png
+Copied as supplied without further image modifications. Jupiter is the user's
+upscaled derivative; Saturn's filename indicates prior hue/saturation edits.
+The Solar System Scope CC BY license does not apply to these replacements.
+Original per-file licensing was not supplied and the author's website could not
+be reached during this local preview update; no additional license is asserted.
+
+Jupiter display correction (test9): longitude sampling is mirrored horizontally in the renderer to correct the reported map handedness. The source image bytes are unchanged.
+
+
+Moon and small-world maps
+
+Phobos - phobos.jpg
+SPDX-FileCopyrightText: 2019 Askaniy Anpilogov
+SPDX-FileCopyrightText: Stooke. P., Stooke Small Bodies Maps V3.0. MULTI-SA-MULTI-6-STOOKEMAPS-V3.0. NASA Planetary Data System, 2015
+
+SPDX-License-Identifier: CC-BY-3.0
+Source: C:\Program Files\Celestia\textures\lores\phobos.jpg
+License: https://creativecommons.org/licenses/by/3.0/
+
+Deimos - deimos.jpg
+SPDX-FileCopyrightText: Stooke. P., Stooke Small Bodies Maps V3.0. MULTI-SA-MULTI-6-STOOKEMAPS-V3.0. NASA Planetary Data System, 2015.
+
+SPDX-License-Identifier: CC0-1.0
+Source: C:\Program Files\Celestia\textures\lores\deimos.jpg
+License: https://creativecommons.org/publicdomain/zero/1.0/
+
+Io - io.png
+SPDX-FileCopyrightText: 2024-2025 ItzImcool
+SPDX-FileCopyrightText: NASA/JPL-Caltech/ASI/USGS
+SPDX-FileCopyrightText: NASA / JPL / SwRI / MSSS / Gerald Eichstädt / Jason Perry / John Rogers
+SPDX-FileCopyrightText: 2026 AstroChara
+
+SPDX-License-Identifier: CC-BY-4.0
+Source: C:\Program Files\Celestia\textures\lores\io.png
+License: https://creativecommons.org/licenses/by/4.0/
+
+Ganymede - ganymede.jpg
+SPDX-FileCopyrightText: 2019 Askaniy Anpilogov
+SPDX-FileCopyrightText: NASA/JPL-Caltech/ASI/USGS
+SPDX-FileCopyrightText: NASA/JPL-Caltech/Björn Jónsson
+SPDX-FileCopyrightText: NASA/JPL-Caltech/SwRI/MSSS/Brian Swift
+
+SPDX-License-Identifier: CC-BY-3.0
+Source: C:\Program Files\Celestia\textures\lores\ganymede.jpg
+License: https://creativecommons.org/licenses/by/3.0/
+
+Titan - titan.png
+SPDX-FileCopyrightText: 2026 Askaniy Anpilogov, Pedro Garcia, AstroChara
+SPDX-FileCopyrightText: Martonchik & Orton (1994)
+SPDX-FileCopyrightText: Karkoschka et al. (2016)
+SPDX-FileCopyrightText: Seignovert et al. (2019)
+SPDX-FileCopyrightText: NASA/JPL-Caltech/ASI/USGS
+SPDX-FileCopyrightText: Caltech-JPL/Univ. of Arizona/LPG-Univ. of Nantes-CNRS
+
+SPDX-License-Identifier: CC-BY-3.0
+Source: C:\Program Files\Celestia\textures\lores\titan.png
+License: https://creativecommons.org/licenses/by/3.0/
+
+Ariel - ariel.jpg
+SPDX-FileCopyrightText: 2024-2026 ItzImcool
+SPDX-FileCopyrightText: 2020 Paul Schenk
+SPDX-FileCopyrightText: NASA / JPL / Ted Stryk
+
+SPDX-License-Identifier: CC-BY-SA-4.0
+Source: C:\Program Files\Celestia\textures\lores\ariel.jpg
+License: https://creativecommons.org/licenses/by-sa/4.0/
+
+Umbriel - umbriel.jpg
+SPDX-FileCopyrightText: 2025-2026 ItzImcool
+SPDX-FileCopyrightText: 2020 Paul Schenk
+SPDX-FileCopyrightText: 2006 Phil Stooke
+SPDX-FileCopyrightText: NASA / JPL / Ted Stryk
+
+SPDX-License-Identifier: CC-BY-SA-4.0
+Source: C:\Program Files\Celestia\textures\lores\umbriel.jpg
+License: https://creativecommons.org/licenses/by-sa/4.0/
+
+Titania - titania.jpg
+SPDX-FileCopyrightText: 2025-2026 ItzImcool
+SPDX-FileCopyrightText: 2020 Paul Schenk
+SPDX-FileCopyrightText: NASA / JPL / Ted Stryk
+
+SPDX-License-Identifier: CC-BY-SA-4.0
+Source: C:\Program Files\Celestia\textures\lores\titania.jpg
+License: https://creativecommons.org/licenses/by-sa/4.0/
+
+Oberon - oberon.jpg
+SPDX-FileCopyrightText: 2025-2026 ItzImcool
+SPDX-FileCopyrightText: 2020 Paul Schenk
+SPDX-FileCopyrightText: NASA / JPL / Ted Stryk
+
+SPDX-License-Identifier: CC-BY-SA-4.0
+Source: C:\Program Files\Celestia\textures\lores\oberon.jpg
+License: https://creativecommons.org/licenses/by-sa/4.0/
+
+Miranda - miranda.jpg
+SPDX-FileCopyrightText: 2025-2026 ItzImcool
+SPDX-FileCopyrightText: 2020 Paul Schenk
+SPDX-FileCopyrightText: NASA / JPL / Ted Stryk
+
+SPDX-License-Identifier: CC-BY-SA-4.0
+Source: C:\Program Files\Celestia\textures\lores\miranda.jpg
+License: https://creativecommons.org/licenses/by-sa/4.0/
+
+Triton - triton.jpg
+SPDX-FileCopyrightText: 2018 Askaniy Anpilogov
+SPDX-FileCopyrightText: NASA/JPL-Caltech/ASI/USGS
+
+SPDX-License-Identifier: CC-BY-3.0
+Source: C:\Program Files\Celestia\textures\lores\triton.jpg
+License: https://creativecommons.org/licenses/by/3.0/
+
+Pluto - pluto.jpg
+SPDX-License-Identifier: CC-BY-SA-4.0
+Attribution: NASA/JPL/SwRI; Wikimedia contributors snowfall-the-cat / Renerpho
+Source: https://commons.wikimedia.org/wiki/File:Pluto-map-sept-16-2015.jpg
+License: https://creativecommons.org/licenses/by-sa/4.0/
+Changes: Wikimedia 1280 x 640 thumbnail; no further image modifications.
+Source: https://commons.wikimedia.org/wiki/File:Pluto-map-sept-16-2015.jpg
+License: https://creativecommons.org/licenses/by-sa/4.0/
+
+Charon - charon.jpg
+SPDX-License-Identifier: LicenseRef-Public-Domain
+Attribution: NASA/Johns Hopkins University Applied Physics Laboratory/Southwest Research Institute
+Source: https://commons.wikimedia.org/wiki/File:Charon_map_iau1803c.jpg
+License: https://commons.wikimedia.org/wiki/Template:PD-USGov-NASA
+Changes: Wikimedia 1280 x 640 thumbnail; no further image modifications.
+Source: https://commons.wikimedia.org/wiki/File:Charon_map_iau1803c.jpg
+License: https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits
+
+Ceres - ceres.jpg
+SPDX-License-Identifier: LicenseRef-Public-Domain
+Attribution: NASA/JPL-Caltech/UCLA/MPS/DLR/IDA; longitude recentering by PlanetUser
+Source: https://commons.wikimedia.org/wiki/File:PIA20354-Ceres-DwarfPlanet-MercatorMap-HAMO-20160322-0DegreeLongitude.jpg
+License: https://commons.wikimedia.org/wiki/Template:PD-USGov-NASA
+Changes: Wikimedia 1280 x 640 thumbnail; no further image modifications.
+Source: https://commons.wikimedia.org/wiki/File:PIA20354-Ceres-DwarfPlanet-MercatorMap-HAMO-20160322-0DegreeLongitude.jpg
+License: https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits
+
+Europa - europa.jpg
+SPDX-FileCopyrightText: NASA/JPL/USGS; Archinal, Colvin, Davies, Gitlin, Kirk and Weller. Voyager/Galileo SSI global mosaic, USGS Astrogeology.
+SPDX-License-Identifier: LicenseRef-Public-Domain
+Source: https://astrogeology.usgs.gov/search/map/europa_voyager_galileo_ssi_global_mosaic_500m
+Download: https://astrogeology.usgs.gov/ckan/dataset/4080036f-afc5-422e-abe9-1c0c8e4f98ea/resource/3647e7b3-425e-4dcf-951b-cc4a22fb0129/download/europa_voyager_galileossi_global_mosaic_500m_1024.jpg
+USGS-produced image/data, public domain; copied unchanged from the 1024 x 512 global preview.
+Unmapped polar areas remain unmapped. No fictional details added.
+https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits
+Source: https://astrogeology.usgs.gov/search/map/europa_voyager_galileo_ssi_global_mosaic_500m
+License: https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits
+
+Callisto - callisto.jpg
+SPDX-FileCopyrightText: NASA/JPL/USGS; USGS Astrogeology Science Center. Voyager/Galileo SSI global mosaic.
+SPDX-License-Identifier: LicenseRef-Public-Domain
+Source: https://astrogeology.usgs.gov/search/map/callisto_galileo_voyager_global_mosaic_1km
+Download: https://astrogeology.usgs.gov/ckan/dataset/a80abd68-7ed9-440e-829a-76376779164f/resource/ac628525-cb1c-4742-928b-5a0a60f372cd/download/callisto_voyager_galileossi_global_mosaic_1024.jpg
+USGS-produced image/data, public domain; copied unchanged from the 1024 x 512 global preview.
+Unmapped polar areas remain unmapped. No fictional details added.
+https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits
+Source: https://astrogeology.usgs.gov/search/map/callisto_galileo_voyager_global_mosaic_1km
+License: https://www.usgs.gov/information-policies-and-instructions/copyrights-and-credits
+
+Rotation data
+NASA/JPL NAIF pck00011.tpc (2022-12-27), mean IAU orientation constants.
+https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/pck00011.tpc
+Mean spin follows simulation time, including signed retrograde rates. Periodic terms, libration, clouds and differential rotation are omitted.
+Preview orientation is illustrative; it is not a surface-navigation or landing-longitude model.

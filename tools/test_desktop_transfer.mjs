@@ -88,7 +88,7 @@ test('identified mission labels are explicit recreations and selected shared mis
 
 test('destination switches reset restrictive limits and the authoritative launch-year inputs',()=>{
  const app=fs.readFileSync(new URL('../docs/app.js',import.meta.url),'utf8'),start=app.indexOf('function resetDestinationFilters(){'),end=app.indexOf("$('clear-filters')",start),source=app.slice(start,end);
- const ids=['search','max-c3','max-vinf','max-burns','max-years','launch-year-min','launch-year-max','include-yellow','sort','show-trimmed','mission-kind'];
+ const ids=['search','max-c3','max-vinf','max-burns','max-years','launch-year-min','launch-year-max','include-yellow','moon-tours-only','sort','show-trimmed','mission-kind'];
  const elements=Object.fromEntries(ids.map(id=>[id,{value:'restrictive',checked:false}]));
  const ctx=vm.createContext({$:(id)=>elements[id]});
  vm.runInContext("let encounterBody='Jupiter';let visibleCount=999;const selectedSequences=new Set(['EVEEJ']);"+source+'resetDestinationFilters()',ctx);

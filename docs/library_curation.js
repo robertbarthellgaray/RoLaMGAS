@@ -4,7 +4,7 @@ export const CURATION_RULE = Object.freeze({launchWindowDays:3*365.25, fraction:
 export const SMALL_BODY_CURATION_RULE=Object.freeze({...CURATION_RULE,launchWindowDays:5*365.25,fraction:.10,c3Gain:1,yearsGain:.5,vinfMinimumGainKms:1,vinfGainFraction:.20,vinfGainPerExtraYearKms:.5,burnAllowanceMps:25});
 const ruleFor=c=>smallBodyTarget(c.target_id||c.body_ids?.at(-1))?SMALL_BODY_CURATION_RULE:CURATION_RULE;
 const finite = c => ['start','c3','years','vinf','burns_mps'].every(k=>Number.isFinite(c[k]));
-export function familyKey(c){return JSON.stringify([c.target,c.sequence,c.bodies]);}
+export function familyKey(c){return JSON.stringify([c.target,c.sequence,c.bodies,c.propulsion_mode||'chemical']);}
 export function launchMonth(c){return new Date((c.start-2440587.5)*86400000).toISOString().slice(0,7);}
 export function launchTimestamp(c){return new Date(Math.round((c.start-2440587.5)*86400)*1000).toISOString().slice(0,19).replace('T',' ')+' TDB';}
 export function groupLaunches(rows){
@@ -61,6 +61,23 @@ export function monthlyDirectUranus(rows,protectedIds=new Set()) {
  for(const group of groups.values()){
   group.sort((a,b)=>a.c3-b.c3||a.years-b.years||a.id.localeCompare(b.id));
   for(const c of group.slice(1))hidden.set(c.id,group[0].id);
+ }
+ return {rows:rows.filter(c=>!hidden.has(c.id)),hidden};
+}
+
+// Direct Saturn routes: retain real energy/time/arrival-speed tradeoffs, but
+// collapse near-identical daily uploads within each departure month.
+export function monthlyDirectSaturn(rows,protectedIds=new Set()){
+ const groups=new Map(),hidden=new Map();
+ for(const c of rows)if(c.sequence==='ES'&&finite(c)&&!protectedIds.has(c.id)){
+  const key=familyKey(c)+'@'+launchMonth(c);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(c);
+ }
+ for(const group of groups.values()){
+  const ranked=[...group].sort((a,b)=>a.c3-b.c3||a.years-b.years||a.id.localeCompare(b.id)),kept=[];
+  for(const b of ranked){
+   const witness=kept.find(a=>a.classification===b.classification&&a.c3<=b.c3+1&&a.years<=b.years+.1&&a.vinf<=b.vinf+.1&&a.burns_mps<=b.burns_mps+1&&(a.mismatch_max_mps??0)<=(b.mismatch_max_mps??0)+1);
+   if(witness)hidden.set(b.id,witness.id);else kept.push(b);
+  }
  }
  return {rows:rows.filter(c=>!hidden.has(c.id)),hidden};
 }
