@@ -71,18 +71,18 @@
   return {minimum_capture_mps:minimum,fixed_position_floor_deg:floor,feasible:true,incoming_inclination_deg:inc(v),best_capture_inclination_deg:inc(velocity(lo)),capture_mps:cost(lo)};
  }
  function create({canvas,slider,epoch,note,play,speed,dateInput,dateGo,dateStatus,getPreview,getView,ui,changed}){
-  let yaw=-.55,pitch=.5,drag=null,playing=false,lastFrame=0,preview=null,paths=[],first=0,last=1,legacy=false,editingDate=false,progress=Number(slider.value)/1000;
+  let yaw=-.55,pitch=.5,drag=null,playing=false,lastFrame=0,preview=null,paths=[],first=0,last=1,legacy=false,editingDate=false,followEnd=true,progress=1;
   const speedKey='rolamgas-system-playback-days-per-second';
   if(speed){try{const saved=localStorage.getItem(speedKey);if([...speed.options].some(o=>o.value===saved))speed.value=saved;}catch{}speed.addEventListener('change',()=>{try{localStorage.setItem(speedKey,speed.value);}catch{}});}
   const daysPerSecond=()=>{const value=Number(speed?.value??1);return Number.isFinite(value)&&value>0?value:1;};
   window.addEventListener('rolamgas-textures-ready',changed);
   let meshRenderer=null;try{meshRenderer=window.SystemTourGeometry?.create(changed);}catch(error){console.warn('3D geometry renderer unavailable',error);}
-  const reset=()=>{editingDate=false;if(dateInput&&!dateGo){dateInput.hidden=true;epoch.hidden=false;}if(dateStatus)dateStatus.textContent='';yaw=-.55;pitch=.5;drag=null;ui.zoom=1;ui.pan=[0,0];progress=1;preview=null;slider.value='1000';playing=false;play.textContent='▶ Play';changed();};
+  const reset=()=>{followEnd=true;editingDate=false;if(dateInput&&!dateGo){dateInput.hidden=true;epoch.hidden=false;}if(dateStatus)dateStatus.textContent='';yaw=-.55;pitch=.5;drag=null;ui.zoom=1;ui.pan=[0,0];progress=1;preview=null;slider.value='1000';playing=false;play.textContent='▶ Play';changed();};
   function prepare(p){
-   if(p===preview)return;const previousTime=first+(last-first)*progress,hadPreview=!!preview,wasScene=preview?.scene_only;preview=p;legacy=false;
+   if(p===preview)return;const previousTime=first+(last-first)*progress,hadPreview=!!preview;preview=p;legacy=false;
    paths=(p?.paths||[]).filter(s=>s.points?.length).map(s=>{const count=s.points.length,exact=s.dates_jd_tdb?.length===count;legacy||=!exact;return {...s,times:exact?s.dates_jd_tdb:Array.from({length:count},(_,i)=>s.start_jd_tdb+(s.end_jd_tdb-s.start_jd_tdb)*i/Math.max(1,count-1))};});
    first=paths[0]?.times[0]??p?.start_jd_tdb??0;last=paths.at(-1)?.times.at(-1)??p?.end_jd_tdb??first;
-   if(p?.scene_only&&!wasScene)progress=0;else if(wasScene&&!p?.scene_only)progress=1;else if(hadPreview&&last>first)progress=Math.max(0,Math.min(1,(previousTime-first)/(last-first)));
+   if(followEnd)progress=1;else if(hadPreview&&last>first)progress=Math.max(0,Math.min(1,(previousTime-first)/(last-first)));
    slider.value=String(progress*1000);slider.disabled=!p||last<=first;play.disabled=!p||last<=first;
    if(dateInput){dateInput.min=window.RoLaMGASTime.input(first);dateInput.max=window.RoLaMGASTime.input(last);dateInput.disabled=!p||last<=first;}if(dateGo)dateGo.disabled=!p||last<=first;epoch.disabled=!p||last<=first;
   }
@@ -126,12 +126,12 @@
   canvas.addEventListener('pointerdown',e=>{e.preventDefault();drag={x:e.clientX,y:e.clientY,pan:[...ui.pan],yaw,pitch,rotate:e.button===0&&['3d','iso'].includes(getView())&&!e.shiftKey};canvas.setPointerCapture(e.pointerId);});
   canvas.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(drag.rotate){yaw=drag.yaw+dx*.006;pitch=Math.max(-Math.PI/2+.01,Math.min(Math.PI/2-.01,drag.pitch+dy*.006));}else ui.pan=[drag.pan[0]+dx,drag.pan[1]+dy];changed();});
   for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,()=>drag=null);
-  slider.addEventListener('input',()=>{progress=Number(slider.value)/1000;playing=false;play.textContent='▶ Play';changed();});
+  slider.addEventListener('input',()=>{followEnd=false;progress=Number(slider.value)/1000;playing=false;play.textContent='▶ Play';changed();});
   function frame(now){if(!playing)return;const dt=lastFrame?Math.min(.1,(now-lastFrame)/1000):0;lastFrame=now;progress=Math.min(1,progress+dt*daysPerSecond()/Math.max(last-first,1/86400));slider.value=String(progress*1000);changed();if(progress>=1){playing=false;play.textContent='▶ Play';}else requestAnimationFrame(frame);}
-  play.onclick=()=>{playing=!playing;if(playing){if(progress>=1)progress=0;lastFrame=0;requestAnimationFrame(frame);}play.textContent=playing?'Ⅱ Pause':'▶ Play';};
+  play.onclick=()=>{followEnd=false;playing=!playing;if(playing){if(progress>=1)progress=0;lastFrame=0;requestAnimationFrame(frame);}play.textContent=playing?'Ⅱ Pause':'▶ Play';};
   if(dateInput){
    const closeEditor=()=>{editingDate=false;if(!dateGo){dateInput.hidden=true;epoch.hidden=false;}};
-   const go=()=>{try{prepare(getPreview());let t=window.RoLaMGASTime.parse(dateInput.value);if(t===window.RoLaMGASTime.parse(window.RoLaMGASTime.input(first)))t=first;else if(t===window.RoLaMGASTime.parse(window.RoLaMGASTime.input(last)))t=last;progress=window.RoLaMGASTime.fraction(t,first,last);slider.value=String(progress*1000);playing=false;play.textContent='▶ Play';dateInput.setCustomValidity('');if(dateStatus)dateStatus.textContent='';closeEditor();changed();return true;}catch(error){dateInput.setCustomValidity(error.message);if(dateStatus)dateStatus.textContent=error.message;return false;}};
+   const go=()=>{try{prepare(getPreview());let t=window.RoLaMGASTime.parse(dateInput.value);if(t===window.RoLaMGASTime.parse(window.RoLaMGASTime.input(first)))t=first;else if(t===window.RoLaMGASTime.parse(window.RoLaMGASTime.input(last)))t=last;progress=window.RoLaMGASTime.fraction(t,first,last);followEnd=false;slider.value=String(progress*1000);playing=false;play.textContent='▶ Play';dateInput.setCustomValidity('');if(dateStatus)dateStatus.textContent='';closeEditor();changed();return true;}catch(error){dateInput.setCustomValidity(error.message);if(dateStatus)dateStatus.textContent=error.message;return false;}};
    if(dateGo)dateGo.onclick=go;
    else epoch.onclick=()=>{if(epoch.disabled)return;playing=false;play.textContent='▶ Play';editingDate=true;dateInput.value=calendar(first+(last-first)*progress).replace(/ TDB$/,'');epoch.hidden=true;dateInput.hidden=false;dateInput.focus();dateInput.select();};
    dateInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go();}else if(e.key==='Escape'){e.preventDefault();dateInput.setCustomValidity('');if(dateStatus)dateStatus.textContent='';closeEditor();changed();}});

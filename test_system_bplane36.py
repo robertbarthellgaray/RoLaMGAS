@@ -40,7 +40,8 @@ class PlaneTests(unittest.TestCase):
         with self.assertRaises(ValueError):planet_pieces('Neptune',JD0,Planet(),uin=np.array([3.,1,2]),terminal=True,arrival_plane_target=TARGET,arrival_inclination_deg=90)
         for value in [1,'yes',None]:
             with self.assertRaises(ValueError):s.normalize_options(dict(retarget_arrival_plane=value),'Neptune')
-        self.assertFalse(s.normalize_options({},'Neptune')['retarget_arrival_plane'])
+        self.assertTrue(s.normalize_options({},'Neptune')['retarget_arrival_plane'])
+        self.assertFalse(s.normalize_options(dict(retarget_arrival_plane=False),'Neptune')['retarget_arrival_plane'])
         self.assertTrue(s.normalize_options(dict(retarget_arrival_plane=True),'Neptune')['retarget_arrival_plane'])
     def test_finite_coast_matching_preserves_reference_plane_constraint(self):
         from test_finite_targeting import CircularPlanets

@@ -6,6 +6,7 @@ from ephemeris import BODIES,calendar
 
 def search(parent,start,initial,moons,moon_state,options,progress,cancel,on_best,audit,batch):
     from system_ops import _search_tour,coast_arc,orbit_elements,_cancel
+    from system_ops_moon_goal import insertion_estimate,jupiter_penalty,raise_candidates
     end=start+options['duration_days'];width=max(1,min(4,options['beam_width']));limit=options['max_encounters']
     origin=dict(date=start,state=np.asarray(initial),arcs=[],burns=[],encounters=[],attempts=[],correction_mps=0.)
     attempt_log=[]
@@ -22,12 +23,13 @@ def search(parent,start,initial,moons,moon_state,options,progress,cancel,on_best
         count=len(node['encounters'])
         priority=options.get('priority_moon_name')
         preferred=sum(e['body']==priority for e in node['encounters']) if priority else 0
-        if objective=='circularize':return (orbit['eccentricity'],-preferred,-count,cost)
-        if objective=='match_moon':
-            from system_ops_resonance import moon_orbit_distance
+        exposure=sum(jupiter_penalty(parent,e['body'],options) for e in node['encounters'])/max(1,count)
+        if objective=='circularize':return (orbit['eccentricity']+.15*exposure,-preferred,-count,cost)
+        if objective in ('match_moon','moon_capture'):
             target=next(m for m in moons if str(m['id'])==(options.get('priority_moon_id') or options.get('focus_moon_id')))
-            target_orbit=orbit_elements(moon_state(target['name'],node['date']),BODIES[parent][1])
-            return (moon_orbit_distance(orbit,target_orbit),-preferred,-count,cost)
+            goal=insertion_estimate(parent,node['state'],moon_state(target['name'],node['date']),target,options['moon_capture_altitude_km'])
+            quality=goal['insertion_score' if objective=='moon_capture' else 'match_score'] if goal else 1e6
+            return (quality+(.001*node['correction_mps'] if objective=='moon_capture' else .05*cost)+.15*exposure,-preferred,-count,cost)
         if objective=='shrink_apoapsis':quality=orbit['apoapsis_km']/max(1.,orbit_elements(initial,BODIES[parent][1])['apoapsis_km'])
         else:quality=orbit['eccentricity']+.15*(node['date']-start)/max(1.,end-start)+.001*orbit['inclination_deg']
         if options.get('balance_moon_visits',True) and not options.get('focus_moon_id'):
@@ -39,18 +41,29 @@ def search(parent,start,initial,moons,moon_state,options,progress,cancel,on_best
         budget_per_encounter=cost/max(1,count)
         opportunities=node['encounters'][-1].get('future_coast_opportunities',[]) if count else []
         future=min(2.,opportunities[0]['estimated_correction_mps']/max(1.,options['correction_cap_mps'])) if opportunities else 2.
-        if objective=='balanced':return (quality-.14*count-.18*preferred+.12*budget_per_encounter+.03*future,cost,-count)
-        return (-(count+.5*preferred),budget_per_encounter+.1*future,quality,cost)
+        if objective=='balanced':return (quality-.14*count-.18*preferred+.12*budget_per_encounter+.03*future+exposure,cost,-count)
+        return (-(count+.5*preferred)+exposure,budget_per_encounter+.1*future,quality,cost)
     def finish(node):
         return dict(disposal=node.get('disposal'),arcs=node['arcs']+([] if node.get('disposal') else [coast_arc(node['date'],end,node['state'],BODIES[parent][1])]),burns=node['burns'],
             encounters=node['encounters'],attempts=list(attempt_log),attempt_log_coverage='complete_finite_attempts',correction_mps=node['correction_mps'],counters=dict(counters))
-    while beam and (limit is None or depth<limit):
+    while beam:
         _cancel(cancel);children=[]
         for number,node in enumerate(beam,1):
-            if node.get('disposal') or end-node['date']<1 or node['correction_mps']>options['max_total_correction_mps']+1e-7:continue
+            if node.get('disposal') or (limit is not None and len(node['encounters'])>=limit) or end-node['date']<1 or node['correction_mps']>options['max_total_correction_mps']+1e-7:continue
             remaining=dict(options,duration_days=end-node['date'],max_encounters=1,
                 max_total_correction_mps=max(0.,options['max_total_correction_mps']-node['correction_mps']),_prior_moon_counts=visit_counts(node))
             progress(f'Exploring tour branch {number}/{len(beam)} at encounter {depth+1}...',phase='moon_beam_search',encounters=node['encounters'],beam_depth=depth+1,current_jd_tdb=node['date'],current_date_tdb=calendar(node['date']),flybys_by_moon=visit_counts(node))
+            # Permit one explicit apoapsis raise per connected branch. It is
+            # a paid maneuver, not an imaginary assist or an extra encounter.
+            if not any(b.get('kind')=='periapsis_raise' for b in node['burns']):
+                for proposal in raise_candidates(parent,node['date'],node['state'],end,moons,moon_state,remaining,audit,cancel):
+                    child=dict(date=proposal['date'],state=proposal['state'],arcs=node['arcs']+proposal['prefix'],
+                        burns=node['burns']+[proposal['burn']],encounters=node['encounters'],attempts=node['attempts'],
+                        correction_mps=node['correction_mps']+proposal['correction_mps'])
+                    children.append(child)
+                    if rank(child)<rank(best):
+                        best=child
+                        if on_best:on_best(finish(best))
             def child_for(trial):
                 return dict(date=trial['end_jd'],state=trial['end_state'],arcs=node['arcs']+trial['prefix']+trial['arcs'],
                     burns=node['burns']+trial['burns'],encounters=node['encounters']+[trial['encounter']],attempts=node['attempts'],
@@ -81,7 +94,7 @@ def search(parent,start,initial,moons,moon_state,options,progress,cancel,on_best
         # Preserve different destination moons first, then alternative resonances.
         for diverse in (True,False):
             for node in children:
-                moon=node['encounters'][-1]['body'];orb=orbit_elements(node['state'],BODIES[parent][1])
+                moon=node['encounters'][-1]['body'] if node['encounters'] else 'periapsis_raise';orb=orbit_elements(node['state'],BODIES[parent][1])
                 signature=(moon,round(node['date'],2),round(orb['period_days'],2),round(node['correction_mps'],1))
                 if signature in seen or (diverse and moon in bodies):continue
                 seen.add(signature);bodies.add(moon);beam.append(node)

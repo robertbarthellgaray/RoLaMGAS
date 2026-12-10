@@ -82,3 +82,20 @@ test('clicking the displayed moon-tour epoch edits the same timeline, with valid
  dateInput.keydown({key:'Escape',preventDefault(){}});assert.equal(epoch.hidden,false);assert.equal(Number(canvas.dataset.jdTdb),saved);assert.equal(dateStatus.textContent,'');
  epoch.onclick();dateInput.value='2023-03-07 18-00-00';dateInput.blur();assert.ok(Number(canvas.dataset.jdTdb)>saved);assert.equal(dateInput.hidden,true);
 });
+
+test('new tour revisions follow the endpoint until an explicit seek, then preserve user time',()=>{
+ const time=pure('viewer_time.js','RoLaMGASTime');
+ const control=()=>({value:'0',dataset:{},style:{},addEventListener(n,fn){this[n]=fn;},setCustomValidity(){}});
+ const canvas=control();canvas.getBoundingClientRect=()=>({width:800,height:600});canvas.getContext=()=>new Proxy({},{get:()=>()=>{}});
+ const slider=control(),epoch=control(),play=control();
+ let p={start_jd_tdb:2460000,end_jd_tdb:2460100,scene_only:true,paths:[]};
+ const context={window:{addEventListener(){},RoLaMGASTime:time,SystemTourGeometry:{create:()=>({canvas:{dataset:{}},gl:{isContextLost:()=>false},render:()=>true})}},document:{activeElement:null},devicePixelRatio:1,requestAnimationFrame(){},console};
+ vm.createContext(context);vm.runInContext(read('system_ops_view.js'),context);
+ const viewer=context.window.SystemTourView.create({canvas,slider,epoch,note:control(),play,getPreview:()=>p,getView:()=>'xy',ui:{zoom:1,pan:[0,0]},changed:()=>viewer.render()});
+ viewer.render();assert.equal(slider.value,'1000');assert.equal(Number(canvas.dataset.jdTdb),2460100);
+ p={...p,scene_only:false,end_jd_tdb:2460200};viewer.render();assert.equal(Number(canvas.dataset.jdTdb),2460200);
+ p={...p,end_jd_tdb:2460300};viewer.render();assert.equal(slider.value,'1000');assert.equal(Number(canvas.dataset.jdTdb),2460300);
+ slider.value='500';slider.input();const chosen=Number(canvas.dataset.jdTdb);
+ p={...p,end_jd_tdb:2460400};viewer.render();assert.equal(Number(canvas.dataset.jdTdb),chosen);
+ viewer.reset();viewer.render();assert.equal(slider.value,'1000');assert.equal(Number(canvas.dataset.jdTdb),2460400);
+});

@@ -111,6 +111,8 @@ def write_extended(output,folder,old,rows,hashes,parent,start,initial,tour,moons
     original_orbit=orbit_elements(rows[0,1:],BODIES[parent][1],pole)
     report.update(initial_orbit=original_orbit,initial_inclination_deg=original_orbit['inclination_deg'],inclination_reference=added['inclination_reference'])
     report.update({key:added[key] for key in ('end_jd_tdb','final_orbit','final_apoapsis_km','final_inclination_deg','complete')})
+    report.pop('moon_insertion_estimate',None)
+    if added.get('moon_insertion_estimate') is not None:report['moon_insertion_estimate']=added['moon_insertion_estimate']
     import copy
     from scipy.interpolate import CubicHermiteSpline
     # Re-express historical plane angles from the preserved physical samples;
