@@ -1,0 +1,58 @@
+{
+  "display_name": "JUICE \u00b7 historical Moon\u2013Earth return with solar DSM",
+  "target": "Jupiter",
+  "sequences": [
+    "EdvMoEVEEJ"
+  ],
+  "launch_start": "2023-04-14",
+  "launch_end": "2023-04-15",
+  "max_years": 9,
+  "min_c3": 0,
+  "max_c3": 15,
+  "max_dsm_kms": 0.7,
+  "max_single_dsm_kms": 0.7,
+  "max_arrival_vinf_kms": 10,
+  "lunar_flyby_altitude_km": 750,
+  "minimum_altitude_km": {
+    "Earth": 200,
+    "Venus": 300
+  },
+  "event_windows": [
+    [
+      "2023-04-14T00:00:00",
+      "2023-04-14T23:59:59"
+    ],
+    [
+      "2023-11-17T00:00:00",
+      "2023-11-17T23:59:59"
+    ],
+    [
+      "2024-08-19T00:00:00",
+      "2024-08-19T23:59:59"
+    ],
+    [
+      "2024-08-20T00:00:00",
+      "2024-08-20T23:59:59"
+    ],
+    [
+      "2025-08-31T00:00:00",
+      "2025-08-31T23:59:59"
+    ],
+    [
+      "2026-09-28T00:00:00",
+      "2026-09-28T23:59:59"
+    ],
+    [
+      "2029-01-18T00:00:00",
+      "2029-01-18T23:59:59"
+    ],
+    [
+      "2031-07-01",
+      "2031-07-31T23:59:59"
+    ]
+  ],
+  "cache": "cache",
+  "max_nfev": 350,
+  "refinements_per_sequence": 16,
+  "source_reference_note": "Historical date-constrained starting guess, not a solved recreation. Solar DSM on 2023-11-17 precedes the 2024-08-19 Moon / 2024-08-20 Earth pair. Date windows are TDB; published UTC times differ by about 69 seconds. Real JUICE also makes additional trajectory corrections; any missing burns must be reported, not hidden."
+}

@@ -8,8 +8,8 @@ SCHEMA_VERSION=1
 MAX_DOCUMENT_BYTES=1024*1024
 # These values belong to a particular computer or a running solver. Importing
 # them must never read another user's files or silently replace frozen states.
-LOCAL_FIELDS={'cache','workers','launch_jd','event_windows_jd','arrival_window_jd',
-              'local_refinement','append_flyby','effective_min_c3'}
+LOCAL_FIELDS={'cache','workers','launch_jd','event_windows_jd','arrival_window_jd','lunar_event_windows',
+              'local_refinement','lunar_refinement','append_flyby','effective_min_c3'}
 TARGET_FIELDS={'name','id','command','designation','kind','orbit_class',
                'semimajor_axis_au','perihelion_au','inclination_deg','retrograde',
                'effective_radius_km','effective_radius_note','is_comet',

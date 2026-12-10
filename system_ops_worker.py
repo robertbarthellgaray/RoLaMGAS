@@ -29,6 +29,12 @@ def execute(request_file, runner=None, heartbeat_seconds=1.):
             with lock:progress(status['message'])
 
     cancelled=lambda:(output/'stop.request').exists()
+    def keep_checkpoint():
+        try:
+            token=(output/'keep.request').read_text(encoding='ascii').strip()
+            return token if len(token)==32 and all(c in '0123456789abcdef' for c in token) else None
+        except OSError:return None
+    cancelled.keep_checkpoint=keep_checkpoint
     thread=threading.Thread(target=heartbeat,daemon=True);thread.start()
     try:
         request=json.loads(request_file.read_text(encoding='utf-8'))
@@ -43,14 +49,15 @@ def execute(request_file, runner=None, heartbeat_seconds=1.):
             runner=run
         progress('Starting capture and moon encounter search...',phase='searching')
         report=runner(request,output,progress,cancelled)
-        if cancelled():raise InterruptedError('System exploration stopped; completed outputs are preserved')
+        kept=report.get('kept_checkpoint') if isinstance(report,dict) else None
+        if cancelled() and not (kept and report.get('complete') and (keep_checkpoint() is None or kept==keep_checkpoint())):raise InterruptedError('System exploration stopped; completed outputs are preserved')
         if not isinstance(report,dict):raise ValueError('System exploration returned no report')
         # Save the report even for a capture-only result. The numerical module
         # determines whether moon assists, safety and requested limits passed.
         report.setdefault('source_candidate_sha256',digest)
         atomic_json(output/'report.json',report)
         status.update(state='finished',phase='complete')
-        progress(report.get('message') or 'System exploration finished; inspect capture, encounter and burn results.')
+        progress(('Displayed tour retained; checks complete. '+(report.get('message') or '')) if report.get('kept_checkpoint') else report.get('message') or 'System exploration finished; inspect capture, encounter and burn results.')
         return report
     except InterruptedError as error:
         status.update(state='stopped',phase='stopped');progress(str(error));return None

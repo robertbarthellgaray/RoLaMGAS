@@ -49,6 +49,22 @@ class SystemOpsApiTests(unittest.TestCase):
         self.assertEqual(self.module.describe.call_args.args[1]['cache'],str(self.app.cache))
         self.assertEqual(json.loads(before)['propulsion_mode'],'chemical')
 
+    def test_normal_stop_retains_last_saved_checkpoint(self):
+        out=self.run/'system_ops'/ID/JOB;out.mkdir(parents=True)
+        atomic_json(out/'status.json',dict(state='running',phase='moon_beam_search'))
+        checkpoint='a'*32
+        atomic_json(out/'report.json',dict(complete=False,checkpoint_id=checkpoint))
+        with patch.object(self.app,'system_ops_status',return_value=dict(state='running',phase='moon_beam_search',report={'checkpoint_id':checkpoint})):
+            self.app.stop_system_ops('fixture',ID,JOB)
+        self.assertEqual((out/'keep.request').read_text(),checkpoint)
+        self.assertTrue((out/'stop.request').exists())
+
+    def test_stop_during_final_checks_does_not_cancel_audit(self):
+        out=self.run/'system_ops'/ID/JOB;out.mkdir(parents=True)
+        with patch.object(self.app,'system_ops_status',return_value=dict(state='running',phase='clearance_audit')):
+            self.assertTrue(self.app.stop_system_ops('fixture',ID,JOB)['stopping'])
+        self.assertFalse((out/'stop.request').exists())
+
     def test_identifiers_and_missing_candidates_rejected(self):
         for run,candidate in [('../outside',ID),('fixture','../x'),('fixture','0'*12)]:
             with self.assertRaises(ValueError):self.app.system_ops_info(run,candidate)

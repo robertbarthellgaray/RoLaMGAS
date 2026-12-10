@@ -465,6 +465,7 @@ def export(candidate,config,output,arrival_altitude_km=None,powered_flybys=None,
     def status(message):
         atomic_json(output/'integration_status.json',dict(state='running',message=message))
     q=json.loads(Path(candidate).read_text(encoding='utf-8'))
+    lunar=bool(q.get('lunar_departure'))
     from system_bodies import capture_export_parent
     config=capture_export_parent(config,q)
     if not supported_launch_energy(q.get('launch_c3_km2_s2')):
@@ -498,7 +499,7 @@ def export(candidate,config,output,arrival_altitude_km=None,powered_flybys=None,
         # patch. Other cached planet vectors are optional clearance inputs.
         extend_planet_ephemerides(ep,c,q['events'][0]['julian_date_tdb']-2,extended_end+2,status,
                                   bodies=[q['events'][-1]['body']])
-    if powered_flybys is not None or c.get('powered_flybys'):
+    if not lunar and (powered_flybys is not None or c.get('powered_flybys')):
         from dynamics import Model
         model=Model(next(r for r in routes_for(c) if r['id']==q['sequence']),c,ep)
         updated=model.evaluate(q['x'],q['branches'],enforce_c3=False);updated['id']=q['id']
@@ -506,10 +507,14 @@ def export(candidate,config,output,arrival_altitude_km=None,powered_flybys=None,
         q=updated
     violations=requirement_violations(q,c)
     status('Constructing finite-radius departure and flyby hyperbolas…')
-    nodes=[]
+    nodes=[];lunar_first=None
+    if lunar:
+        from lunar_followup import export_prefix
+        q,lunar_first=export_prefix(q,ep,c,status)
     for i,e in enumerate(q['events']):
         body,date=e['body'],e['julian_date_tdb']
-        if i==0:
+        if i==0 and lunar_first is not None:node=lunar_first
+        elif i==0:
             node=planet_pieces(body,date,ep,uout=np.array(q['launch_vinf_vector_kms']),altitude=200.,departure=True)
         elif body in BODIES:
             floor=c['minimum_altitude_km'].get(body,BODIES[body][3])
@@ -531,9 +536,9 @@ def export(candidate,config,output,arrival_altitude_km=None,powered_flybys=None,
         nodes.append(node)
     from finite_targeting import match_finite_patches
     try:
-        if refine_patches:
+        if refine_patches and not lunar:
             nodes,targeted_dsm_points,targeting_report=match_finite_patches(nodes,q,c,ep,status,max_epoch_shift_days=patch_epoch_shift_days)
-        else:targeted_dsm_points={};targeting_report=dict(applied=False,reason='Local finite-patch refinement disabled')
+        else:targeted_dsm_points={};targeting_report=dict(applied=False,reason='Saved lunar prefix is fixed; later solar joins list their actual corrections.' if lunar else 'Local finite-patch refinement disabled')
     except (ValueError,RuntimeError,AssertionError,FloatingPointError) as error:
         targeted_dsm_points={};targeting_report=dict(applied=False,reason='Local match unavailable: '+str(error))
     atomic_json(output/'finite_targeting.json',targeting_report)
@@ -620,7 +625,7 @@ def export(candidate,config,output,arrival_altitude_km=None,powered_flybys=None,
         temporary.replace(output/('trajectory.'+extension))
     for name,rows in [('burns',burns),('encounters',[dict(body=n['body'],julian_date_tdb=n['date'],
                            date=calendar(n['date']),periapsis_radius_km=n['rp'],altitude_km=n['altitude'],
-                           target_center_distance_km=n.get('center_distance_km')) for n in nodes]),
+                           target_center_distance_km=n.get('center_distance_km')) for n in nodes]+q.get('lunar_export_encounters',[])),
                       ('planet_clearances',clearance_rows)]:
         with (output/(name+'.csv')).open('w',newline='',encoding='utf-8') as stream:
             fields=list(dict.fromkeys(key for row in rows for key in row))
@@ -668,7 +673,8 @@ def export(candidate,config,output,arrival_altitude_km=None,powered_flybys=None,
     budget=export_budget_breakdown(q,burns)
     from app_paths import APP_VERSION
     report=dict(engine_version=APP_VERSION,model='Two-body patched conics: Sun-only coasts and one-planet-only SOI hyperbolas, translated using JPL planet states',
-                propagation_model='two_body_patched_conics',nbody_propagation=False,
+                propagation_model='two_body_patched_conics',nbody_propagation=False,lunar_prefix_preserved=lunar,
+                lunar_note=q.get('lunar_note'),
                 force_model=dict(heliocentric_coasts='Sun point mass only, outside planned encounter SOIs',
                     planetary_patches='Encounter-planet point mass only in planet-relative coordinates, inside its Laplace SOI',
                     simultaneous_multiple_gravity_sources=False,solar_tides_inside_planet_patch=False,
@@ -719,7 +725,7 @@ def export(candidate,config,output,arrival_altitude_km=None,powered_flybys=None,
                 limitations=['Finite SOI-boundary positions and times are retargeted from the planet-center Lambert design; every velocity gap is an explicit junction impulse, not an n-body correction.',
                              'Inside each planned SOI only that planet is propagated; outside planned SOIs only the Sun is propagated. Unplanned encounters are not automatically patched.',
                              'Clearance minima are sample-bracketed with continuous refinement, not exhaustive polynomial root isolation.',
-                             'Moon perturbations, planetary rings and thermal constraints are not included.',
+                             'Moon gravity is included only inside the saved planned lunar patch.' if lunar else 'Moon perturbations, planetary rings and thermal constraints are not included.',
                              'Numerical validation does not establish an optimized or budget-compliant mission.'])
     if post_flyby_months>0:report['limitations'].append('Post-flyby continuation uses the target planet inside its SOI and Sun-only gravity outside; custom-body gravity and later flybys are not modeled. No new burn is applied.')
     atomic_json(output/'integration_report.json',report)

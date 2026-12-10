@@ -30,6 +30,19 @@ def modeled_plus_unresolved_mismatch(q):
 
 def red_reason(q,config=None):
     c=config or {}
+    if 'MoE' in str(q.get('sequence','')):
+        pair=q.get('lunar_departure') or {}
+        if pair.get('model_kind')!='lunar_earth_pair':
+            return 'Legacy early-Moon geometry; this is not a coupled Moon–Earth return.'
+        gap=(pair.get('patch') or {}).get('pair_gap_hours')
+        if gap is None or not 0<float(gap)<=float(c.get('lunar_earth_max_gap_hours',48)):
+            return 'Moon–Earth separation exceeds the paired encounter time limit.'
+    if 'Mo' in str(q.get('sequence','')) and 'MoE' not in q['sequence']:
+        dates=q.get('dates_jd_tdb') or []
+        p=(q.get('lunar_departure') or {}).get('patch') or {}
+        gap=(p['epoch']-p['launch_date'])*24 if 'epoch' in p and 'launch_date' in p else ((dates[1]-dates[0])*24 if len(dates)>1 else None)
+        if gap is not None and not 0<gap<=float(c.get('lunar_earth_max_gap_hours',48))+1e-7:
+            return 'Earth–Moon departure exceeds the local encounter time limit.'
     cap=c.get('max_single_dsm_kms')
     peak=q.get('max_single_dsm_kms')
     if peak is None:peak=max((float(b.get('magnitude_kms',0.) or 0.) for b in q.get('dsms',[])),default=0.)

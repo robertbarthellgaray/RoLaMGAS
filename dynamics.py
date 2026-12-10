@@ -33,6 +33,12 @@ def kepler(r0, v0, dt, mu=MU_SUN):
     root = math.sqrt(mu)
     rv = np.dot(r0, v0) / root
     alpha = 2 / radius - np.dot(v0, v0) / mu
+    if alpha>1e-14:
+        # Whole revolutions return to the same state. Removing them prevents
+        # cancellation in long, eccentric moon-tour coast forecasts.
+        period=2*math.pi/(root*alpha**1.5)
+        dt=dt%period
+        if dt==0:return r0.copy(),v0*direction
     lo = 0.
     hi = max(root * dt / radius, 1.)
     if alpha < -1e-14:
@@ -59,6 +65,12 @@ def kepler(r0, v0, dt, mu=MU_SUN):
             hi = x
         else:
             lo = x
+        if hi-lo<=8*np.finfo(np.float64).eps*max(1.,abs(x)):
+            # The root is bracketed to floating-point resolution even if the
+            # residual cannot shrink further after subtracting large terms.
+            x=(lo+hi)/2
+            c,s=stumpff(alpha*x*x)
+            break
         derivative = rv*x*(1-z*s) + (1-alpha*radius)*x*x*c + radius
         trial = x - value / derivative
         x = trial if lo < trial < hi else (lo + hi) / 2
@@ -120,6 +132,7 @@ class C3BoundsError(ValueError):
 
 class Model:
     def __init__(self, route, config, ephemerides):
+        if route.get('lunar_departure'):raise ValueError('Mo routes require the finite lunar search pipeline, not a planet-only Lambert model.')
         self.route, self.config, self.ep = route, config, ephemerides
         self.bodies = route['bodies']
         self.n = len(self.bodies)

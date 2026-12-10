@@ -159,6 +159,31 @@ def make_patches(root,parent,moons,start,end,cache,sources,options,progress,canc
     return metadata
 
 
+def audit_encounters(root,report,parts,patches):
+    """Read back written spacecraft and moon orbits at actual local periapses."""
+    from scipy.interpolate import CubicHermiteSpline
+    from celestia_kepler_patch import patch_state
+    root=Path(root);curves={};checks=[]
+    for event in report.get('encounters',[]):
+        epoch=event['julian_date_tdb'];name=event['body']
+        patch=next((p for p in patches['patches'] if p['body']==name),None)
+        if patch is None:continue
+        part=next(p for p in parts if p['start_jd_tdb']<=epoch<=p['end_jd_tdb'])
+        source=part['source']
+        if source not in curves:
+            data=np.loadtxt(root/source,ndmin=2)
+            curves[source]=CubicHermiteSpline((data[:,0]-JD0)*DAY,data[:,1:4],data[:,4:7],extrapolate=False)
+        craft=curves[source]((epoch-JD0)*DAY);moon=patch_state(patch,root,epoch)
+        radius=float(np.linalg.norm(craft-moon[:3]));expected=float(event['periapsis_radius_km'])
+        error=abs(radius-expected)
+        if not math.isfinite(error) or error>.1:
+            raise ValueError(f'{name} written Celestia encounter differs from the saved periapsis by {error:.6g} km')
+        checks.append(dict(body=name,epoch_jd_tdb=epoch,expected_radius_km=expected,written_radius_km=radius,
+            altitude_km=float(event['altitude_km']),radius_error_km=error,passed=True))
+    return dict(passed=True,encounters=checks,maximum_radius_error_km=max((r['radius_error_km'] for r in checks),default=0.),
+        note='Written XYZV and SSC readback at actual local periapsis epochs. Other installed addons can override the same moons; use only one active orbital override for each body.')
+
+
 def build(request,output,progress,cancel):
     from system_ops_continuation import read_parent,digest
     from system_ops import usable_moons
@@ -235,6 +260,8 @@ def build(request,output,progress,cancel):
         patch['source_trajectory_sha256']=patch.pop('trajectory_sha256',None)
         patch['files']=[f for f in patch['files'] if not f.endswith('.xyzv')]+[p['source'] for p in patch['playback_chunks']]
     payload=prune_payload(root)
+    encounter_audit=audit_encounters(root,report,tour_parts,patches)
+    atomic_json(root/'reports/encounter_audit.json',encounter_audit)
     atomic_json(root/'reports/planet_moon_patches.json',patches)
     playback_report=dict(cruise=cruise_thinning,tour=tour_thinning,cruise_chunks=cruise_parts,tour_chunks=tour_parts,maximum_active_spacecraft_rows=max(p['rows'] for p in cruise_parts+tour_parts),moon_chunk_months=1,spacecraft_chunk_months=12,interplanetary_single_file=True,payload_cleanup=payload,
         note='One thinned interplanetary cruise file; yearly local-tour and monthly moon files. Earth/arrival planets use encounter-local Keplerian patches. Duplicate dense files and redundant diagnostics omitted; saved source studies remain unchanged.')
@@ -244,7 +271,7 @@ def build(request,output,progress,cancel):
         celestia_object='Sol/'+parent+'/'+object_name,model=selected,model_selection_reason=reason,
         start_jd_tdb=float(cruise['rows'][0,0]),system_start_jd_tdb=report['start_jd_tdb'],end_jd_tdb=report['end_jd_tdb'],source_hashes=hashes,
         spacecraft_frame='Timeline: Sun-centered cruise, then '+parent+'-centered system tour; Ecliptic J2000; km and km/s; JD TDB',
-        complete_mission=True,frame_handoff=handoff,playback=playback_report,
+        complete_mission=True,frame_handoff=handoff,encounter_audit=encounter_audit,playback=playback_report,
         timeline=cruise_parts+tour_parts,
         cruise_trajectory_sha256=digest(root/'data/cruise.xyzv'),
         interplanetary_source_hashes={n:digest(cruise['folder']/n) for n in ('trajectory.xyzv','arrival_state.json','integration_report.json')},

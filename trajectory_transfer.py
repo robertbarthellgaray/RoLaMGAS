@@ -36,6 +36,9 @@ def confirm_record_target(descriptor,record,lookup,epoch):
 
 def checked_record(record):
     if not isinstance(record,dict):raise ValueError('Missing selected trajectory record')
+    if record.get('lunar_solution'):
+        from lunar_transfer import checked
+        return checked(record)
     r=deepcopy(record);ids=r.get('body_ids');dates=r.get('dates_jd_tdb');branches=r.get('branches');controls=r.get('dsm_controls');segments=r.get('segments')
     if r.get('schema_version')!=1 or not isinstance(ids,list) or not 2<=len(ids)<=30 or not all(isinstance(v,str) and v.lstrip('-').isdigit() and len(v)<15 for v in ids):raise ValueError('Invalid trajectory body IDs')
     if not isinstance(r.get('sequence'),str) or not 1<=len(r['sequence'])<=100:raise ValueError('Invalid trajectory sequence')
@@ -74,6 +77,9 @@ def pin_record_epochs(config,record):
 def materialize(record,config,route,ep):
     from dynamics import Model
     from community import record_variables
+    if record.get('lunar_solution'):
+        from lunar_transfer import materialize as lunar_materialize
+        return lunar_materialize(record,config,route,ep)
     r=checked_record(record);model=Model(route,pin_record_epochs(config,r),ep);x,branches=record_variables(r,model)
     if r['sequence']!=route['id']:raise ValueError('Imported sequence differs from search settings')
     if list(r['body_ids'])!=[str(BODIES[b][0]) if b in BODIES else str(config['target_object']['id']) for b in route['bodies']]:raise ValueError('Imported body IDs differ from search settings')

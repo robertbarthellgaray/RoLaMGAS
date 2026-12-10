@@ -135,7 +135,7 @@ def write_extended(output,folder,old,rows,hashes,parent,start,initial,tour,moons
         incoming['inclination_reference']=added['inclination_reference']['name'];report['incoming_conditions']=incoming
     counts=dict(added.get('counters',{}))
     for key in ('center_screened','finite_shots','branches_expanded'):counts[key]=counts.get(key,0)+old.get('counters',{}).get(key,0)
-    report.update(counters=counts,gravitational_assists=sum(e.get('kind')!='moon_observation' for e in encounters),observation_flybys=sum(e.get('kind')=='moon_observation' for e in encounters),focus_moon=added.get('focus_moon'),tour_objective=options['tour_objective'])
+    report.update(checkpoint_id=added.get('checkpoint_id'),kept_checkpoint=added.get('kept_checkpoint'),priority_moon=added.get('priority_moon'),counters=counts,gravitational_assists=sum(e.get('kind')!='moon_observation' for e in encounters),observation_flybys=sum(e.get('kind')=='moon_observation' for e in encounters),focus_moon=added.get('focus_moon'),tour_objective=options['tour_objective'])
     used=float(old.get('total_correction_mps',0.))+float(tour['correction_mps'])
     report.update(encounters=encounters,flybys_by_moon={m['name']:sum(e['body']==m['name'] for e in encounters) for m in moons},burns=burns,moon_assists=len(encounters),count=len(encounters),capture_only=not encounters,
         total_correction_mps=used,total_system_delta_v_mps=old['capture_burn_mps']+used,source=source,options=options,
@@ -209,5 +209,7 @@ def run(request,output,progress,cancel):
     prior={m['name']:sum(e['body']==m['name'] for e in old.get('encounters',[])) for m in selected}
     tail_options=dict(options,max_total_correction_mps=max(0.,remaining),_prior_moon_counts=prior)
     tour=search_tour(parent,start,initial,selected,moon_state,tail_options,progress,cancel,save,audit)
+    from system_tour_checkpoint import final_cancel
+    cancel=final_cancel(cancel,tour)
     progress('Auditing the added arcs and preserving the earlier tour...',phase='clearance_audit')
     return save(tour,True)

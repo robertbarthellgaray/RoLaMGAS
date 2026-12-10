@@ -24,18 +24,20 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--target',default='Pluto');p.add_argument('--launch',default='2030-06-01')
     p.add_argument('--years',type=float,default=12);p.add_argument('--c3',type=float,default=30)
-    p.add_argument('--segments',type=int,default=160);p.add_argument('--iterations',type=int,default=500)
+    p.add_argument('--segments',type=int,default=100);p.add_argument('--iterations',type=int,default=500)
+    p.add_argument('--mass',type=float,default=10000);p.add_argument('--xenon',type=float,default=5000)
+    p.add_argument('--warm-plan',type=Path,help='Previous finite-thrust plan; controls are only an initial guess')
     p.add_argument('--cache',type=Path,default=Path('cache'));p.add_argument('--output',type=Path,required=True)
     a=p.parse_args();out=a.output;out.mkdir(parents=True,exist_ok=True)
     descriptor=pluto_identity() if a.target.lower()=='pluto' else resolve(a.target,a.launch)
-    options=normalize_options(dict(vehicle_preset='nep_explorer',method='fixed',segment_days=45,step_days=.125,maxiter=50,compute_backend='gpu'))
+    options=normalize_options(dict(vehicle_preset='nep_explorer',vehicle=dict(initial_mass_kg=a.mass,minimum_mass_kg=a.mass-a.xenon),method='fixed',segment_days=45,step_days=.25,maxiter=70,compute_backend='gpu'))
     search=normalize_search(dict(target_object=descriptor,launch_start=a.launch,launch_end=a.launch,max_flight_years=a.years,launch_c3=a.c3,arrival_goal='capture',max_arrival_vinf_kms=.5))
     options['target_object']=search['target_object'];launch=jd(a.launch)
     seed=next(s for s in seeds(search,options) if s['id'].endswith(f'_{a.years:g}y'))
     ep=prepare_ephemerides(a.cache,['Earth',search['target']],launch-30,launch+a.years*365.25+220)
     value=materialize(seed,launch,ep,options,search);nodes=value['warm_plan']['nodes']
     plan=dict(name=f"NEP {search['target']} · {a.years:g}-year braking study",sequence='EX',nodes=nodes,source_seed_id=seed['id'],
-        source_note='Hypothetical 10-tonne / 100-kWe propulsion study, not a flight-qualified power-system design. Chemical circularization is estimated separately.')
+        source_note=f'Hypothetical {a.mass:g}-kg / 100-kWe propulsion study, {a.xenon:g}-kg xenon allowance; reactor, shielding, radiators and other hardware must fit in the remaining dry mass. Not a flight-qualified power-system design. Chemical circularization is estimated separately.')
     v=ElectricVehicle(**options['vehicle']);duration=nodes[-1]['entry_jd_tdb']-nodes[0]['exit_jd_tdb']
     edges=np.r_[0.,np.linspace(2.,duration-2,a.segments+1),duration];count=len(edges)-1
     start=np.array(nodes[0]['exit_state_km_kms']);end=np.array(nodes[-1]['entry_state_km_kms'])
@@ -59,7 +61,8 @@ def main():
         op.subject_to(ca.sumsqr(X[:3,k])>=v.minimum_solar_radius_au**2)
     path=CubicHermiteSpline([0.,duration*DAY],np.array([start[:3],end[:3]]),np.array([start[3:],end[3:]]))
     states=np.vstack([path(edges*DAY).T/AU,path(edges*DAY,1).T*DAY/AU,np.linspace(1.,.7,count+1)])
-    controls=np.array(value['warm_plan']['warm_controls'][0]['controls']);old_edges=np.array(value['warm_plan']['warm_controls'][0]['edges_days']);mid=(edges[:-1]+edges[1:])/2
+    warm=json.loads(a.warm_plan.read_text())['warm_controls'][0] if a.warm_plan else value['warm_plan']['warm_controls'][0]
+    controls=np.array(warm['controls']);old_edges=np.array(warm['edges_days']);mid=(edges[:-1]+edges[1:])/2
     indices=np.clip(np.searchsorted(old_edges,mid)-1,0,len(controls)-1);commands=controls[indices];commands[[0,-1]]=0
     op.set_initial(X,states);op.set_initial(U,commands.T)
     op.minimize(100*(1-X[6,-1])+1e-8*ca.sumsqr(U[:,1:]-U[:,:-1]))

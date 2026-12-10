@@ -35,7 +35,7 @@ class AttemptLogTests(unittest.TestCase):
         start=2460000.;mu=BODIES['Jupiter'][1];y=np.array([1e6,0,0,0,math.sqrt(mu/1e6),0]);o=s.normalize_options(dict(duration_days=10,max_encounters=2,beam_width=2,compute_backend='cpu'),'Jupiter');s.set_reference('Jupiter',start,o)
         arc=s.coast_arc(start,start+10,y,mu)
         def trial(at,to,body):return dict(prefix=[],arcs=[s.coast_arc(at,to,arc['state'](at),mu)],burns=[],encounter=dict(body=body,date='fixture'),end_jd=to,end_state=arc['state'](to),correction_mps=0.)
-        def expand(parent,at,state,*args):
+        def expand(parent,at,state,*args,on_choice=None):
             choices=[trial(at,start+1,'Dead end'),trial(at,start+2,'Chain')] if at==start else [trial(at,start+3,'Final')] if at==start+2 else []
             record=dict(body='Ariel',date=str(at),passed=False,error='hard cap')
             return choices,dict(center_screened=1,finite_shots=1,attempt_records=[record])

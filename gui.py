@@ -164,7 +164,7 @@ class App:
         if preset:
             selected=next((p for p in study_presets() if p['id']==preset),None)
             if selected is None:raise ValueError('Unknown electric study preset')
-            name='electric_'+datetime.now().strftime('%Y%m%d_%H%M%S_%f')
+            name='electric_'+datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S_%f')
             root=self.folder(name);root.mkdir(parents=True,exist_ok=True);label=selected['name']
         else:
             source_root=self.folder(name)
@@ -172,7 +172,7 @@ class App:
             source=source_root/'candidates'/(identifier+'.json')
             if not source.is_file():raise ValueError('Candidate not found')
             if read_json(source,{}).get('propulsion_mode')=='electric':raise ValueError('Use an electric starting seed or replay the saved study')
-            name='electric_'+datetime.now().strftime('%Y%m%d_%H%M%S_%f')
+            name='electric_'+datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S_%f')
             root=self.folder(name);root.mkdir(parents=True,exist_ok=True)
             shutil.copy2(source,root/'source_candidate.json')
             source_config=read_json(source_root/'request.json',{})
@@ -204,7 +204,7 @@ class App:
             if confirmed is None:raise ValueError('Resolve and confirm the electric Horizons destination first')
             search=dict(search,target_object=canonical_target(confirmed))
         search=normalize_search(search);options=resolve_search_options(search,options);seed_pool(search,options)
-        name='electric_search_'+datetime.now().strftime('%Y%m%d_%H%M%S_%f')
+        name='electric_search_'+datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S_%f')
         root=self.folder(name);root.mkdir(parents=True,exist_ok=True)
         with self.lock:
             if any(p.poll() is None for p in self.electric_processes.values()):raise ValueError('An electric study is running. Use Stop electric study before starting another.')
@@ -359,7 +359,7 @@ class App:
         parsed=import_options(document);record=checked_record(document.get('trajectory'))
         label=document.get('display_name','')
         if not isinstance(label,str) or len(label)>100 or any(ord(v)<32 for v in label):raise ValueError('Invalid imported display name')
-        name='import_'+datetime.now().strftime('%Y%m%d_%H%M%S')+'_'+secrets.token_hex(3)
+        name='import_'+datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')+'_'+secrets.token_hex(3)
         output=self.folder(name);output.mkdir()
         source=str(document.get('source_candidate_id',''))[:100]
         def status(state,message,**extra):atomic_json(output/'gui_status.json',dict(state=state,message=message,**extra))
@@ -449,7 +449,7 @@ class App:
                 request=self.confirmed_source_config(request,extension.get('prefix',{}).get('bodies',[]))
             c = normalize(request,HERE)
             routes_for(c)
-            name = datetime.now().strftime('%Y%m%d_%H%M%S')+'_'+secrets.token_hex(3)
+            name = datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')+'_'+secrets.token_hex(3)
             output = self.folder(name)
             output.mkdir()
             atomic_json(output/'request.json',request)
@@ -525,6 +525,13 @@ class App:
         if objective is not None:config['search_objective']=objective
         if prefer_outbound_encounters is not None:config['prefer_outbound_encounters']=prefer_outbound_encounters
         config=normalize(config,HERE)
+        if candidate.get('lunar_departure'):
+            from copy import deepcopy
+            request=deepcopy(config)
+            for key in ('launch_jd','effective_min_c3','event_windows_jd','arrival_window_jd'):request.pop(key,None)
+            baseline={k:v for k,v in candidate.items() if k not in ('paths','planet_paths','manual_preview')}
+            request.update(sequences=[route['id']],local_refinement=None,lunar_refinement=dict(candidate=baseline,days=float(days)))
+            return self.start(request)
         request=neighborhood_request(config,route,candidate,name,days)
         return self.start(request)
 
@@ -890,7 +897,7 @@ class App:
                 raise ValueError('An integration is already running. Use Cancel integration to stop it before retrying.')
             output=root/'exports'/identifier
             if (output/'integration_report.json').is_file():
-                shutil.copytree(output,root/'export_history'/(identifier+'_'+datetime.now().strftime('%Y%m%d_%H%M%S_%f')))
+                shutil.copytree(output,root/'export_history'/(identifier+'_'+datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S_%f')))
             output.mkdir(parents=True,exist_ok=True)
             request=read_json(root/'request.json') or read_json(root/'run_manifest.json',{})['config']
             request['cache']=str(self.cache)
@@ -1146,23 +1153,45 @@ class App:
         progress={k:v for k,v in status.items() if k not in ('state','message','pid','started_unix','updated_unix','elapsed_seconds','report','preview')}
         from system_ops_ephemerides import repair_preview_lighting
         preview=repair_preview_lighting(read_system_json(output/'preview.json'),self.cache)
+        recovery=None
+        if status.get('state') in ('failed','stopped'):
+            requested=read_system_json(output/'request.json',{}).get('continue_from_job')
+            available=[h['job'] for h in histories if h['state']=='finished' and h['job']!=job]
+            for previous_job in ([requested] if requested in available else [])+available:
+                previous_report=read_system_json(parent/previous_job/'report.json',{})
+                if previous_report.get('complete') and previous_report.get('numerical_validation_passed'):
+                    recovery=previous_job;break
         return dict(status,progress=progress,job=job,run=name,candidate=identifier,report=read_system_json(output/'report.json'),preview=preview,
-            error=read_system_json(output/'error.json'),file_base=output.relative_to(root).as_posix(),files=files,histories=histories,package=package)
+            error=read_system_json(output/'error.json'),file_base=output.relative_to(root).as_posix(),files=files,histories=histories,package=package,recovery_job=recovery)
 
     def system_ops_attempts(self,name,identifier,job,offset=0,limit=100):
         from system_attempt_log import read
         _,folder=self._system_ops_output(name,identifier,job)
         return read(folder,offset,limit)
 
-    def stop_system_ops(self,name,identifier,job):
+    def stop_system_ops(self,name,identifier,job,keep_checkpoint=None):
         status=self.system_ops_status(name,identifier,job);_,output=self._system_ops_output(name,identifier,job)
+        if keep_checkpoint is not None and status['state'] not in ('running','stopping'):
+            report=status.get('report') or {}
+            if report.get('checkpoint_id')!=keep_checkpoint or not report.get('complete'):
+                raise ValueError('The search ended before this stop request; the displayed earlier revision could not be retained. The completed study is preserved.')
+            return dict(status,stopping=False)
         if status['state'] in ('running','stopping'):
+            if status.get('phase') in ('clearance_audit','retained_tour_audit'):
+                # Exploration is already over. Let its finite checks finish;
+                # cancellation here would strand an otherwise resumable tour.
+                return dict(status,stopping=True)
+            if keep_checkpoint is None:
+                keep_checkpoint=(status.get('report') or {}).get('checkpoint_id')
+            if keep_checkpoint is not None:
+                if not isinstance(keep_checkpoint,str) or not re.fullmatch(r'[a-f0-9]{32}',keep_checkpoint):raise ValueError('Invalid displayed tour checkpoint')
+                (output/'keep.request').write_text(keep_checkpoint,encoding='ascii')
             (output/'stop.request').touch()
             saved=read_system_json(output/'status.json',{});atomic_json(output/'status.json',dict(saved,state='stopping',message='Stopping system exploration; preserving saved outputs.'))
             process=self.system_jobs.get((name,identifier,job))
             if process is not None:
                 def finish_stop():
-                    try:process.wait(timeout=10.)
+                    try:process.wait(timeout=300. if keep_checkpoint else 10.)
                     except subprocess.TimeoutExpired:
                         process.terminate()
                         try:process.wait(timeout=3.)
@@ -1349,8 +1378,10 @@ class App:
     def close_moon_jobs(self):
         for (name,identifier,branch),process in self.moon_jobs.items():
             if process.poll() is None:
-                root=self.folder(name);bridge=root/'moon_bridges'/identifier/branch
-                (bridge/'stop.request' if bridge.is_dir() else root/'moon_targets'/identifier/branch/'stop.request').touch()
+                root=self.folder(name)
+                for kind in ('moon_bridges','moon_targets','lunar_departures'):
+                    folder=root/kind/identifier/branch
+                    if folder.is_dir():(folder/'stop.request').touch();break
 
     def package(self,name,identifier,model='auto',arrival_altitude_km=None,powered_flybys=None,post_flyby_months=0.,arrival_inclination_deg=None,patch_dwarf_planet=False,dwarf_catalog_path=None,refine_patches=True,patch_epoch_shift_days=2.,patch_planet=False,patch_moon=False,patch_days=None,patch_step_days=None):
         if not re.fullmatch(r'[a-f0-9]{12}',identifier):raise ValueError('Invalid candidate ID')
@@ -1599,7 +1630,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/system-ops/package-status':
                 return self.json(self.app.system_package_status(value['run'],value['candidate'],value['job'],value['export']))
             if self.path=='/api/system-ops/stop':
-                return self.json(self.app.stop_system_ops(value['run'],value['candidate'],value['job']))
+                return self.json(self.app.stop_system_ops(value['run'],value['candidate'],value['job'],value.get('keep_checkpoint')))
             if self.path=='/api/electric/start':
                 if value.get('search') is not None:return self.json(self.app.start_electric_search(value.get('options'),value['search']))
                 return self.json(self.app.start_electric(value.get('options'),value.get('run'),value.get('candidate'),value.get('preset')))

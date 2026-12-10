@@ -17,10 +17,11 @@ def seeds(search,options):
         result.extend(copy.deepcopy(data['search_seeds']))
     # Distant rendezvous must have guesses with powered braking, rather than
     # relying exclusively on a high-speed chemical flyby's final coast.
-    if search.get('target_object'):
-        for years in (8.,12.,16.,20.):
+    if search.get('target_object') or search['target'] in ('Jupiter','Saturn','Uranus','Neptune'):
+        target_id=(search.get('target_object') or {}).get('id',BODIES.get(search['target'],('unknown',))[0])
+        for years in sorted({8.,12.,16.,20.,float(search['max_flight_years'])}):
             if years>search['max_flight_years']+1e-8:continue
-            result.append(dict(id=f"nep_direct_{search['target_object']['id']}_{years:g}y",
+            result.append(dict(id=f"nep_direct_{target_id}_{years:g}y",
                 name=f"NEP {search['target']} braking guess · {years:g} years",sequence='EX',
                 events=[dict(body='Earth',jd_tdb=search['start_jd_tdb']),dict(body=search['target'],jd_tdb=search['start_jd_tdb']+years*365.25)],
                 initialization='nep_dates',launch_c3_km2_s2=float(np.clip(30.,search['minimum_c3'],search['maximum_c3'])),

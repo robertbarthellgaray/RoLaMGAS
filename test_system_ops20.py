@@ -68,7 +68,7 @@ class TourSearchTests(unittest.TestCase):
         options=s.normalize_options(dict(duration_days=10,max_encounters=2,beam_width=2,compute_backend='cpu'),'Jupiter');s.set_reference('Jupiter',start,options)
         base=s.coast_arc(start,start+10,initial,mu)
         def trial(at,to,body):return dict(prefix=[],arcs=[s.coast_arc(at,to,base['state'](at),mu)],burns=[],encounter=dict(body=body,julian_date_tdb=to,date='fixture'),end_jd=to,end_state=base['state'](to),correction_mps=0.)
-        def expand(parent,at,state,*args):
+        def expand(parent,at,state,*args,on_choice=None):
             if at==start:out=[trial(start,start+1,'Dead end'),trial(start,start+2,'Return chain')]
             elif abs(at-(start+2))<1e-8:out=[trial(at,start+3,'Second encounter')]
             else:out=[]

@@ -75,7 +75,7 @@ def main():
         sys.stderr=sys.stdout
     if len(sys.argv)>2 and sys.argv[1]=='--rolamgas-module':
         module=sys.argv[2]
-        if module not in ('moon_bridge_worker','gui_worker','system_ops_worker','system_ops_export','integrate_export','electric_propulsion','electric_search','moon_screen','moon_targeting','moon_continuation','titan_entry','mission_search','baseline_cache'):
+        if module not in ('lunar_departure_worker','moon_bridge_worker','gui_worker','system_ops_worker','system_ops_export','integrate_export','electric_propulsion','electric_search','moon_screen','moon_targeting','moon_continuation','titan_entry','mission_search','baseline_cache'):
             raise ValueError('Unsupported worker module')
         sys.argv=[module+'.py',*sys.argv[3:]]
         import runpy

@@ -14,6 +14,9 @@ class RenderPreempted(Exception):
 
 
 def card_data(q,ep,cancel=None):
+    if q.get('lunar_departure'):
+        from lunar_search import card_data as lunar_card
+        return lunar_card(q,ep,cancel)
     if q.get('propulsion_mode')=='electric':
         from electric_bridge import card_data as electric_card
         return electric_card(q,ep,cancel)
@@ -75,6 +78,9 @@ def thumbnail(card,path):
 
 def summary_fields(q,keys):
     fields={k:q.get(k) for k in keys}
+    if 'Mo' in str(q.get('sequence','')):
+        from candidate_status import red_reason
+        fields['lunar_pair_failure']=red_reason(q)
     flybys=q.get('flybys')
     if isinstance(flybys,list):
         fields['max_unresolved_vinf_mismatch_mps']=max((f.get('speed_mismatch_mps',0.) for f in flybys if not f.get('passes_powered_geometry',False)),default=0.)

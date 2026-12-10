@@ -1,0 +1,152 @@
+{
+  "kind": "quarantined_early_departure_studies",
+  "reason": "These were computed as Moon soon after launch and a later Earth solar return; they do not represent a paired JUICE-style MoE flyby.",
+  "missions": [
+    {
+      "name": "EMoEVEEJ validated lunar departure seed",
+      "sequence": "EMoEVEEJ",
+      "seed_id": "814241d465e35e78d1adf0ba53041cb5b3fee8fc4026feec0318bdaa68c4551e",
+      "reference": {
+        "bodies": [
+          "Earth",
+          "Earth",
+          "Venus",
+          "Earth",
+          "Earth",
+          "Jupiter"
+        ],
+        "dates_jd_tdb": [
+          2463960.383653276,
+          2464834.8002523957,
+          2465011.3937791903,
+          2465335.6453568335,
+          2466186.989837862,
+          2467829.925766121
+        ],
+        "branches": [
+          [
+            2,
+            false
+          ],
+          [
+            0,
+            true
+          ],
+          [
+            0,
+            true
+          ],
+          [
+            1,
+            true
+          ],
+          [
+            0,
+            true
+          ]
+        ],
+        "launch_c3_km2_s2": 23.292205362432252
+      },
+      "controls": [
+        1.3675211077284457,
+        1.178559172846585,
+        -0.037853579371052756,
+        1.5567927035848912,
+        4.939797692790254,
+        4.88152735458056,
+        0.023040766139329514,
+        1.1082348848947554,
+        0.575076709518731,
+        19.418957734111117
+      ],
+      "launch_jd_tdb": 2463964.9084252072,
+      "moon_jd_tdb": 2463965.751174384,
+      "dates_jd_tdb": [
+        2464839.68177975,
+        2465011.4168199566,
+        2465336.753591718,
+        2466187.5649145716,
+        2467849.344723855
+      ],
+      "launch_c3_km2_s2": 19.29088439999702,
+      "parking_altitude_km": 199.99999703538106,
+      "moon_altitude_km": 100.0,
+      "maximum_velocity_gap_mps": 4.289368860099785e-08,
+      "audit": {
+        "passed": true,
+        "arcs": [
+          {
+            "arc": "Earth parking to Moon SOI",
+            "position_error_km": 7.83396575708807e-05,
+            "velocity_error_mps": 7.859049556056958e-08
+          },
+          {
+            "arc": "Moon inbound",
+            "position_error_km": 2.6821229891502507e-09,
+            "velocity_error_mps": 3.1739112741341237e-09
+          },
+          {
+            "arc": "Moon outbound",
+            "position_error_km": 3.4199456530714434e-09,
+            "velocity_error_mps": 2.8671404891307587e-10
+          },
+          {
+            "arc": "Moon SOI to Earth SOI",
+            "position_error_km": 6.366197305767343e-05,
+            "velocity_error_mps": 6.30104697124259e-09
+          },
+          {
+            "arc": "Solar leg 1",
+            "position_error_km": 0.0057205104818637735,
+            "velocity_error_mps": 9.971466962148856e-07
+          },
+          {
+            "arc": "Solar leg 2",
+            "position_error_km": 0.0005531186897929088,
+            "velocity_error_mps": 2.3315378908166226e-07
+          },
+          {
+            "arc": "Solar leg 3",
+            "position_error_km": 0.00032196986325884106,
+            "velocity_error_mps": 7.029032443974516e-08
+          },
+          {
+            "arc": "Solar leg 4",
+            "position_error_km": 0.01782797779567146,
+            "velocity_error_mps": 3.2445518102287414e-06
+          },
+          {
+            "arc": "Solar leg 5",
+            "position_error_km": 0.0050936768718861615,
+            "velocity_error_mps": 9.738706544303334e-08
+          }
+        ],
+        "frame_join_state_error": 2.1945977117891115e-11,
+        "moon_periapsis_altitude_km": 100.0,
+        "moon_periapsis_tangency_error": 1.319283227388985e-17,
+        "nbody_validated": false,
+        "downstream_planets": "Asymptotic unpowered screens; finite-radius downstream flybys are not exported by this study."
+      },
+      "departure_state": {
+        "launch_state": [
+          -2617.1216970072237,
+          -4784.505458959393,
+          -3678.4599886373885,
+          -2.4639700798404895,
+          7.8833600482778365,
+          -8.500695868865938
+        ],
+        "earth_escape_jd_tdb": 2463967.069538089,
+        "heliocentric_escape_state": [
+          -35030244.70667594,
+          143766041.84267008,
+          -43334.41264461399,
+          -29.59507078359929,
+          -2.49619033310665,
+          -0.008250645165041181
+        ]
+      },
+      "provenance": "Locally solved lunar search; independent two-body arc replay passed. No n-body validation."
+    }
+  ]
+}

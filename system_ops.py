@@ -42,7 +42,7 @@ def normalize_options(options,parent=None):
     out=dict(parent=parent,duration_days=365.,capture_periapsis_altitude_km=default_peri,
         capture_apoapsis_km=default_apo,capture_burn_cap_mps=3000.,correction_cap_mps=150.,
         max_total_correction_mps=500.,min_moon_altitude_km=1. if parent=='Mars' else (200. if parent in _DEFAULT_APO else 25.),max_encounters=None if available_moons else 0,
-        samples_per_moon=24,beam_width=4,moon_ids=default_ids,prefer_low_inclination=True,reference_plane='auto',tour_objective='balanced',resonant_returns=True,compute_backend='auto',balance_moon_visits=True)
+        samples_per_moon=24,beam_width=4,moon_ids=default_ids,prefer_low_inclination=True,reference_plane='auto',tour_objective='balanced',resonant_returns=True,compute_backend='auto',balance_moon_visits=False)
     limits={'duration_days':(1.,3652.5),'capture_periapsis_altitude_km':(BODIES[parent][3],1e7),
         'capture_apoapsis_km':(BODIES[parent][2]+BODIES[parent][3]+1.,1e8),
         'capture_burn_cap_mps':(1.,20000.),'correction_cap_mps':(0.,2000.),
@@ -83,10 +83,16 @@ def normalize_options(options,parent=None):
         selected=[focus]
     else:focus=None
     out.update(moon_ids=selected,focus_moon_id=focus)
+    priority=values.get('priority_moon_id')
+    priority=str(priority) if priority not in (None,'') else None
+    if priority is not None and priority not in selected:raise ValueError('Priority moon must be one of the selected encounter moons')
+    out['priority_moon_id']=priority
+    out['priority_moon_name']=available[priority]['name'] if priority else None
     if not selected and out['max_encounters']!=0:raise ValueError('Select at least one moon or set maximum encounters to zero')
-    for key,allowed in [('reference_plane',('auto','regular_moons','iau_north','Triton','target_moon')),('tour_objective',('balanced','encounters','circularize','shrink_apoapsis','lower_periapsis','inclination')),('compute_backend',('auto','gpu','cpu'))]:
+    for key,allowed in [('reference_plane',('auto','regular_moons','iau_north','Triton','target_moon')),('tour_objective',('balanced','encounters','circularize','match_moon','shrink_apoapsis','lower_periapsis','inclination')),('compute_backend',('auto','gpu','cpu'))]:
         out[key]=values.get(key,out[key])
         if out[key] not in allowed:raise ValueError('Invalid '+key)
+    if out['tour_objective']=='match_moon' and not (priority or focus):raise ValueError('Choose a priority or focused moon to match its orbit')
     out['allow_moon_disposal']=values.get('allow_moon_disposal',False)
     if not isinstance(out['allow_moon_disposal'],bool):raise ValueError('Moon-assisted disposal must be boolean')
     out['resonant_returns']=values.get('resonant_returns',True)
@@ -109,7 +115,7 @@ def normalize_options(options,parent=None):
     if values.get('_reference_name'):out['_reference_name']=str(values['_reference_name'])
     out['correction_budget_scope']=values.get('correction_budget_scope','tour_total')
     if out['correction_budget_scope'] not in ('tour_total','additional_leg'):raise ValueError('Invalid correction budget scope')
-    out['balance_moon_visits']=values.get('balance_moon_visits',True)
+    out['balance_moon_visits']=values.get('balance_moon_visits',False)
     if not isinstance(out['balance_moon_visits'],bool):raise ValueError('Balance moon visits must be boolean')
     prior=values.get('_prior_moon_counts',{})
     if not isinstance(prior,dict) or any(not isinstance(v,int) or isinstance(v,bool) or v<0 for v in prior.values()):raise ValueError('Invalid prior moon counts')
@@ -501,12 +507,13 @@ def search_tour(parent,start_jd,initial_state,moons,moon_state,options,progress=
     batch=CoastBatch(options['compute_backend'],lambda **data:progress('Screening moon windows with '+data['selected'].upper()+'...',phase='coast_screening',backend=data))
     try:
         from system_ops_beam import search as beam_search
-        result=beam_search(parent,start_jd,initial_state,moons,moon_state,options,progress,cancel,on_best,audit_moons if audit_moons is not None else moons,batch)
+        from system_tour_checkpoint import search_with_checkpoints
+        result=search_with_checkpoints(lambda publish:beam_search(parent,start_jd,initial_state,moons,moon_state,options,progress,cancel,publish,audit_moons,batch),on_best,cancel,progress)
         result['counters']['coast_screening']=dict(batch.info);return result
     finally:batch.close()
 
 
-def _search_tour(parent,start_jd,initial_state,moons,moon_state,options,progress,cancel,on_best,audit_moons,batch,return_choices=False,last_encounter=None):
+def _search_tour(parent,start_jd,initial_state,moons,moon_state,options,progress,cancel,on_best,audit_moons,batch,return_choices=False,last_encounter=None,on_choice=None):
     """Bounded greedy/beam-width search with explicit apoapsis targeting puffs."""
     options=normalize_options(options,parent);mu=BODIES[parent][1];end=start_jd+options['duration_days'];_PARENT_AUDIT[0]=parent
     initial_state=np.asarray(initial_state,float);pole=np.asarray(options['_reference_pole']);audit_moons=moons if audit_moons is None else audit_moons
@@ -593,21 +600,40 @@ def _search_tour(parent,start_jd,initial_state,moons,moon_state,options,progress
             queue=queues[item[2]['name']]
             if any(abs(item[1]-old[1])<.2 and abs(item[3]-old[3])<.05 and item[5]==old[5] for old in queue):continue
             queue.append(item)
+        if options['tour_objective']=='match_moon':
+            # Prefer inbound opportunities at the outer moons when seeking
+            # angular momentum to raise periapsis. Every encounter still needs
+            # a full finite solve; radial direction alone proves no benefit.
+            for queue in queues.values():
+                def circular_seed_rank(item):
+                    cheap,tm,moon,tb,base,branch=item
+                    try:
+                        target=moon_state(moon['name'],tm)
+                        _,vb=izzo2015(mu,base[:3],target[:3],(tm-tb)*DAY,M=branch[0],low_path=branch[1],prograde=bool(np.cross(base[:3],base[3:])[2]>=0))
+                        inbound=target[:3]@vb<0
+                        return cheap- (35. if inbound else 0.),-np.linalg.norm(target[:3])
+                    except (ValueError,RuntimeError,OverflowError):return cheap,0.
+                queue.sort(key=circular_seed_rank)
         selected=[]
         while len(selected)<shot_limit and any(queues.values()):
-            for name in queues:
+            order=(sorted(queues,key=lambda name:-np.linalg.norm(moon_state(name,date)[:3]))
+                if options['tour_objective']=='match_moon' else sorted(queues,key=lambda name:name!=options.get('priority_moon_name')))
+            for name in order:
                 if queues[name]:selected.append(queues[name].pop(0))
                 if len(selected)>=shot_limit:break
+            preferred=queues.get(options.get('priority_moon_name'),[])
+            if preferred and len(selected)<shot_limit:selected.append(preferred.pop(0))
         for shot,(cheap,tm,moon,tb,base,branch) in enumerate(selected):
             _cancel(cancel)
             if shot%4==0:progress(f'Matching finite {moon["name"]} flyby {shot+1}/{min(len(screened),shot_limit)}...',
                 phase='finite_moon_shooting',encounters=encounters,finite_shots=counters['finite_shots'])
             angles=[0.,math.pi,math.pi/2,3*math.pi/2]
-            from system_ops_resonance import resonant_angles,inclination_angles,periapsis_angles,moon_period,score as tour_score
-            if (options['resonant_returns'] or options['tour_objective'] in ('inclination','lower_periapsis')) and moon['gm']>0:
+            from system_ops_resonance import resonant_angles,inclination_angles,periapsis_angles,circularization_angles,moon_period,score as tour_score
+            if (options['resonant_returns'] or options['tour_objective'] in ('inclination','lower_periapsis','match_moon')) and moon['gm']>0:
                 try:
                     center=moon_state(moon['name'],tm);_,vb=izzo2015(mu,base[:3],center[:3],(tm-tb)*DAY,M=branch[0],low_path=branch[1],prograde=bool(np.cross(base[:3],base[3:])[2]>=0))
                     if options['resonant_returns']:angles=resonant_angles(parent,vb-center[3:],tm,moon,moon_state,options,pole)[:4]+angles
+                    if options['tour_objective']=='match_moon':angles=circularization_angles(parent,vb-center[3:],tm,moon,moon_state,dict(options,_assisting_moons=moons),pole)+angles
                     if options['tour_objective']=='inclination':angles=inclination_angles(parent,vb-center[3:],tm,moon,moon_state,options,pole)+angles
                     if options['tour_objective']=='lower_periapsis':angles=periapsis_angles(parent,vb-center[3:],tm,moon,moon_state,options,pole)+angles
                 except (ValueError,RuntimeError,TypeError):pass
@@ -638,7 +664,16 @@ def _search_tour(parent,start_jd,initial_state,moons,moon_state,options,progress
                         check_state(trial['end_state'],parent,options,'Post-flyby orbit')
                     from moon_disposal import safe as safe_disposal
                     if not (safe_disposal(parent,trialarcs,trial.get('disposal')) if trial.get('disposal') else all(_safe_parent(a,parent) for a in trialarcs)):reject('planet clearance');continue
+                    target_id=options.get('priority_moon_id') or options.get('focus_moon_id')
+                    target=next((m for m in moons if str(m['id'])==target_id),None)
+                    if target is not None:
+                        target_state=np.asarray(moon_state(target['name'],trial['end_jd']))
+                        trial['encounter']['target_moon_orbit']=orbit_elements(target_state,mu,pole)
+                        trial['encounter']['target_moon_name']=target['name']
+                    entry=trial['arcs'][0]['state'](trial['arcs'][0]['start'])
+                    trial['encounter']['inbound_parent_approach']=bool(entry[:3]@entry[3:]<0)
                     score=tour_score(trial,date,end,options,moon_period(parent,moon_state,moon['name'],tm))
+                    if options['tour_objective']!='match_moon' and options.get('priority_moon_name') and moon['name']!=options['priority_moon_name']:score+=.35
                     if options.get('balance_moon_visits',True) and not options.get('focus_moon_id'):
                         counts=options.get('_prior_moon_counts',{});least=min((counts.get(m['name'],0) for m in moons),default=0)
                         score+=.25*max(0,counts.get(moon['name'],0)-least)
@@ -651,12 +686,32 @@ def _search_tour(parent,start_jd,initial_state,moons,moon_state,options,progress
                     # Compare orbit shape, elapsed time, correction cost and repeat geometry.
                     trial.update(prefix=prefix,score=score,audit=audit)
                     choices.append(trial);choices.sort(key=lambda t:t['score']);choices=choices[:choice_limit];best=choices[0]
+                    if on_choice:on_choice(trial)
                     record.update(apoapsis_decrease_km=trial['encounter']['apoapsis_decrease_km'],passed=True,outcome='accepted_option')
                 except (ValueError,RuntimeError,OverflowError,AssertionError) as exc:
                     reject(str(exc))
             # Keep this interactive: stop once a meaningful safe reduction is found.
             if best is not None and shot>=shot_limit-1:break
         if return_choices:
+            # Spend the expensive finite solves on branches that can lead to
+            # another inexpensive encounter, not only a locally attractive turn.
+            from system_ops_resonance import coast_opportunities
+            for trial in choices:
+                try:
+                    future=coast_opportunities(parent,trial,end,moons,moon_state,batch,cancel) if options['resonant_returns'] else []
+                except (ValueError,RuntimeError,OverflowError) as error:
+                    # This is an optional ranking forecast, after the actual
+                    # flyby passed its finite solve and clearance checks.
+                    # A failed forecast must not discard that verified branch.
+                    future=[]
+                    trial['encounter']['future_coast_screening_warning']=str(error)
+                    counters['coast_forecast_failures']=counters.get('coast_forecast_failures',0)+1
+                trial['encounter']['future_coast_opportunities']=future
+                trial['encounter']['future_opportunities_verified']=False
+                if future:
+                    trial['score']+=.35*min(2.,future[0]['estimated_correction_mps']/max(1.,options['correction_cap_mps']))
+                else:trial['score']+=.7
+            choices.sort(key=lambda trial:trial['score'])
             counters['attempt_examples']=attempts[-12:]
             counters['attempt_records']=attempts
             return choices,counters
@@ -736,7 +791,7 @@ def write_solution(output,parent,start,initial,capture,tour,moons,moon_state,opt
         h=unit(np.cross(incoming_state[:3],incoming_state[3:]));incoming_summary['reference_inclination_deg']=float(np.degrees(np.arccos(np.clip(h@pole,-1,1))))
         incoming_summary['inclination_reference']=ref['name']
     report=dict(focus_moon=next((m['name'] for m in usable_moons(parent) if str(m['id'])==options.get('focus_moon_id')),None),tour_objective=options['tour_objective'],inclination_reference=ref,gravitational_assists=sum(e.get('kind')!='moon_observation' for e in tour['encounters']),observation_flybys=sum(e.get('kind')=='moon_observation' for e in tour['encounters']),parent=parent,model='Finite two-body patched conics: parent-only Kepler coasts; moon-only hyperbolae inside each selected Laplace SOI.',
-        frame='Planet-centered Ecliptic J2000; km and km/s; JD TDB',start_jd_tdb=start,end_jd_tdb=float(arcs[-1]['end']),
+        checkpoint_id=tour.get('_checkpoint_id'),kept_checkpoint=tour.get('_frozen_checkpoint'),priority_moon=options.get('priority_moon_name'),frame='Planet-centered Ecliptic J2000; km and km/s; JD TDB',start_jd_tdb=start,end_jd_tdb=float(arcs[-1]['end']),
         capture_burn_mps=capture['magnitude_mps'],incoming_conditions=incoming_summary,initial_apoapsis_km=initial_orbit['apoapsis_km'],
         final_apoapsis_km=final_orbit['apoapsis_km'],initial_inclination_deg=initial_orbit['inclination_deg'],
         final_inclination_deg=final_orbit['inclination_deg'],initial_orbit=initial_orbit,final_orbit=final_orbit,
@@ -788,6 +843,10 @@ def write_solution(output,parent,start,initial,capture,tour,moons,moon_state,opt
             if comma:f.write('julian_date_tdb,x_km,y_km,z_km,vx_kms,vy_kms,vz_kms\n')
             else:f.write('# '+report['frame']+'\n')
             for row in rows:f.write((',' if comma else ' ').join([f'{row[0]:.12f}']+[f'{v:.10f}' for v in row[1:]])+'\n')
+    if tour.get('_numerical_recovery'):
+        report['numerical_recovery']=tour['_numerical_recovery']
+        report['message']='A trial coast failed; the last connected tour was retained and audited. '+report.get('message','')
+        atomic_json(output/'report.json',report)
     return report
 
 
@@ -892,9 +951,12 @@ def run(request,output,progress,cancel):
         ephemeris_sources=ephemeris_sources)
     write_solution(output,parent,start,initial,capture,capture_tour,audit_moons,moon_state,options,source,False,cancel)
     def partial(tour):
-        write_solution(output,parent,start,initial,capture,tour,audit_moons,moon_state,options,source,False,cancel)
+        report=write_solution(output,parent,start,initial,capture,tour,audit_moons,moon_state,options,source,False,cancel)
         progress(f'Connected capture and {len(tour["encounters"])} moon flybys.',phase='tour_update',encounters=tour['encounters'])
+        return report
     tour=search_tour(parent,start,initial,moons,moon_state,options,progress,cancel,partial,audit_moons)
+    from system_tour_checkpoint import final_cancel
+    cancel=final_cancel(cancel,tour)
     progress('Auditing finite patch joins and closest approaches...',phase='clearance_audit',encounters=tour['encounters'])
     report=write_solution(output,parent,start,initial,capture,tour,audit_moons,moon_state,options,source,True,cancel)
     report['source_interplanetary_report']='source_export/integration_report.json' if baseline==output/'source_export' else str(baseline/'integration_report.json')

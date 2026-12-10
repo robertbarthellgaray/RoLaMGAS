@@ -3,7 +3,7 @@ import bootstrap  # noqa: F401
 from pathlib import Path
 import argparse
 from concurrent.futures import ProcessPoolExecutor, as_completed
-from datetime import datetime
+from datetime import datetime,timezone
 import hashlib
 import itertools
 import json
@@ -53,6 +53,16 @@ def default_branch_options(a,b,maximum_days,target_object=None):
 
 
 def resolve_route(sequence, db, target_object=None, custom_leg_days=None):
+    if 'Mo' in sequence:
+        if sequence.count('Mo')!=1 or not (sequence.startswith('EMo') or sequence.startswith(('EdvMoE','EdVMoE'))) or len(sequence)<4:
+            raise ValueError('Use EMo… for lunar departure/return, or EdvMoE… for a solar DSM before the paired Moon–Earth return.')
+        if sequence.startswith(('EModvE','EModVE')):
+            raise ValueError('The Mo–Earth pair is one geocentric encounter. Use EdvMoE… for a DSM before the pair, or EMoEdv… after it.')
+        base=resolve_route(sequence.replace('Mo',''),db,target_object,custom_leg_days)
+        if target_object:raise ValueError('Moon-departure search currently supports major-planet destinations.')
+        paired='MoE' in sequence
+        return dict(base,id=sequence,lunar_departure=True,lunar_mode='paired_return' if paired else 'early_departure',base_sequence=base['id'].replace('dv','').replace('dV',''),
+            provenance='Solar cruise followed by one coupled Moon–Earth return' if paired else 'Finite Earth/Moon departure followed by planetary assists')
     if sequence.endswith('X'):
         if not target_object:
             raise ValueError('Resolve a Horizons target before using X routes')
@@ -111,11 +121,18 @@ def normalize(config, config_dir=HERE):
              seed=502, keep=100, cache='cache', max_ephemeris_step_days=1., sequences=[],chemical_backend='auto',
              route_overrides={},target_object=None,custom_leg_days=list(OTHER_DEFAULT_DAYS),search_objective='feasibility',cost_refinements=3,powered_flybys=False,
              arrival_plane_objective=None,local_refinement=None,mercury_resonant_seeds=True,earth_return_seeds=True,historical_mission_seeds=True,append_flyby=None,
+             lunar_parking_altitude_km=200.,lunar_flyby_altitude_km=100.,lunar_earth_max_gap_hours=48.,lunar_refinement=None,
              arrival_date=None,arrival_tolerance_days=0.,transfer_direction='prograde',mission_profile='custom',c3_seed_boundary='minimum',max_venus_c3=30.,prefer_outbound_encounters=True,moon_target=None,display_name=None,source_reference_note=None)
-    unknown = set(config)-set(c)-{'event_windows','launch_jd','event_windows_jd','arrival_window_jd','effective_min_c3'}
+    unknown = set(config)-set(c)-{'event_windows','launch_jd','event_windows_jd','arrival_window_jd','effective_min_c3','lunar_event_windows'}
     if unknown:
         raise ValueError(f'Unknown configuration keys: {sorted(unknown)}')
     c.update(config)
+    if not isinstance(c['lunar_earth_max_gap_hours'],(int,float)) or not math.isfinite(c['lunar_earth_max_gap_hours']) or not 1<=c['lunar_earth_max_gap_hours']<=48:
+        raise ValueError('Lunar–Earth pair interval must be between 1 and 48 hours')
+    for key,lo,hi in [('lunar_parking_altitude_km',150.,2000.),('lunar_flyby_altitude_km',50.,10000.)]:
+        value=float(c[key])
+        if not math.isfinite(value) or not lo<=value<=hi:raise ValueError(f'{key} must be between {lo:g} and {hi:g} km')
+        c[key]=value
     if c['chemical_backend'] not in ('auto','cpu','gpu'):raise ValueError('Chemical backend must be auto, cpu or gpu')
     for label in ('display_name','source_reference_note'):
         if c[label] is not None and (not isinstance(c[label],str) or len(c[label])>2000):raise ValueError('Invalid preset description')
@@ -213,6 +230,11 @@ def normalize(config, config_dir=HERE):
     if c['target_object']:
         from horizons_targets import target_for_epoch
         c['target_object']=target_for_epoch(c['target_object'],c['launch_jd'][0])
+    c.pop('lunar_event_windows',None)
+    if c.get('event_windows_jd') and 'Mo' in c['sequences'][0]:
+        from lunar_event_windows import compile_windows
+        c['lunar_event_windows']=compile_windows(resolve_route(c['sequences'][0],load_database()),c['event_windows_jd'])
+        c['arrival_window_jd']=c['lunar_event_windows']['bodies'][-1]
     cache = Path(c['cache'])
     c['cache'] = str((config_dir/cache).resolve() if not cache.is_absolute() else cache.resolve())
     return c
@@ -250,12 +272,18 @@ def routes_for(c):
             elif c['transfer_direction']=='both':
                 r['branch_options'][i]=[list(v[:2])+[direction] for v in options for direction in (True,False)]
                 r['branch_options'][i]=[list(v) for v in dict.fromkeys(tuple(v) for v in r['branch_options'][i])]
-        if c.get('event_windows_jd') and len(c['event_windows_jd']) != n+1:
+        if c.get('event_windows_jd') and not r.get('lunar_departure') and len(c['event_windows_jd']) != n+1:
             raise ValueError('One explicit event window per body required')
     return routes
 
 
 def coverage(c, routes):
+    if any(r.get('lunar_departure') for r in routes):
+        # Lunar launch dates can shift around a saved starter; keep all finite
+        # departure boundaries and downstream retiming inside cached coverage.
+        ordinary=[dict(r,lunar_departure=False) for r in routes]
+        a,b=coverage(c,ordinary)
+        return a-75,b+110
     if c.get('event_windows_jd'):
         return min(a for a,b in c['event_windows_jd']), max(b for a,b in c['event_windows_jd'])
     if c.get('append_flyby'):
@@ -659,6 +687,9 @@ def planned_jobs(c, routes):
 
 
 def run(c, routes, output, resume=False, stop_file=None, managed=False, checkpoint_seed=None, database_gate=None):
+    if any(r.get('lunar_departure') for r in routes):
+        from lunar_search import run as run_lunar
+        return run_lunar(c,routes,output,resume=resume,stop_file=stop_file,managed=managed)
     from presentation import publish
     from live_gallery import LiveGallery
     output = Path(output).resolve()
@@ -710,7 +741,7 @@ def run(c, routes, output, resume=False, stop_file=None, managed=False, checkpoi
         if not manifest_path.exists() or json.loads(manifest_path.read_text())['signature'] != signature:
             raise ValueError('Resume requires the same configuration, route definitions, engine code and ephemeris source hashes')
     atomic_json(manifest_path,dict(signature=signature,config=c,routes=routes,ephemerides=ep.manifest,
-                                  engine_hashes=engine_hashes,reused_candidates_sha256=archive_hash,reused_candidates=len(reused),executable=sys.executable,created_local=datetime.now().isoformat()))
+                                  engine_hashes=engine_hashes,reused_candidates_sha256=archive_hash,reused_candidates=len(reused),executable=sys.executable,created_utc=datetime.now(timezone.utc).isoformat().replace('+00:00','Z')))
     checkpoint = output/'checkpoints'
     checkpoint.mkdir(exist_ok=True)
     if checkpoint_seed:
@@ -916,7 +947,7 @@ def wizard():
     config.update(samples_per_sequence=samples,refinements_per_sequence=starts,max_nfev=nfev)
     config['search_objective']=ask('Refinement objective: balanced / c3 / dsm / arrival / time / outer_time / feasibility','balanced').lower()
     config['batches'] = int(ask('Independent batches (more batches explore more starts)',1))
-    output = HERE/'runs'/datetime.now().strftime('%Y%m%d_%H%M%S')
+    output = HERE/'runs'/datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')
     config['cache'] = str(HERE/'cache')
     c = normalize(config)
     routes = routes_for(c)

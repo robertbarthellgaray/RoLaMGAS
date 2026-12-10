@@ -1,0 +1,107 @@
+{
+  "target": "Jupiter",
+  "launch_start": "2023-04-14",
+  "launch_end": "2023-04-15",
+  "max_years": 9.0,
+  "vinf_tolerance_mps": 20.0,
+  "min_c3": 6.0,
+  "max_c3": 7.0,
+  "max_arrival_vinf_kms": 10.0,
+  "max_dsm_kms": 0.7,
+  "max_single_dsm_kms": 0.7,
+  "max_powered_flyby_kms": 0.2,
+  "dsm_velocity_box_kms": 6.0,
+  "minimum_altitude_km": {
+    "Earth": 200.0,
+    "Venus": 300.0
+  },
+  "samples_per_sequence": 3000,
+  "refinements_per_sequence": 16,
+  "max_nfev": 350,
+  "branch_families": 16,
+  "workers": 4,
+  "batches": 1,
+  "seed": 502,
+  "keep": 100,
+  "cache": "cache",
+  "max_ephemeris_step_days": 1.0,
+  "sequences": [
+    "EdvMoEVdvEdvEdvJ"
+  ],
+  "chemical_backend": "auto",
+  "route_overrides": {},
+  "target_object": null,
+  "custom_leg_days": [
+    30.0,
+    18262.5
+  ],
+  "search_objective": "feasibility",
+  "cost_refinements": 3,
+  "powered_flybys": false,
+  "arrival_plane_objective": null,
+  "local_refinement": null,
+  "mercury_resonant_seeds": true,
+  "earth_return_seeds": true,
+  "historical_mission_seeds": true,
+  "append_flyby": null,
+  "lunar_parking_altitude_km": 200.0,
+  "lunar_flyby_altitude_km": 752.3316772952453,
+  "lunar_earth_max_gap_hours": 48.0,
+  "lunar_refinement": null,
+  "arrival_date": null,
+  "arrival_tolerance_days": 0.0,
+  "transfer_direction": "prograde",
+  "mission_profile": "custom",
+  "c3_seed_boundary": "minimum",
+  "max_venus_c3": 30.0,
+  "prefer_outbound_encounters": true,
+  "moon_target": null,
+  "display_name": "JUICE \u00b7 date-matched reconstruction with cruise corrections",
+  "source_reference_note": "Date-matched RoLaMGAS reconstruction of ESA JUICE, not the operational flight trajectory. Finite Moon\u2013Earth encounter independently replayed; later planet assists are asymptotic. C3 6.974 km\u00b2/s\u00b2; 428.986 m/s of explicitly modeled cruise burns, including two added correction maneuvers to close the fixed-date Lambert legs. A fourth DSM control converged to effectively zero. No n-body validation, Jupiter capture or moon tour is claimed.",
+  "event_windows": [
+    [
+      "2023-04-14T00:00:00",
+      "2023-04-14T23:59:59"
+    ],
+    [
+      "2023-11-17T00:00:00",
+      "2023-11-17T23:59:59"
+    ],
+    [
+      "2024-08-19T00:00:00",
+      "2024-08-19T23:59:59"
+    ],
+    [
+      "2024-08-20T00:00:00",
+      "2024-08-20T23:59:59"
+    ],
+    [
+      "2025-08-31T00:00:00",
+      "2025-08-31T23:59:59"
+    ],
+    [
+      "2025-10-01",
+      "2026-08-31"
+    ],
+    [
+      "2026-09-28T00:00:00",
+      "2026-09-28T23:59:59"
+    ],
+    [
+      "2026-11-01",
+      "2028-11-30"
+    ],
+    [
+      "2029-01-18T00:00:00",
+      "2029-01-18T23:59:59"
+    ],
+    [
+      "2029-03-01",
+      "2031-04-30"
+    ],
+    [
+      "2031-07-01",
+      "2031-07-31T23:59:59"
+    ]
+  ]
+}

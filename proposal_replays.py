@@ -6,11 +6,17 @@ from app_paths import RESOURCE_ROOT
 @lru_cache(maxsize=1)
 def references():
     path=RESOURCE_ROOT/'departure_seeds/reconstructed_proposals.json'
-    return json.loads(path.read_text(encoding='utf-8'))['missions'] if path.exists() else []
+    rows=json.loads(path.read_text(encoding='utf-8'))['missions'] if path.exists() else []
+    return rows
+
+@lru_cache(maxsize=1)
+def search_references():
+    extra=RESOURCE_ROOT/'departure_seeds/mars_assist_windows.json'
+    return references()+(json.loads(extra.read_text(encoding='utf-8')).get('missions',[]) if extra.exists() else [])
 
 def preferred_branch(config,route):
     if not config.get('historical_mission_seeds',True) or config.get('local_refinement') or config.get('append_flyby'):return None
-    candidates=[m for m in references() if m['sequence']==route['id']]
+    candidates=[m for m in search_references() if m['sequence']==route['id']]
     from proposal_seed_catalog import catalog
     from ephemeris import jd
     for m in catalog()['missions']:
@@ -29,7 +35,7 @@ def verified_seeds(config,routes,ep):
     if not config.get('historical_mission_seeds',True) or config.get('local_refinement') or config.get('append_flyby'):return result
     for route in routes:
         model=Model(route,config,ep)
-        for m in references():
+        for m in search_references():
             if m['sequence']!=route['id']:continue
             result['stats']['attempted']+=1
             try:

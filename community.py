@@ -97,6 +97,7 @@ def quality(q,c):
 
 def public_record(q,c,route):
     """Never serialize a request, candidate wholesale, paths, names or run IDs."""
+    if q.get('lunar_departure'):return None  # Requires a shared-record format retaining the finite lunar stage.
     if q.get('propulsion_mode')=='electric':
         from electric_community import record
         return record(q,c,route)

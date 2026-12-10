@@ -13,6 +13,15 @@ from test_electric_objects import ObjectEphemerides,OBJECT
 
 
 class NuclearElectricTests(unittest.TestCase):
+    def test_neptune_has_its_own_braking_initializations_without_small_body_mode(self):
+        from electric_nep_seeds import seeds
+        options=normalize_options(dict(vehicle_preset='nep_explorer'))
+        search=normalize_search(dict(target='Neptune',launch_start='2030-01-01',launch_end='2030-01-01',max_flight_years=16,launch_c3=30))
+        rows=seeds(search,options)
+        self.assertEqual(len(rows),3)
+        self.assertTrue(all(row['events'][-1]['body']=='Neptune' for row in rows))
+        self.assertTrue(all(row['initialization']=='nep_dates' for row in rows))
+
     def reference(self):return ElectricVehicle(**vehicle_presets()['nep_jimo']['vehicle'])
 
     def test_reactor_startup_shutdown_and_clock_across_legs(self):
@@ -85,7 +94,8 @@ class NuclearElectricTests(unittest.TestCase):
         from electric_nep_seeds import seeds,materialize
         q=normalize_search(dict(target_object=pluto_identity(),launch_start='2030-01-01',launch_end='2030-01-01',max_flight_years=14,arrival_goal='capture',max_arrival_vinf_kms=.5))
         options=normalize_options(dict(vehicle_preset='nep_explorer'))
-        values=seeds(q,options);self.assertEqual(len(values),2)
+        values=seeds(q,options);self.assertEqual(len(values),3)
+        self.assertAlmostEqual(values[-1]['events'][-1]['jd_tdb']-values[-1]['events'][0]['jd_tdb'],14*365.25)
         self.assertFalse(any(p.get('warm_plan') for p in values))
         self.assertEqual(seeds(q,normalize_options({})),[])
         ep=ObjectEphemerides();p=materialize(values[-1],q['start_jd_tdb'],ep,options,q)

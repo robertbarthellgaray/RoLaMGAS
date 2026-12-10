@@ -13,10 +13,12 @@
   button.disabled=!parent;
   button.title='Plan capture or moon flybys. The model checks the destination’s known GM and radius.';
  }
+ const recoverButton=document.createElement('button');recoverButton.id='sysRecoverTour';recoverButton.type='button';recoverButton.textContent='Return to last saved tour';recoverButton.hidden=true;byId('sysUndoLast').after(recoverButton);
+ recoverButton.onclick=()=>{if(!recoverButton.dataset.job||ui.active)return;clearView();ui.job=recoverButton.dataset.job;ui.settingsJob=null;ui.finished=false;recoverButton.hidden=true;refresh();};
  function setStatus(message,error=false){byId('sysStatus').textContent=dates.text(window.RoLaMGASApiErrors.message(message));byId('sysStatus').className=error?'error':'';}
  function eligible(){return ui.finished&&ui.report?.complete===true&&ui.report?.numerical_validation_passed===true&&ui.report?.passes_moon_altitude_floor!==false&&ui.report?.leg_limits?.passed!==false;}
- function updateActions(){for(const id of ['sysTransfer','sysShareMission'])byId(id).disabled=ui.active||!eligible();byId('sysUndoLast').hidden=!ui.report?.complete||!ui.report?.encounters?.length;byId('sysUndoLast').disabled=ui.active||!eligible();for(const b of byId('sysReport').querySelectorAll('[data-keep-encounters]'))b.disabled=ui.active||!eligible();byId('sysContinue').hidden=!ui.report?.complete;byId('sysContinuationHint').hidden=!ui.report?.complete;byId('sysContinue').disabled=ui.active||!eligible()||!!ui.report?.disposal?.completed;byId('sysDispose').disabled=ui.active||!eligible()||!!ui.report?.disposal?.completed;byId('sysPackage').disabled=ui.active||!eligible()||!!ui.packageExport;byId('sysStopPackage').hidden=!ui.packageExport;}
- function setRunning(active){ui.active=active;updateActions();byId('sysStart').disabled=active||!ui.info?.supported||ui.info?.ready===false;byId('sysStop').hidden=!active;byId('sysProgress').hidden=!active;if(active)byId('sysProgress').removeAttribute('value');}
+ function updateActions(){for(const id of ['sysTransfer','sysShareMission'])byId(id).disabled=ui.active||!eligible();byId('sysUndoLast').hidden=!ui.report?.complete||!ui.report?.encounters?.length;byId('sysUndoLast').disabled=ui.active||!eligible();for(const b of byId('sysReport').querySelectorAll('[data-keep-encounters]'))b.disabled=ui.active||!eligible();byId('sysContinue').hidden=!ui.report?.complete;byId('sysContinuationHint').hidden=!ui.report?.complete;byId('sysContinue').disabled=ui.active||!eligible()||!!ui.report?.disposal?.completed;byId('sysDispose').disabled=ui.active||!eligible()||!!ui.report?.disposal?.completed;byId('sysPackage').disabled=ui.active||!eligible()||!!ui.packageExport;byId('sysStopPackage').hidden=!ui.packageExport;byId('sysKeepCurrent').hidden=!ui.active;byId('sysKeepCurrent').disabled=!ui.active||!ui.report?.checkpoint_id||!ui.report?.encounters?.length||!!ui.keeping||['clearance_audit','retained_tour_audit'].includes(ui.phase);}
+ function setRunning(active){ui.active=active;if(!active)ui.keeping=false;updateActions();byId('sysStart').disabled=active||!ui.info?.supported||ui.info?.ready===false;byId('sysStop').hidden=!active;byId('sysProgress').hidden=!active;if(active)byId('sysProgress').removeAttribute('value');}
  function setDefaults(options={}){
   options={...(ui.info?.defaults||{}),...options};
   for(const [id,key] of [['sysReference','reference_plane'],['sysObjective','tour_objective'],['sysBackend','compute_backend']])if(options[key]!=null)byId(id).value=options[key];
@@ -26,30 +28,30 @@
   byId('sysReferenceMoon').value=String(options.reference_moon_id||(options.reference_plane==='Triton'?'801':options.focus_moon_id)||byId('sysReferenceMoon').options[0]?.value||'');
   byId('sysEncounterIncChange').value=options.max_encounter_inclination_change_deg??'';
   referenceChanged(false);
-  byId('sysMoonDisposal').checked=options.allow_moon_disposal===true;byId('sysResonances').checked=options.resonant_returns!==false;byId('sysBalanceMoons').checked=options.balance_moon_visits!==false;
+  byId('sysMoonDisposal').checked=options.allow_moon_disposal===true;byId('sysResonances').checked=options.resonant_returns!==false;byId('sysPriorityMoon').value=options.priority_moon_id||'';priorityChanged();
   for(const [id,key] of [['sysPeriapsis','capture_periapsis_altitude_km'],['sysApoapsis','capture_apoapsis_km'],['sysCaptureCap','capture_burn_cap_mps'],['sysDuration','duration_days'],['sysEncounters','max_encounters'],['sysCorrectionCap','correction_cap_mps'],['sysTotalCap','max_total_correction_mps'],['sysMoonFloor','min_moon_altitude_km']])if(Object.hasOwn(options,key)&&(options[key]!=null||key==='max_encounters'))byId(id).value=options[key]??'';
  }
  function options(){
   const focus=byId('sysFocusMoon').value;const ids=focus?[focus]:[...document.querySelectorAll('#sysMoons input:checked,#sysSmallMoons input:checked')].map(e=>e.value);
   const count=byId('sysEncounters').value.trim()===''?null:getNumber('sysEncounters',0,Infinity);if(count!==null&&!Number.isInteger(count))throw Error('Moon encounter limit must be a whole number or blank.');if(count!==0&&!ids.length)throw Error('Select at least one moon for the encounter search.');
   const optional=(id,min,max)=>byId(id).value.trim()===''?null:getNumber(id,min,max);
-  return {retarget_arrival_plane:byId('sysRetargetArrival').checked,allow_moon_disposal:byId('sysMoonDisposal').checked,max_inclination_deg:optional('sysMaxInclination',0,180),max_apoapsis_km:optional('sysMaxApoapsis',1,1e9),focus_moon_id:focus||null,reference_plane:byId('sysReference').value,reference_moon_id:byId('sysReferenceMoon').value||null,max_encounter_inclination_change_deg:optional('sysEncounterIncChange',0,180),tour_objective:byId('sysObjective').value,compute_backend:byId('sysBackend').value,resonant_returns:byId('sysResonances').checked,balance_moon_visits:byId('sysBalanceMoons').checked,parent:ui.info.parent,capture_periapsis_altitude_km:getNumber('sysPeriapsis',1,1e7),capture_apoapsis_km:getNumber('sysApoapsis',1,1e8),capture_burn_cap_mps:getNumber('sysCaptureCap',1,20000),duration_days:getNumber('sysDuration',1,3652.5),max_encounters:count,correction_cap_mps:getNumber('sysCorrectionCap',0,2000),max_total_correction_mps:getNumber('sysTotalCap',0,10000),min_moon_altitude_km:getNumber('sysMoonFloor',1,100000),moon_ids:ids,prefer_low_inclination:true};
+  return {retarget_arrival_plane:byId('sysRetargetArrival').checked,allow_moon_disposal:byId('sysMoonDisposal').checked,max_inclination_deg:optional('sysMaxInclination',0,180),max_apoapsis_km:optional('sysMaxApoapsis',1,1e9),focus_moon_id:focus||null,reference_plane:byId('sysReference').value,reference_moon_id:byId('sysReferenceMoon').value||null,max_encounter_inclination_change_deg:optional('sysEncounterIncChange',0,180),tour_objective:byId('sysObjective').value,compute_backend:byId('sysBackend').value,resonant_returns:byId('sysResonances').checked,balance_moon_visits:false,priority_moon_id:byId('sysPriorityMoon').value||null,parent:ui.info.parent,capture_periapsis_altitude_km:getNumber('sysPeriapsis',1,1e7),capture_apoapsis_km:getNumber('sysApoapsis',1,1e8),capture_burn_cap_mps:getNumber('sysCaptureCap',1,20000),duration_days:getNumber('sysDuration',1,3652.5),max_encounters:count,correction_cap_mps:getNumber('sysCorrectionCap',0,2000),max_total_correction_mps:getNumber('sysTotalCap',0,10000),min_moon_altitude_km:getNumber('sysMoonFloor',1,100000),moon_ids:ids,prefer_low_inclination:true};
  }
  async function open(owner=null){
   if(!state.run||!state.selected||!state.card)return;
-  clearView();clearTimeout(ui.timer);ui.source={run:state.run,candidate:state.selected};ui.card=structuredClone(state.card);ui.info=null;ui.job=owner?.job||null;ui.scene=null;ui.sceneKey=null;ui.sceneJob=null;ui.preview=null;ui.report=null;ui.zoom=1;ui.pan=[0,0];ui.lastRevision=null;ui.incoming=null;ui.settingsJob=null;ui.finished=false;ui.active=false;clearTimeout(ui.packageTimer);ui.packageExport=null;ui.packageSource=null;
+  clearView();clearTimeout(ui.timer);ui.source={run:state.run,candidate:state.selected};ui.card=structuredClone(state.card);ui.info=null;ui.job=owner?.job||null;ui.scene=null;ui.sceneKey=null;ui.sceneJob=null;ui.preview=null;ui.report=null;ui.zoom=1;ui.pan=[0,0];ui.lastRevision=null;ui.incoming=null;ui.settingsJob=null;ui.finished=false;ui.active=false;ui.keeping=false;clearTimeout(ui.packageTimer);ui.packageExport=null;ui.packageSource=null;
   byId('detail').close();document.body.classList.add('system-workspace-open');byId('systemWorkspace').hidden=false;
   byId('sysOwner').textContent='Exact candidate '+state.selected+(Number.isFinite(state.card.propellant_kg)?' · xenon '+num(state.card.propellant_kg,3)+' kg':' · launch C3 '+num(state.card.launch_c3_km2_s2,3))+' · incoming equatorial i '+num(state.card.arrival_inclination_deg,3)+'°';byId('sysSceneStatus').textContent='Loading the system independently of the tour search…';
   const epoch=state.card.dates_jd_tdb?.at(-1)||state.card.events?.at(-1)?.julian_date_tdb;if(Number.isFinite(epoch))ui.scene={parent:state.card.bodies.at(-1),scene_only:true,start_jd_tdb:epoch,end_jd_tdb:epoch+20,paths:[],moon_orbits:[],moon_tracks:[],sunlight:[]};
   byId('sysCruisePatchPlanets').replaceChildren();for(const name of [...new Set(ui.card.bodies.slice(0,-1))].filter(name=>name!==ui.card.bodies.at(-1)&&Object.hasOwn(MissionMetrics.bodies,name))){const label=element('label',undefined,'check'),input=element('input');input.type='checkbox';input.value=name;input.checked=true;label.append(input,document.createTextNode(name));byId('sysCruisePatchPlanets').append(label);}
   byId('sysBudgetInfo').disabled=true;
   byId('sysTitle').textContent=state.card.bodies.at(-1)+' · system exploration';byId('sysSource').textContent=(candidateName(state.card)||state.card.sequence)+' · '+state.selected;
-  byId('sysReferenceMoon').replaceChildren();byId('sysViewMoons').replaceChildren();byId('sysViewMoonMenu').open=false;byId('sysFocusMoon').replaceChildren(new Option('All selected moons',''));byId('sysSmallMoons').replaceChildren();byId('sysReferenceNote').textContent='';ui.elapsed=0;ui.elapsedAt=Date.now();byId('sysPatchMoons').replaceChildren();byId('sysPackageLinks').replaceChildren();byId('sysPackageStatus').textContent='';byId('sysMoons').replaceChildren();byId('sysSummary').replaceChildren();byId('sysReport').replaceChildren();byId('sysFiles').replaceChildren();byId('sysHistory').replaceChildren();byId('sysWarnings').replaceChildren();
+  byId('sysReferenceMoon').replaceChildren();byId('sysViewMoons').replaceChildren();byId('sysViewMoonMenu').open=false;byId('sysFocusMoon').replaceChildren(new Option('All selected moons',''));byId('sysPriorityMoon').replaceChildren(new Option('No priority',''));byId('sysSmallMoons').replaceChildren();byId('sysReferenceNote').textContent='';ui.elapsed=0;ui.elapsedAt=Date.now();byId('sysPatchMoons').replaceChildren();byId('sysPackageLinks').replaceChildren();byId('sysPackageStatus').textContent='';byId('sysMoons').replaceChildren();byId('sysSummary').replaceChildren();byId('sysReport').replaceChildren();byId('sysFiles').replaceChildren();byId('sysHistory').replaceChildren();byId('sysWarnings').replaceChildren();
   byId('sysIncomingMetrics').replaceChildren();byId('sysIncomingNote').textContent='Reading incoming conditions…';byId('sysCaptureEstimate').textContent='';setStatus('Reading the selected arrival geometry…');setRunning(false);scheduleDraw();
   try{
    const info=await api('/api/system-ops/info?run='+encodeURIComponent(ui.source.run)+'&candidate='+encodeURIComponent(ui.source.candidate));ui.info=info;
    byId('sysTitle').textContent=(info.parent||state.card.bodies.at(-1))+' · system exploration';setDefaults(info.defaults);
-   const moons=info.moons||[];for(const moon of moons){if(moon.targeting_available!==false)byId('sysFocusMoon').add(new Option(moon.name,moon.id));const label=element('label',undefined,'check'),input=document.createElement('input');input.type='checkbox';input.value=moon.id;input.disabled=moon.targeting_available===false;input.checked=!input.disabled&&(info.defaults?.moon_ids||moons.map(m=>m.id)).map(String).includes(String(moon.id));label.append(input,document.createTextNode(moon.name+(moon.observation_only?' · observation':'')));byId(moon.group==='small'?'sysSmallMoons':'sysMoons').append(label);const patchLabel=element('label',undefined,'check'),patchInput=document.createElement('input');patchInput.type='checkbox';patchInput.value=moon.id;patchInput.checked=!input.disabled&&moon.group!=='small';patchInput.disabled=input.disabled;patchLabel.append(patchInput,document.createTextNode(moon.name));byId('sysPatchMoons').append(patchLabel);}
+   const moons=info.moons||[];for(const moon of moons){if(moon.targeting_available!==false){byId('sysFocusMoon').add(new Option(moon.name,moon.id));byId('sysPriorityMoon').add(new Option(moon.name,moon.id));}const label=element('label',undefined,'check'),input=document.createElement('input');input.type='checkbox';input.value=moon.id;input.disabled=moon.targeting_available===false;input.checked=!input.disabled&&(info.defaults?.moon_ids||moons.map(m=>m.id)).map(String).includes(String(moon.id));label.append(input,document.createTextNode(moon.name+(moon.observation_only?' · observation':'')));label.dataset.moonId=String(moon.id);label.title='Double-click to prioritize '+moon.name;label.addEventListener('dblclick',event=>{event.preventDefault();if(!input.disabled){input.checked=true;byId('sysPriorityMoon').value=byId('sysPriorityMoon').value===String(moon.id)?'':String(moon.id);priorityChanged();}});byId(moon.group==='small'?'sysSmallMoons':'sysMoons').append(label);const patchLabel=element('label',undefined,'check'),patchInput=document.createElement('input');patchInput.type='checkbox';patchInput.value=moon.id;patchInput.checked=!input.disabled&&moon.group!=='small';patchInput.disabled=input.disabled;patchLabel.append(patchInput,document.createTextNode(moon.name));byId('sysPatchMoons').append(patchLabel);}
    for(const moon of info.display_moons||moons){
     byId('sysReferenceMoon').add(new Option(moon.name,moon.id));
     const label=element('label',undefined,'check'),input=document.createElement('input');input.type='checkbox';input.value=String(moon.id);input.checked=moon.group!=='small'||(info.defaults?.moon_ids||[]).map(String).includes(String(moon.id));label.append(input,document.createTextNode(moon.name));byId('sysViewMoons').append(label);
@@ -75,7 +77,7 @@
  function focusChanged(user=false){
   const focus=byId('sysFocusMoon').value;
   for(const input of document.querySelectorAll('#sysMoons input,#sysSmallMoons input')){const m=ui.info?.moons?.find(m=>String(m.id)===input.value);input.disabled=!!focus||m?.targeting_available===false;}
-  byId('sysBalanceMoons').disabled=!!focus;
+  byId('sysPriorityMoon').disabled=!!focus;if(focus)byId('sysPriorityMoon').value='';priorityChanged();
   if(user&&focus){byId('sysReference').value='auto';byId('sysReferenceMoon').value=focus;byId('sysObjective').value='inclination';}
   referenceChanged(user);
  }
@@ -100,12 +102,45 @@
  }
  byId('sysSearchArrivalPlane').onclick=useArrivalPlane;
  byId('sysTransfer').onclick=async()=>{try{byId('sysTransfer').disabled=true;byId('sysTransferStatus').textContent='Packing cruise, tour and JPL data…';const q=await api('/api/system-ops/transfer',{...ui.source,job:ui.job});const a=element('a','Download complete mission JSON ↓');a.href='/files/'+encodeURIComponent(ui.source.run)+'/'+q.file;a.download='RoLaMGAS-moon-mission-'+ui.job+'.json';byId('sysTransferStatus').replaceChildren(a);a.click();}catch(e){byId('sysTransferStatus').textContent=e.message;}finally{updateActions();}};
- byId('sysImportMission').onclick=()=>byId('sysMissionFile').click();byId('sysMissionFile').onchange=async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>110000000)throw Error('Mission JSON exceeds 110 MB.');byId('sysTransferStatus').textContent='Importing complete mission…';const owner=await api('/api/system-ops/import',{document:JSON.parse(await file.text())});close();await refreshRuns();await openSystemTourOwner(owner);}catch(error){byId('sysTransferStatus').textContent=error.message;}finally{e.target.value='';}};
+ function importProgress(message,percent=null){
+  byId('sysImportProgressPanel').hidden=false;byId('sysImportStatus').textContent=message;
+  const bar=byId('sysImportProgress');if(percent===null)bar.removeAttribute('value');else bar.value=percent;
+ }
+ const paint=()=>new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+ function readImport(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onprogress=e=>importProgress('Reading mission JSON… '+Math.round(100*e.loaded/file.size)+'%',100*e.loaded/file.size);reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('Could not read the selected file.'));reader.readAsText(file);});}
+ byId('sysImportMission').onclick=()=>byId('sysMissionFile').click();byId('sysMissionFile').onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;byId('sysImportMission').disabled=true;
+  try{
+   if(file.size>110000000)throw Error('Mission JSON exceeds 110 MB.');
+   importProgress('Reading complete mission…',0);await paint();const text=await readImport(file);
+   importProgress('Checking JSON format…');await paint();const document=JSON.parse(text);
+   importProgress('Restoring cruise, saved tour and ephemeris cache…');await paint();
+   const owner=await api('/api/system-ops/import',{document});
+   importProgress('Loading restored trajectory…');await paint();
+   await refreshRuns();close();await openSystemTourOwner(owner);
+   importProgress('Mission imported.',100);byId('sysTransferStatus').textContent='Mission imported.';
+  }catch(error){importProgress('Import failed: '+error.message,0);byId('sysTransferStatus').textContent=error.message;}
+  finally{e.target.value='';byId('sysImportMission').disabled=false;}
+ };
+ function priorityChanged(){
+  const id=byId('sysPriorityMoon').value;
+  for(const label of document.querySelectorAll('[data-moon-id]')){const active=label.dataset.moonId===id;label.classList.toggle('priority-moon',active);if(active)label.querySelector('input').checked=true;}
+ }
+ byId('sysPriorityMoon').onchange=priorityChanged;
+ byId('sysMoons').addEventListener('change',()=>{const id=byId('sysPriorityMoon').value;if(id&&!document.querySelector('#sysMoons input[value="'+id+'"]:checked')){byId('sysPriorityMoon').value='';priorityChanged();}});
+ byId('sysKeepCurrent').onclick=async()=>{
+  if(!ui.job||!ui.report?.checkpoint_id||ui.keeping)return;
+  const checkpoint=ui.report.checkpoint_id;ui.keeping=true;updateActions();clearTimeout(ui.timer);
+  setStatus('Stopping exploration and retaining the displayed branch; final checks will run…');
+  try{await api('/api/system-ops/stop',{...ui.source,job:ui.job,keep_checkpoint:checkpoint});await refresh();}
+  catch(error){ui.keeping=false;setStatus(error.message,true);updateActions();ui.timer=setTimeout(refresh,1000);}
+ };
+
  byId('sysShareMission').onclick=async()=>{try{byId('sysShareMission').disabled=true;byId('sysShareStatus').textContent='Sharing the selected mission…';const q=await api('/api/system-ops/share',{...ui.source,job:ui.job});byId('sysShareStatus').textContent=q.message||q.state;}catch(error){byId('sysShareStatus').textContent=error.message;}finally{updateActions();}};
  function close(){clearTimeout(ui.sceneTimer);if(ui.sceneKey)api('/api/system-ops/scene-stop',{key:ui.sceneKey}).catch(()=>{});viewer.pause();ui.generation++;clearTimeout(ui.timer);byId('systemWorkspace').hidden=true;document.body.classList.remove('system-workspace-open');if(state.selected&&state.card&&!byId('detail').open)byId('detail').showModal();resetPlot();}
  async function start(continuing=false){
   const previous={job:ui.job,finished:ui.finished,settingsJob:ui.settingsJob};
-  try{const request={...ui.source,options:options()};if(continuing){if(!eligible())throw Error('Select a completed, validated tour to continue.');request.continue_from_job=ui.job;request.options.correction_budget_scope='additional_leg';}if(!continuing)request.options.correction_budget_scope='tour_total';ui.generation++;clearTimeout(ui.timer);clearTimeout(ui.sceneTimer);ui.elapsed=0;ui.elapsedAt=Date.now();ui.settingsJob=null;ui.starting=true;ui.job=null;ui.finished=false;setRunning(true);setStatus(continuing?'Continuing from the saved final state… Previous tour remains visible while new data loads.':'Starting a separate capture study… Previous results remain visible until the new capture is ready.');const result=await api('/api/system-ops/start',request);ui.job=result.job;ui.starting=false;ui.lastRevision=null;await refresh();}
+  try{const request={...ui.source,options:options()};if(continuing){if(!eligible())throw Error('Select a completed, validated tour to continue.');request.continue_from_job=ui.job;request.options.correction_budget_scope='additional_leg';}if(!continuing){request.options.correction_budget_scope='tour_total';clearView();ui.scene=null;ui.sceneKey=null;scheduleDraw();}ui.generation++;clearTimeout(ui.timer);clearTimeout(ui.sceneTimer);ui.elapsed=0;ui.elapsedAt=Date.now();ui.settingsJob=null;ui.keeping=false;ui.starting=true;ui.job=null;ui.finished=false;setRunning(true);setStatus(continuing?'Continuing from the saved final state… Previous tour remains visible while new data loads.':'Starting a new capture study… Waiting for the new trajectory.');const result=await api('/api/system-ops/start',request);ui.job=result.job;ui.starting=false;ui.lastRevision=null;await refresh();}
   catch(error){Object.assign(ui,previous);ui.starting=false;setStatus(error.message+' Your selected tour and settings are retained; adjust the limits and retry.',true);setRunning(false);}
  }
  async function disposeTour(){
@@ -115,11 +150,11 @@
    const result=await api('/api/system-ops/start',{...ui.source,options:opts,continue_from_job:previous,disposal_options:disposal});ui.job=result.job;ui.settingsJob=null;ui.starting=false;ui.finished=false;await refresh();
   }catch(error){ui.starting=false;ui.job=previous;setRunning(false);setStatus(error.message,true);}
  }
- async function stop(){if(!ui.job)return;byId('sysStop').disabled=true;setStatus('Stopping the system-tour search…');try{await api('/api/system-ops/stop',{...ui.source,job:ui.job});await refresh();}catch(error){setStatus(error.message,true);}finally{byId('sysStop').disabled=false;}}
+ async function stop(){if(!ui.job)return;byId('sysStop').disabled=true;const checkpoint=ui.report?.checkpoint_id;ui.keeping=!!checkpoint;updateActions();setStatus('Stopping exploration; retaining the connected tour and running its final checks…');try{await api('/api/system-ops/stop',{...ui.source,job:ui.job,...(checkpoint?{keep_checkpoint:checkpoint}:{})});await refresh();}catch(error){ui.keeping=false;setStatus(error.message,true);updateActions();ui.timer=setTimeout(refresh,1000);}finally{byId('sysStop').disabled=false;}}
  async function truncateTour(keep){
   if(ui.active||!eligible())return;
   let limits;try{const optional=(id,min,max)=>byId(id).value.trim()===''?null:getNumber(id,min,max);limits={max_inclination_deg:optional('sysMaxInclination',0,180),max_apoapsis_km:optional('sysMaxApoapsis',1,1e9)};}catch(error){setStatus(error.message,true);return;}
-  const previousJob=ui.job,generation=++ui.generation;clearTimeout(ui.timer);clearTimeout(ui.sceneTimer);ui.starting=true;setRunning(true);setStatus('Saving a separate branch without the later flybys and their burns…');
+  ui.keeping=false;const previousJob=ui.job,generation=++ui.generation;clearTimeout(ui.timer);clearTimeout(ui.sceneTimer);ui.starting=true;setRunning(true);setStatus('Saving a separate branch without the later flybys and their burns…');
   try{
    const result=await api('/api/system-ops/truncate',{...ui.source,job:previousJob,keep_encounters:keep,limits});
    if(generation!==ui.generation)return;ui.job=result.job;ui.settingsJob=null;ui.starting=false;ui.packageExport=null;ui.packageSource=null;byId('sysPackageLinks').replaceChildren();byId('sysPackageStatus').textContent='';
@@ -135,12 +170,12 @@
   try{
    const query=new URLSearchParams(ui.source);if(ui.job)query.set('job',ui.job);
    const result=await api('/api/system-ops/status?'+query);if(generation!==ui.generation||byId('systemWorkspace').hidden)return;
-   if(result.job)ui.job=result.job;histories(result.histories||[]);
+   if(result.job)ui.job=result.job;histories(result.histories||[]);recoverButton.hidden=!result.recovery_job;recoverButton.dataset.job=result.recovery_job||'';
    ui.elapsed=Number(result.elapsed_seconds)||0;ui.elapsedAt=Date.now();
-   const active=['running','starting','preparing','stopping'].includes(result.state);ui.finished=result.state==='finished';setRunning(active);if(attemptUI.job&&attemptUI.job!==ui.job)resetAttempts();if(byId('sysAttemptLog').open&&(active||attemptUI.job!==ui.job))loadAttempts();
+   ui.phase=result.phase;const active=['running','starting','preparing','stopping'].includes(result.state);ui.finished=result.state==='finished';setRunning(active);if(attemptUI.job&&attemptUI.job!==ui.job)resetAttempts();if(byId('sysAttemptLog').open&&(active||attemptUI.job!==ui.job))loadAttempts();
    if(result.state!=='none')setStatus(result.message||result.state,['failed','error'].includes(result.state));
-   if(result.preview){ui.preview=result.preview;scheduleDraw();}
-   if(result.report){ui.report=result.report;if(result.state==='finished'&&ui.sceneJob!==ui.job)loadScene(ui.job);if(result.report.inclination_reference)byId('sysReferenceNote').textContent=result.report.inclination_reference.name+' · '+result.report.inclination_reference.note;if(ui.settingsJob!==ui.job&&result.report.options){setDefaults(result.report.options);for(const input of document.querySelectorAll('#sysMoons input,#sysSmallMoons input'))input.checked=(result.report.options.moon_ids||[]).map(String).includes(input.value);ui.settingsJob=ui.job;focusChanged(false);}renderReport(result.report);updateActions();}
+   if(result.preview&&(!ui.keeping||!active)){ui.preview=result.preview;scheduleDraw();}
+   if(result.report&&(!ui.keeping||!active||result.report.checkpoint_id===ui.report?.checkpoint_id)){ui.report=result.report;if(result.state==='finished'&&ui.sceneJob!==ui.job)loadScene(ui.job);if(result.report.inclination_reference)byId('sysReferenceNote').textContent=result.report.inclination_reference.name+' · '+result.report.inclination_reference.note;if(ui.settingsJob!==ui.job&&result.report.options){setDefaults(result.report.options);for(const input of document.querySelectorAll('#sysMoons input,#sysSmallMoons input'))input.checked=(result.report.options.moon_ids||[]).map(String).includes(input.value);ui.settingsJob=ui.job;focusChanged(false);}renderReport(result.report);updateActions();}
    if(result.file_base&&result.files)downloads(result);
    if(result.package&&!ui.packageExport){const pkg=result.package;if(pkg.state==='finished'&&pkg.package_filename){byId('sysPackageStatus').textContent=pkg.message||'Celestia package ready.';showPackageLink(pkg,ui.source.run);}else if(pkg.state==='running'){ui.packageSource={...ui.source,job:ui.job};ui.packageExport=pkg.export;refreshPackage();}}
    const detail=result.progress||result.details||result;
@@ -297,7 +332,7 @@
  byId('sysPlanetFit').onclick=()=>{const p=displayPreview();if(!p)return;const R=p.planet_radius_km||parameters()[1],extent=(p.paths||[]).flatMap(s=>s.points||[]).concat((p.moon_orbits||[]).flatMap(s=>s.points||[])).reduce((r,v)=>Math.max(r,norm(v)),3*R);ui.zoom=Math.max(1,extent/(3*R));ui.pan=[0,0];scheduleDraw();};
  byId('sysMoonFit').onclick=()=>{const p=displayPreview();if(!p)return;const moonMax=(p.moon_orbits||[]).flatMap(s=>s.points||[]).reduce((best,r)=>Math.max(best,norm(r)),1),allMax=(p.paths||[]).flatMap(s=>s.points||[]).reduce((best,r)=>Math.max(best,norm(r)),moonMax);ui.zoom=Math.max(1,allMax/moonMax*.85);ui.pan=[0,0];scheduleDraw();};
  byId('sysHistorySort').onchange=()=>histories();
- byId('sysHistory').onchange=()=>{clearView();ui.job=byId('sysHistory').value;ui.preview=null;ui.report=null;ui.finished=false;if(!ui.packageExport){byId('sysPackageLinks').replaceChildren();byId('sysPackageStatus').textContent='';}updateActions();refresh();};
+ byId('sysHistory').onchange=()=>{ui.keeping=false;clearView();ui.job=byId('sysHistory').value;ui.preview=null;ui.report=null;ui.finished=false;if(!ui.packageExport){byId('sysPackageLinks').replaceChildren();byId('sysPackageStatus').textContent='';}updateActions();refresh();};
  byId('sysMap').addEventListener('wheel',event=>{event.preventDefault();ui.zoom=Math.max(.1,Math.min(100,ui.zoom*Math.exp(-event.deltaY*.001)));scheduleDraw();},{passive:false});
  new ResizeObserver(scheduleDraw).observe(byId('sysMap'));window.SystemOpsUI={inspect,open,close};
 })();
