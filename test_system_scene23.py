@@ -3,7 +3,7 @@ from pathlib import Path
 from unittest.mock import patch
 import numpy as np
 from ephemeris import atomic_json,DAY
-from system_scene import SystemScenes,tracks
+from system_scene import SystemScenes,tracks,preview_range
 from system_tour_index import TourIndex
 
 
@@ -15,6 +15,21 @@ moon_state.sun_state=lambda date:np.array([1e9,0,0,0,0,0])
 
 
 class SceneTests(unittest.TestCase):
+    def test_preview_handles_long_saved_tours_and_single_state_checkpoints(self):
+        start=2460000.
+        self.assertEqual(preview_range(start,start+5000),(start,start+5000))
+        self.assertEqual(preview_range(start,start),(start,start+20))
+        self.assertEqual(preview_range(start,start+.01),(start,start+.01))
+        for end in (start-1,float('inf'),float('nan'),start+36526):
+            with self.assertRaises(ValueError):preview_range(start,end)
+    def test_long_scene_request_runs_in_background(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            scenes=SystemScenes(tmp,tmp);result=scenes.start('Jupiter',2460000.,2465000.,display_moon_ids=[])
+            for _ in range(100):
+                ready=scenes.status(result['key'])
+                if ready['state']!='running':break
+                time.sleep(.01)
+            self.assertEqual(ready['state'],'finished');self.assertEqual(ready['preview']['end_jd_tdb'],2465000.)
     def setUp(self):
         lighting=patch('system_ops_ephemerides.illumination',return_value=(moon_state.sun_state,{}));lighting.start();self.addCleanup(lighting.stop)
     def test_background_preview_has_major_moons_without_any_tour(self):

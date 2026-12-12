@@ -25,14 +25,23 @@ def tracks(parent,moons,state,start,end):
     return dict(moon_tracks=result,moon_orbits=orbits,sunlight=sunlight)
 
 
+def preview_range(start,end=None):
+    start=float(start);end=float(end if end is not None else start+20.)
+    if not math.isfinite(start) or not math.isfinite(end) or end<start or end-start>36525.:
+        raise ValueError('System preview needs finite dates in order, spanning at most 100 years')
+    # A just-published/retained checkpoint can contain only one state. Give it
+    # a short display interval; never change the saved spacecraft trajectory.
+    if end==start:end=start+20.
+    return start,end
+
+
 class SystemScenes:
     def __init__(self,root,cache):
         self.root=Path(root);self.cache=Path(cache);self.lock=threading.RLock();self.jobs={}
     def start(self,parent,start,end=None,previous=None,display_moon_ids=None):
         from system_bodies import ensure_parent,body_pole,has_known_pole
         parent=ensure_parent(parent)
-        start=float(start);end=float(end if end is not None else start+20.)
-        if not math.isfinite(start+end) or not .01<=end-start<=3653.:raise ValueError('Invalid system preview time range')
+        start,end=preview_range(start,end)
         from system_ops import viewable_moons
         available={str(m['id']):m for m in viewable_moons(parent)}
         ids=[identifier for identifier,m in available.items() if m['group']=='main'] if display_moon_ids is None else display_moon_ids

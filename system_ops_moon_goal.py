@@ -41,6 +41,17 @@ def insertion_estimate(parent,state,target_state,moon,altitude):
         note='Phase/node geometry is relaxed; the moon orbit is approximated as circular at its semimajor axis. A finite targeted encounter and capture solve are still required. This estimated insertion is not included in spent delta-v.')
 
 
+def diverse_choices(choices,limit):
+    """Keep a verified route through each moon, including useful inner assists."""
+    ordered=sorted(choices,key=lambda t:t['score']);kept=[];seen=set()
+    for trial in ordered:
+        name=trial['encounter']['body']
+        if name not in seen and len(kept)<limit:kept.append(trial);seen.add(name)
+    retained={id(t) for t in kept}
+    kept.extend(t for t in ordered if id(t) not in retained)
+    return sorted(kept[:limit],key=lambda t:t['score'])
+
+
 def raise_candidates(parent,date,state,end,moons,moon_state,options,audit_moons,cancel):
     """One prograde impulse at the next apoapsis; charge every actual m/s."""
     from system_ops import coast_arc,orbit_elements,_safe_parent,close_approaches,_cancel,_PARENT_AUDIT
@@ -67,6 +78,8 @@ def raise_candidates(parent,date,state,end,moons,moon_state,options,audit_moons,
     if rp<=orbit['periapsis_km']*1.001:return []
     wanted=math.sqrt(mu*(2/ra-2/(rp+ra)))-float(before[3:]@tangent)
     cap=min(options['correction_cap_mps'],options['max_total_correction_mps'])/1000
+    if options.get('planner_mode')=='automatic':
+        cap=min(cap,options.get('orbit_shaping_cap_mps',50.)/1000,.05*options['max_total_correction_mps']/1000)
     maxdv=min(cap,wanted)
     if maxdv<1e-5:return []
     candidates=[]

@@ -60,17 +60,6 @@ def search(parent,start,initial,moons,moon_state,options,progress,cancel,on_best
             remaining=dict(options,duration_days=end-node['date'],max_encounters=1,
                 max_total_correction_mps=max(0.,options['max_total_correction_mps']-node['correction_mps']),_prior_moon_counts=visit_counts(node))
             progress(f'Exploring tour branch {number}/{len(beam)} at encounter {depth+1}...',phase='moon_beam_search',encounters=node['encounters'],beam_depth=depth+1,current_jd_tdb=node['date'],current_date_tdb=calendar(node['date']),flybys_by_moon=visit_counts(node))
-            # Permit one explicit apoapsis raise per connected branch. It is
-            # a paid maneuver, not an imaginary assist or an extra encounter.
-            if not any(b.get('kind')=='periapsis_raise' for b in node['burns']):
-                for proposal in raise_candidates(parent,node['date'],node['state'],end,moons,moon_state,remaining,audit,cancel):
-                    child=dict(date=proposal['date'],state=proposal['state'],arcs=node['arcs']+proposal['prefix'],
-                        burns=node['burns']+[proposal['burn']],encounters=node['encounters'],attempts=node['attempts'],
-                        correction_mps=node['correction_mps']+proposal['correction_mps'])
-                    children.append(child)
-                    if rank(child)<rank(best):
-                        best=child
-                        if on_best:on_best(finish(best))
             def child_for(trial):
                 return dict(date=trial['end_jd'],state=trial['end_state'],arcs=node['arcs']+trial['prefix']+trial['arcs'],
                     burns=node['burns']+trial['burns'],encounters=node['encounters']+[trial['encounter']],attempts=node['attempts'],
@@ -96,6 +85,17 @@ def search(parent,start,initial,moons,moon_state,options,progress,cancel,on_best
                 if rank(child)<rank(best):
                     best=child
                     if on_best:on_best(finish(best))
+            # Search moon assists before discretionary orbit shaping. Automatic
+            # only considers a small, charged fallback if no flyby connected.
+            if (options.get('planner_mode')!='automatic' or not choices) and not any(b.get('kind')=='periapsis_raise' for b in node['burns']):
+                for proposal in raise_candidates(parent,node['date'],node['state'],end,moons,moon_state,remaining,audit,cancel):
+                    child=dict(date=proposal['date'],state=proposal['state'],arcs=node['arcs']+proposal['prefix'],
+                        burns=node['burns']+[proposal['burn']],encounters=node['encounters'],attempts=node['attempts'],
+                        correction_mps=node['correction_mps']+proposal['correction_mps'])
+                    children.append(child)
+                    if rank(child)<rank(best):
+                        best=child
+                        if on_best:on_best(finish(best))
         if best.get('disposal'):break
         children.sort(key=rank);beam=[];seen=set();bodies=set()
         # Preserve different destination moons first, then alternative resonances.

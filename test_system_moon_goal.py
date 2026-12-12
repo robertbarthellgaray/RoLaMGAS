@@ -9,6 +9,29 @@ from system_ops_moon_goal import insertion_estimate,jupiter_penalty,raise_candid
 
 
 class MoonGoalTests(unittest.TestCase):
+    def test_automatic_prefers_verified_flyby_without_trying_orbit_shaping(self):
+        from system_ops_beam import search
+        start,y,*_,moon,states=self.fixture()
+        o=s.normalize_options(dict(planner_mode='automatic',automatic_goal='encounters',duration_days=100),'Jupiter')
+        o.update(max_encounters=1);s.set_reference('Jupiter',start,o)
+        trial=dict(end_jd=start+1,end_state=y,prefix=[],arcs=[s.coast_arc(start,start+1,y,BODIES['Jupiter'][1])],burns=[],correction_mps=20,
+            encounter=dict(body='Europa',date='fixture',julian_date_tdb=start+.5))
+        with patch('system_ops._search_tour',return_value=([trial],dict(center_screened=1,finite_shots=1))),patch('system_ops_moon_goal.raise_candidates',side_effect=AssertionError('Automatic must search connected flybys first')):
+            result=search('Jupiter',start,y,[moon],states,o,lambda *a,**k:None,lambda:False,None,[],None)
+        self.assertEqual(result['encounters'][0]['body'],'Europa');self.assertFalse(result['burns'])
+    def test_automatic_fallback_raise_is_small_even_with_large_targeting_cap(self):
+        start,y,*_,moon,states=self.fixture()
+        o=s.normalize_options(dict(planner_mode='automatic',automatic_goal='moon_capture',priority_moon_id='504',duration_days=400),'Jupiter')
+        o['max_total_correction_mps']=200.;s.set_reference('Jupiter',start,o,states)
+        trials=raise_candidates('Jupiter',start,y,start+400,[moon],states,o,[],lambda:False)
+        self.assertTrue(trials);self.assertTrue(all(t['correction_mps']<=10.000001 for t in trials))
+    def test_trial_pool_keeps_inner_moon_despite_many_better_local_outer_scores(self):
+        from system_ops_moon_goal import diverse_choices
+        choices=[dict(score=i,encounter=dict(body='Callisto')) for i in range(20)]
+        inner=dict(score=30,encounter=dict(body='Europa'));choices.append(inner)
+        result=diverse_choices(choices,8)
+        self.assertIn(inner,result);self.assertEqual(len(result),8)
+        self.assertEqual([t['score'] for t in result],sorted(t['score'] for t in result))
     def fixture(self):
         from test_system_ops import circular_moon_fixture
         return circular_moon_fixture()

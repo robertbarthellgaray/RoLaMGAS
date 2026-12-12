@@ -55,7 +55,7 @@ def normalize_options(options,parent=None,*,planner_defaults=True):
         values.update(planner_mode=mode,automatic_goal=goal,tour_objective='encounters' if goal=='priority' else goal,
             priority_moon_id=priority,moon_ids=list(dict.fromkeys(default_ids+([str(priority)] if priority else []))),
             focus_moon_id=None,reference_plane='target_moon' if priority else 'auto',reference_moon_id=priority,
-            correction_cap_mps=500.,samples_per_moon=36,beam_width=4,max_encounters=None,
+            correction_cap_mps=500.,orbit_shaping_cap_mps=50.,samples_per_moon=36,beam_width=4,max_encounters=None,
             allow_periapsis_raise=True,resonant_returns=True,retarget_arrival_plane=True,
             balance_moon_visits=goal=='encounters',compute_backend='auto')
     elif mode=='manual':values['automatic_goal']='manual'
@@ -76,6 +76,8 @@ def normalize_options(options,parent=None,*,planner_defaults=True):
             value=int(value)
         out[key]=value
     count=values.get('max_encounters',out['max_encounters'])
+    out['orbit_shaping_cap_mps']=float(values.get('orbit_shaping_cap_mps',out['correction_cap_mps']))
+    if not math.isfinite(out['orbit_shaping_cap_mps']) or not 0<=out['orbit_shaping_cap_mps']<=2000:raise ValueError('Invalid orbit-shaping burn cap')
     if count is None or (isinstance(count,str) and not count.strip()):
         out['max_encounters']=None  # Continue until time, feasible assists or budget runs out.
     else:
@@ -729,7 +731,7 @@ def _search_tour(parent,start_jd,initial_state,moons,moon_state,options,progress
                     if options.get('balance_moon_visits',True) and not options.get('focus_moon_id'):
                         counts=options.get('_prior_moon_counts',{});least=min((counts.get(m['name'],0) for m in moons),default=0)
                         score+=.25*max(0,counts.get(moon['name'],0)-least)
-                    if len(choices)>=choice_limit and score>=choices[-1]['score']:
+                    if len(choices)>=choice_limit and score>=choices[-1]['score'] and any(t['encounter']['body']==moon['name'] for t in choices):
                         record.update(outcome='not_retained',error='Another option ranked better; this option was not fully clearance-audited');continue
                     audit=close_approaches(trialarcs,audit_moons,moon_state,options['min_moon_altitude_km'],cancel)
                     if any(a['altitude_km']<options['min_moon_altitude_km']-1e-3 for a in audit):reject('moon clearance');continue
@@ -737,7 +739,8 @@ def _search_tour(parent,start_jd,initial_state,moons,moon_state,options,progress
                     # Favor strong shrinking; inclination/correction break close ties.
                     # Compare orbit shape, elapsed time, correction cost and repeat geometry.
                     trial.update(prefix=prefix,score=score,audit=audit)
-                    choices.append(trial);choices.sort(key=lambda t:t['score']);choices=choices[:choice_limit];best=choices[0]
+                    from system_ops_moon_goal import diverse_choices
+                    choices=diverse_choices(choices+[trial],choice_limit);best=choices[0]
                     if on_choice:on_choice(trial)
                     record.update(apoapsis_decrease_km=trial['encounter']['apoapsis_decrease_km'],passed=True,outcome='accepted_option')
                 except (ValueError,RuntimeError,OverflowError,AssertionError) as exc:
