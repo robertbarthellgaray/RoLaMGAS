@@ -33,6 +33,14 @@ def self_check():
               'celestia_assets/dwarf_planet_orbits.json','celestia_assets/small_body_orbits.json','model_assets/LowPolySatPanels.3ds','model_assets/LowPolySatRTG.3ds','LICENSE')
     missing=[name for name in required if not (RESOURCE_ROOT/name).is_file()]
     if missing:raise RuntimeError('Bundled resources missing: '+', '.join(missing))
+    from extensive_search import plan as extensive_plan
+    from system_ops import normalize_options
+    from system_moon_capture import opportunity
+    from system_plan_history import list_rows
+    from moon_onward import run as moon_onward
+    retry=extensive_plan(dict(target='Jupiter',sequences=['EJ']),RESOURCE_ROOT)
+    planner=normalize_options(dict(tour_objective='radius_match',target_orbit_radius_km=800000.),'Jupiter')
+    if 'EdvJ' not in retry['added_sequences'] or planner['target_orbit_radius_km']!=800000. or not callable(opportunity) or not callable(list_rows) or not callable(moon_onward):raise RuntimeError('Moon planner / extensive-search modules failed native smoke check')
     chemical_gpu=dict(available=False)
     try:
         from chemical_gpu import ChemicalGPU
@@ -57,7 +65,7 @@ def self_check():
     return dict(name='RoLaMGAS',numpy=numpy.__version__,scipy=scipy.__version__,numba=numba.__version__,
         data_root=str(DATA_ROOT),scientific_self_check=dict(endpoint_error_km=error,
         numba_kernels_compiled=compiled,electric_propulsion_kernel_compiled=True),bundled_resource_count=len(required),baseline_planets=len(BODIES),
-        chemical_gpu=chemical_gpu,certificate_verification=True,certificate_context=type(context).__module__+'.'+type(context).__name__,
+        chemical_gpu=chemical_gpu,moon_planner_modules_loaded=True,extensive_dsm_layouts=retry['added_sequences'],certificate_verification=True,certificate_context=type(context).__module__+'.'+type(context).__name__,
         reconstructed_references=len(json.loads((RESOURCE_ROOT/'departure_seeds/reconstructed_proposals.json').read_text(encoding='utf-8'))['missions']),
         finite_moon_bridge_references=len(json.loads((RESOURCE_ROOT/'departure_seeds/moon_bridge_studies.json').read_text(encoding='utf-8'))['missions']),
         decadal_timing_seeds=sum(bool(r.get('seed_eligible')) for r in json.loads((RESOURCE_ROOT/'departure_seeds/decadal_missions.json').read_text(encoding='utf-8'))['missions']))

@@ -113,7 +113,7 @@ def useful(before,after,objective,observation=False):
     if objective=='inclination':return after['inclination_deg']<before['inclination_deg']-1e-5
     if objective=='lower_periapsis':return after['periapsis_km']<before['periapsis_km']*(1-1e-6)
     if observation or objective=='encounters':return True
-    if objective in ('match_moon','moon_capture'):return True  # Ranked against the specified moon, not the planet center.
+    if objective in ('match_moon','moon_capture','radius_match'):return True  # Ranked against the specified orbit, not the planet center.
     if objective=='shrink_apoapsis':return after['apoapsis_km']<before['apoapsis_km']*(1-1e-6)
     if objective=='circularize':return after['eccentricity']<before['eccentricity']-1e-6
     # A periapsis-raising assist can be useful even when apoapsis hardly changes.
@@ -134,7 +134,7 @@ def moon_orbit_distance(orbit,target):
     radius=.5*(target['periapsis_km']+target['apoapsis_km'])
     low=math.log(max(1.,orbit['periapsis_km'])/radius)
     high=math.log(max(1.,orbit['apoapsis_km'])/radius)
-    return 2.*low*low+high*high
+    return 4.*low*low+high*high
 
 
 def circularization_angles(parent,u,date,moon,moon_state,options,pole):
@@ -149,6 +149,10 @@ def circularization_angles(parent,u,date,moon,moon_state,options,pole):
         try:
             patch=hyperbola(u,float(angle)%(2*math.pi),rp,soi,moon['gm'],pole)
             y=np.asarray(moon_state(moon['name'],date+patch['dt']/DAY))+patch['exit']
+            if options['tour_objective']=='radius_match':
+                orbit=orbit_elements(y,mu);radius=options['target_orbit_radius_km']
+                if orbit['apoapsis_km'] is None:return 1e6
+                return 4*math.log(orbit['periapsis_km']/radius)**2+math.log(orbit['apoapsis_km']/radius)**2
             from system_ops_moon_goal import insertion_estimate
             goal=insertion_estimate(parent,y,moon_state(target['name'],date+patch['dt']/DAY),target,options.get('moon_capture_altitude_km',25.))
             if goal is None:return 1e6
@@ -173,6 +177,9 @@ def score(trial,date,end,options,period):
     if objective=='inclination':return after['inclination_deg']/10.+.12*time+.03*burn+.06*repeat
     if objective=='lower_periapsis':return after['periapsis_km']/before['periapsis_km']+.06*time+.03*burn
     if objective=='encounters':return 2.*time+.2*burn+.25*repeat+.05*shrink
+    if objective=='radius_match':
+        radius=options['target_orbit_radius_km']
+        return 4*math.log(after['periapsis_km']/radius)**2+math.log(after['apoapsis_km']/radius)**2+.03*time+.05*burn
     if objective in ('match_moon','moon_capture'):
         target=trial['encounter'].get('target_moon_orbit',{})
         radius=.5*(target.get('periapsis_km',0)+target.get('apoapsis_km',0))

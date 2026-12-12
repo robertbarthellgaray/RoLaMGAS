@@ -45,7 +45,7 @@ def raise_candidates(parent,date,state,end,moons,moon_state,options,audit_moons,
     """One prograde impulse at the next apoapsis; charge every actual m/s."""
     from system_ops import coast_arc,orbit_elements,_safe_parent,close_approaches,_cancel,_PARENT_AUDIT
     from system_ops_limits import check_state
-    if not options.get('allow_periapsis_raise',True) or options['tour_objective'] not in ('balanced','circularize','match_moon','moon_capture'):return []
+    if not options.get('allow_periapsis_raise',True) or options['tour_objective'] not in ('balanced','circularize','radius_match','match_moon','moon_capture'):return []
     _PARENT_AUDIT[0]=parent
     y=np.asarray(state);mu=BODIES[parent][1];orbit=orbit_elements(y,mu)
     if orbit['apoapsis_km'] is None or orbit['eccentricity']<1e-4 or not moons:return []
@@ -63,7 +63,7 @@ def raise_candidates(parent,date,state,end,moons,moon_state,options,audit_moons,
     target_id=options.get('priority_moon_id') or options.get('focus_moon_id')
     targets=[m for m in moons if not target_id or str(m['id'])==target_id]
     target_radii=[np.linalg.norm(moon_state(m['name'],tb)[:3]) for m in targets]
-    rp=min(.99*ra,max(target_radii,default=orbit['periapsis_km']))
+    rp=min(.99*ra,options['target_orbit_radius_km'] if options['tour_objective']=='radius_match' else max(target_radii,default=orbit['periapsis_km']))
     if rp<=orbit['periapsis_km']*1.001:return []
     wanted=math.sqrt(mu*(2/ra-2/(rp+ra)))-float(before[3:]@tangent)
     cap=min(options['correction_cap_mps'],options['max_total_correction_mps'])/1000

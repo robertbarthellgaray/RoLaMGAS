@@ -6,6 +6,20 @@ from gui import App
 from ephemeris import jd
 
 class MoonBridgeBackendTests(unittest.TestCase):
+    def test_selected_moon_state_is_carried_into_onward_worker_and_plain_append_refused(self):
+        with tempfile.TemporaryDirectory() as folder,patch('gui.HERE',Path(folder)):
+            app=App();root=app.folder('selected');(root/'candidates').mkdir(parents=True);identifier='c'*12
+            (root/'candidates'/(identifier+'.json')).write_text(json.dumps(dict(id=identifier,bodies=['Earth','Uranus'],dates_jd_tdb=[jd('2035-07-11'),jd('2041-11-03')])))
+            (root/'request.json').write_text(json.dumps(dict(target='Uranus',sequences=['EU'])))
+            branch=root/'chosen';branch.mkdir();(branch/'trajectory.xyzv').write_text('immutable selected state')
+            selected=(branch,dict(moon_id='701',target_mode='approach',target_date='2041-11-01T12:00:00 TDB',target_epoch_jd_tdb=jd('2041-11-01T12:00:00'),target_altitude_km=450))
+            process=Mock();process.poll.return_value=None
+            with patch.object(app,'selected_moon_export',return_value=selected),patch('gui.subprocess.Popen',return_value=process):
+                with self.assertRaisesRegex(ValueError,'moon-aware'):app.append_candidate('selected',identifier,body='Neptune')
+                result=app.start_moon_bridge('selected',identifier,'701','2052-09-09',body='Neptune')
+            request=json.loads((root/'moon_bridges'/identifier/result['branch']/'request.json').read_text())
+            self.assertEqual(request['selected_moon_folder'],str(branch));self.assertEqual(request['moon_date'],'2041-11-01T12:00:00')
+            self.assertEqual(request['altitude_km'],450);self.assertEqual(len(request['selected_moon_sha256']),64)
     def test_request_keeps_source_and_resolved_target_and_can_stop(self):
         with tempfile.TemporaryDirectory() as folder,patch('gui.HERE',Path(folder)):
             app=App();root=app.folder('bridge');(root/'candidates').mkdir(parents=True)

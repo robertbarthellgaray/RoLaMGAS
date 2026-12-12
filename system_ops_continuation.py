@@ -155,6 +155,11 @@ def write_extended(output,folder,old,rows,hashes,parent,start,initial,tour,moons
     report['attempt_log_coverage']='complete_finite_attempts' if old.get('attempt_log_coverage')==added.get('attempt_log_coverage')=='complete_finite_attempts' else 'mixed_saved_examples'
     report['leg_limits']=dict(added.get('leg_limits',{}),start_jd_tdb=start,end_jd_tdb=added['end_jd_tdb'])
     report['total_onboard_including_source_mps']=report.get('upstream_onboard_delta_v_mps',0.)+report['total_system_delta_v_mps']
+    from system_moon_capture import opportunity
+    report['moon_capture_opportunity']=opportunity(report,moons,options)
+    import math
+    fraction=1-math.exp(-report['total_system_delta_v_mps']/(9.80665*options['chemical_isp_seconds']))
+    report['propellant_estimate']=dict(wet_mass_kg=options['wet_mass_kg'],isp_seconds=options['chemical_isp_seconds'],fraction=fraction,required_kg=fraction*options['wet_mass_kg'])
     if complete:
         audit=old.get('moon_clearances',[])+added.get('moon_clearances',[])
         report.update(moon_clearances=audit,no_moon_impacts=all(a['altitude_km']>0 for a in audit),
@@ -179,6 +184,8 @@ def write_extended(output,folder,old,rows,hashes,parent,start,initial,tour,moons
     _table(output/'burns.csv',burns);_table(output/'encounters.csv',encounters)
     attempts=json.loads((Path(folder)/'attempts.json').read_text(encoding='utf-8')) if (Path(folder)/'attempts.json').is_file() else []
     atomic_json(output/'attempts.json',attempts+tour.get('attempts',[]))
+    from system_plan_history import save as remember_plan
+    remember_plan(output,report,preview,np.loadtxt(output/'trajectory.xyzv',comments='#'))
     return report
 
 
@@ -191,6 +198,10 @@ def run(request,output,progress,cancel):
         raise ValueError('The candidate changed since the original tour was created')
     if old.get('disposal',{}).get('completed'):raise ValueError('This branch ends at atmospheric entry; select an earlier tour to continue')
     parent=old['parent'];options=normalize_options(request.get('options',{}),parent);_PARENT_AUDIT[0]=parent
+    if options['automatic_goal']!='manual':
+        import math
+        options['max_total_correction_mps']=min(10000.,max(0.,-math.log1p(-options['max_propellant_fraction'])*9.80665*options['chemical_isp_seconds']-old['total_system_delta_v_mps']))
+        options['correction_budget_scope']='additional_leg'
     spent=float(old.get('total_correction_mps',0.));remaining=options['max_total_correction_mps']-(0. if options.get('correction_budget_scope')=='additional_leg' else spent)
     if remaining<-.000001:raise ValueError(f'The tour already spent {spent:.3f} m/s of corrections; raise the total correction budget to continue')
     # Capture settings describe the existing insertion; they cannot alter history.

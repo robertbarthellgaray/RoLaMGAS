@@ -25,13 +25,20 @@ def search(parent,start,initial,moons,moon_state,options,progress,cancel,on_best
         preferred=sum(e['body']==priority for e in node['encounters']) if priority else 0
         exposure=sum(jupiter_penalty(parent,e['body'],options) for e in node['encounters'])/max(1,count)
         if objective=='circularize':return (orbit['eccentricity']+.15*exposure,-preferred,-count,cost)
+        if objective=='radius_match':
+            radius=options['target_orbit_radius_km']
+            return (4*math.log(orbit['periapsis_km']/radius)**2+math.log(orbit['apoapsis_km']/radius)**2+.05*cost+.15*exposure,-count,cost)
         if objective in ('match_moon','moon_capture'):
             target=next(m for m in moons if str(m['id'])==(options.get('priority_moon_id') or options.get('focus_moon_id')))
             goal=insertion_estimate(parent,node['state'],moon_state(target['name'],node['date']),target,options['moon_capture_altitude_km'])
             quality=goal['insertion_score' if objective=='moon_capture' else 'match_score'] if goal else 1e6
             return (quality+(.001*node['correction_mps'] if objective=='moon_capture' else .05*cost)+.15*exposure,-preferred,-count,cost)
         if objective=='shrink_apoapsis':quality=orbit['apoapsis_km']/max(1.,orbit_elements(initial,BODIES[parent][1])['apoapsis_km'])
-        else:quality=orbit['eccentricity']+.15*(node['date']-start)/max(1.,end-start)+.001*orbit['inclination_deg']
+        else:
+            before=orbit_elements(initial,BODIES[parent][1])
+            # Raising periapsis is the primary early circularization leverage;
+            # merely collapsing apoapsis must not dominate that improvement.
+            quality=orbit['eccentricity']-.3*math.log(orbit['periapsis_km']/before['periapsis_km'])+.15*(node['date']-start)/max(1.,end-start)+.001*orbit['inclination_deg']
         if options.get('balance_moon_visits',True) and not options.get('focus_moon_id'):
             visits=visit_counts(node);values=[visits.get(m['name'],0) for m in moons]
             quality+=.25*(max(values,default=0)-min(values,default=0))

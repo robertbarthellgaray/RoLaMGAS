@@ -425,7 +425,7 @@ class App:
             if old:extension['original_target_object']=confirmed[old['name']]
         return clean
 
-    def start(self,request,recover_from=None):
+    def start(self,request,recover_from=None,extensive_from=None):
         with self.lock:
             if self.process is not None and self.process.poll() is None:
                 status=read_json(self.folder(self.active)/'gui_status.json',{})
@@ -452,6 +452,9 @@ class App:
             name = datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')+'_'+secrets.token_hex(3)
             output = self.folder(name)
             output.mkdir()
+            if extensive_from:
+                from extensive_search import stage
+                stage(self.folder(extensive_from),output)
             atomic_json(output/'request.json',request)
             atomic_json(output/'gui_status.json',dict(state='starting',message='Starting local search process.'))
             log = (output/'console.log').open('w',encoding='utf-8')
@@ -473,6 +476,16 @@ class App:
         if not request or not (root/'run_manifest.json').exists():
             raise ValueError('No recoverable request/checkpoints for this run')
         return self.start(request,recover_from=name)
+
+    def extensive_search(self,name,start=False):
+        from extensive_search import plan
+        root=self.folder(name);raw=read_json(root/'request.json')
+        if not raw:raise ValueError('Original search settings not found')
+        proposed=plan(dict(raw,cache=str(self.cache)),HERE)
+        if not start:return {k:v for k,v in proposed.items() if k!='request'}
+        result=self.start(proposed['request'],extensive_from=name)
+        atomic_json(self.folder(result['run'])/'extensive_search.json',dict(parent_run=name,changes=proposed['changes'],added_sequences=proposed['added_sequences']))
+        return result
 
     def share_candidate(self,name,identifier,confirmed=False):
         """Explicit user action, including for imports which bypass search uploads."""
@@ -541,6 +554,7 @@ class App:
         if not re.fullmatch(r'[a-f0-9]{12}',identifier):raise ValueError('Invalid candidate ID')
         root=self.folder(name);candidate=read_json(root/'candidates'/(identifier+'.json'))
         if not candidate:raise ValueError('Candidate not found')
+        if self.selected_moon_export(name,identifier):raise ValueError('A moon trajectory is selected. Use the moon-aware onward search so its encounter and outgoing state are preserved.')
         manifest=read_json(root/'run_manifest.json',{})
         config=manifest.get('config') or normalize(read_json(root/'request.json'),HERE)
         route=next((r for r in manifest.get('routes',[]) if r['id']==candidate['sequence']),None)
@@ -1051,13 +1065,17 @@ class App:
             raise
         return dict(self.system_ops_status(name,identifier,new_job),run=name,candidate=identifier)
 
-    def start_system_ops(self,name,identifier,options=None,continue_from_job=None,disposal_options=None):
+    def start_system_ops(self,name,identifier,options=None,continue_from_job=None,disposal_options=None,capture_moon_options=None,restore_checkpoint=None):
         from system_ops import describe,normalize_options
+        if (capture_moon_options is not None or restore_checkpoint is not None) and continue_from_job is None:raise ValueError('Select a saved tour first')
         root,source,candidate,config=self._system_ops_source(name,identifier)
         info=self._system_ops_description(root,source,candidate,config)
         if not info.get('supported') or not info.get('ready'):raise ValueError(info.get('reason') or 'This arrival is not ready for system exploration')
         if options is not None and not isinstance(options,dict):raise ValueError('System exploration options must be an object')
+        if capture_moon_options is not None and (not isinstance(capture_moon_options,dict) or set(capture_moon_options)!={'event_index'} or isinstance(capture_moon_options['event_index'],bool) or not isinstance(capture_moon_options['event_index'],int)):
+            raise ValueError('Choose a verified moon encounter for insertion')
         options=normalize_options(options or {},info.get('parent'))
+        if restore_checkpoint is not None and (not isinstance(restore_checkpoint,str) or not re.fullmatch(r'[a-f0-9]{32}',restore_checkpoint)):raise ValueError('Invalid plan checkpoint')
         continuation=None
         if disposal_options is not None:
             from system_disposal import normalize as disposal_settings
@@ -1068,6 +1086,7 @@ class App:
             _,previous=self._system_ops_output(name,identifier,continue_from_job)
             if self.system_ops_status(name,identifier,continue_from_job)['state']!='finished':raise ValueError('Select a finished tour before continuing')
             saved,rows,hashes=read_parent(previous,identifier)
+            if saved.get('moon_capture',{}).get('completed'):raise ValueError('This branch is already in a moon orbit; select the pre-insertion tour to resume parent-system flybys')
             if saved.get('disposal',{}).get('completed'):raise ValueError('This branch already ends at atmospheric entry; select an earlier tour')
             if saved.get('source_candidate_sha256') and saved['source_candidate_sha256']!=hashlib.sha256(source.read_bytes()).hexdigest():raise ValueError('The source candidate changed since this tour was created')
             if options.get('correction_budget_scope')!='additional_leg' and options['max_total_correction_mps']+1e-6<saved.get('total_correction_mps',0):raise ValueError('Total correction budget is below the amount already spent')
@@ -1100,6 +1119,12 @@ class App:
                 cache=str(self.cache),options=options,source_candidate_id=identifier,source_candidate_sha256=digest,
                 source_run=name,created_unix=time.time())
             if continuation:request.update(continuation)
+            if capture_moon_options is not None:
+                if not continuation:raise ValueError('Select a finished, validated tour before confirming moon insertion')
+                request.update(capture_moon_folder=str(previous),capture_moon_options=capture_moon_options)
+            if restore_checkpoint is not None:
+                if not continuation or not (previous/'checkpoints'/(restore_checkpoint+'.npz')).is_file():raise ValueError('That saved plan is no longer available')
+                request.update(restore_checkpoint_folder=str(previous),restore_checkpoint=restore_checkpoint)
             if disposal_options is not None:request['disposal_options']=disposal_options
             baseline=root/'exports'/identifier;baseline_report=read_system_json(baseline/'integration_report.json',{})
             if (baseline/'trajectory.xyzv').is_file() and baseline_report.get('numerical_validation_passed') and baseline_report.get('source_candidate_sha256')==digest:
@@ -1162,7 +1187,8 @@ class App:
                 previous_report=read_system_json(parent/previous_job/'report.json',{})
                 if previous_report.get('complete') and previous_report.get('numerical_validation_passed'):
                     recovery=previous_job;break
-        return dict(status,progress=progress,job=job,run=name,candidate=identifier,report=read_system_json(output/'report.json'),preview=preview,
+        from system_plan_history import list_rows as plan_history
+        return dict(status,progress=progress,job=job,run=name,candidate=identifier,report=read_system_json(output/'report.json'),preview=preview,plan_checkpoints=plan_history(output),
             error=read_system_json(output/'error.json'),file_base=output.relative_to(root).as_posix(),files=files,histories=histories,package=package,recovery_job=recovery)
 
     def system_ops_attempts(self,name,identifier,job,offset=0,limit=100):
@@ -1301,6 +1327,13 @@ class App:
         if not q:raise ValueError('Candidate not found')
         parent=canonical_parent(q['bodies'][-1]);moon=next((m for m in target_options(parent) if m['id']==str(moon_id)),None)
         if moon is None or not moon.get('gm') or not moon.get('radius_km'):raise ValueError('Select a moon with measured gravity and radius')
+        selected=self.selected_moon_export(name,identifier)
+        if selected:
+            _,selected_report=selected
+            if str(selected_report['moon_id'])!=str(moon_id):raise ValueError('The onward moon must match the selected moon trajectory. Cancel that selection to retarget a different moon.')
+            if selected_report.get('target_mode')=='impact':raise ValueError('An impact branch cannot continue to another body; choose a moon approach instead.')
+            moon_date=selected_report['target_date'].replace(' TDB','')
+            altitude_km=selected_report['target_altitude_km']
         arrival=jd(arrival_date)
         if moon_date and abs(jd(moon_date)-q['dates_jd_tdb'][-1])>30:raise ValueError('Moon epoch must be within 30 days of the parent arrival')
         if not q['dates_jd_tdb'][-1]+30<arrival<q['dates_jd_tdb'][-1]+365.25*50:raise ValueError('Next arrival must be 30 days to 50 years after the parent encounter')
@@ -1321,6 +1354,7 @@ class App:
             baseline=root/'exports'/identifier;old=read_json(baseline/'integration_report.json',{})
             if not old.get('numerical_validation_passed') or old.get('source_candidate_sha256')!=hashlib.sha256(candidate.read_bytes()).hexdigest():baseline=output/'source_export'
             request=dict(candidate_file=str(candidate),config_file=str(output/'source_config.json'),baseline_folder=str(baseline),cache=str(self.cache),parent=parent,moon_id=moon['id'],body=body,target_object=target_object,arrival_date=arrival_date,moon_date=moon_date,altitude_km=altitude_km,max_added_mps=max_added_mps,arrival_window_days=arrival_window_days)
+            if selected:request.update(selected_moon_folder=str(selected[0]),selected_moon_sha256=hashlib.sha256((selected[0]/'trajectory.xyzv').read_bytes()).hexdigest(),source_candidate_id=identifier)
             atomic_json(output/'request.json',request);atomic_json(output/'status.json',dict(state='running',message='Starting finite moon-to-target bridge…'))
             with (output/'worker.log').open('w',encoding='utf-8') as log:
                 self.moon_jobs[(name,identifier,branch)]=subprocess.Popen(worker_command('moon_bridge_worker','--request',str(output/'request.json')),cwd=HERE,stdout=log,stderr=log,env=worker_environment(output/'worker.log'),creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
@@ -1529,7 +1563,7 @@ class Handler(BaseHTTPRequestHandler):
                 path=RESOURCE_ROOT/'gui_assets'/'planet_textures'/url.path.rsplit('/',1)[-1]
             elif url.path in ('/gui_assets/fonts/Orbitron-Variable.ttf','/gui_assets/fonts/Exo2-Variable.ttf','/gui_assets/fonts/Exo2-Italic-Variable.ttf','/gui_assets/fonts/Greyscale_Basic_Bold.ttf','/gui_assets/fonts/Greyscale_Basic_Bold_Italic.ttf','/gui_assets/fonts/Greyscale_Basic_Regular.ttf','/gui_assets/fonts/Greyscale_Basic_Regular_Italic.ttf'):
                 path=RESOURCE_ROOT/'gui_assets'/'fonts'/url.path.rsplit('/',1)[-1]
-            elif url.path in ('/','/gui.html','/gui.js','/api_errors.js','/viewer_time.js','/tour_library.js','/mission_budget.js','/body_rotation.js','/planet_preview.js','/electric_gui.js','/system_ops_gl.js','/system_ops_view.js','/system_ops_gui.js','/browser_lifecycle.js','/mission_metrics.js','/launch_energy_review.js','/gui.css'):
+            elif url.path in ('/','/gui.html','/gui.js','/extensive_search_gui.js','/api_errors.js','/viewer_time.js','/tour_library.js','/mission_budget.js','/body_rotation.js','/planet_preview.js','/electric_gui.js','/system_ops_gl.js','/system_ops_view.js','/system_ops_gui.js','/browser_lifecycle.js','/mission_metrics.js','/launch_energy_review.js','/gui.css'):
                 path = RESOURCE_ROOT/('gui.html' if url.path=='/' else url.path[1:])
             else:
                 self.send_error(404)
@@ -1605,6 +1639,8 @@ class Handler(BaseHTTPRequestHandler):
                     value.get('minimum_days',80.),value.get('maximum_days',750.),value.get('dsm',False),value.get('target_object')))
             if self.path=='/api/database-decision':
                 return self.json(self.app.database_decision(value['run'],value.get('run_local')))
+            if self.path=='/api/extensive-plan':return self.json(self.app.extensive_search(value['run']))
+            if self.path=='/api/extensive-start':return self.json(self.app.extensive_search(value['run'],True))
             if self.path=='/api/stop':
                 return self.json(self.app.stop(value['run']))
             if self.path=='/api/name-candidate':
@@ -1621,7 +1657,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/api/system-ops/scene-status':
                 return self.json(self.app.system_scene_status(value['key']))
             if self.path=='/api/system-ops/start':
-                return self.json(self.app.start_system_ops(value['run'],value['candidate'],value.get('options'),value.get('continue_from_job'),value.get('disposal_options')))
+                return self.json(self.app.start_system_ops(value['run'],value['candidate'],value.get('options'),value.get('continue_from_job'),value.get('disposal_options'),value.get('capture_moon_options'),value.get('restore_checkpoint')))
             if self.path=='/api/system-ops/truncate':
                 return self.json(self.app.truncate_system_ops(value['run'],value['candidate'],value['job'],value['keep_encounters'],value.get('limits')))
             if self.path=='/api/system-ops/package':

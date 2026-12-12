@@ -1,0 +1,15 @@
+# v0.3.3-test4 local preview
+
+An unsuccessful ordinary chemical/lunar search offers **Review extensive search**. The separate confirmation shows proposed higher C3/time/arrival-speed and maneuver allowances. It retains launch dates, explicit encounter windows and altitude floors, increases bounded search effort, seeds from the earlier run, and adds DSM layouts on interplanetary coasts. Close Earth/Moon pairs stay finite coupled encounters. Frozen/refinement searches require a fresh sequence search rather than silently changing their prefix.
+
+**Target another body** honors a selected moon approach on the server as well as in the interface. Its actual encounter epoch is read correctly. The selected flyby and incoming cruise remain immutable; parent/moon gravity is propagated to outbound SOI, then an explicit solar correction targets the next finite-offset encounter. Multi-revolution branches are considered for bound solar returns. An impact branch cannot have an onward flight. The separate experimental joint bridge can retarget a moon and onward target when no saved approach is selected.
+
+**Automatic mission planner** provides whole-span goals: many flybys, many visits to a chosen moon, preparing for moon capture, or circularizing at a chosen planet-centered radius. It uses the wet mass, effective chemical Isp and allowed propellant fraction. The rocket-equation allowance becomes the targeting budget after capture; per-burn, hard-orbit and clearance limits remain active. This is a bounded patched-conic search, not an optimum or n-body validation. A low budget can legitimately stop the search. Raising periapsis receives greater orbit-matching weight than merely lowering apoapsis.
+
+A verified moon flyby can offer **Yes · build moon insertion / No · keep flyby plan** when its actual relative speed gives a circular insertion within the selected burn and propellant caps. Confirmation saves a separate branch, inserts at that encounter's actual altitude and plane, removes later planned flybys, and audits the moon-orbit trajectory. Without confirmation no insertion is performed. The estimate excludes interplanetary propellant, staging, reserves and finite-burn losses.
+
+Delta-v counters warn in yellow above 50% wet-mass propellant and orange above 65%, using the entered effective Isp. A sticky stop control is near the top. New searches retain up to eight compressed displayed-plan checkpoints; **Undo · restore superseded plan** audits and restores an older plan through its last completed maneuver. The remaining duration is prefilled for continuation. Older tours cannot retroactively recover revisions that were never stored.
+
+CALYPSO was replayed from a JPL-evaluated EJU cruise into a finite 450 km Ariel flyby and onward finite-offset KBO approach. Added cruise correction: approximately 21.96 m/s. The bundled bridge controls were updated. The source study is https://science.nasa.gov/wp-content/uploads/2023/10/calypso-ariel-kbo-flyby.pdf . This is an independent two-body patched-conic reconstruction, not NASA's official ephemeris.
+
+Local preview only; public binaries remain unchanged pending the user's trial.

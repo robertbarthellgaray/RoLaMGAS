@@ -15,7 +15,7 @@ from lunar_departure import DepartureProblem,audit_departure,departure_samples,M
 from lunar_departure_worker import serial
 
 
-def reference_pool(config,route):
+def reference_pool(config,route,extra=()):
     """Distinct launch-month/branch starters from bundled and local records."""
     if config.get('lunar_event_windows'):
         # Returning-Earth starters are built against the prepared ephemerides
@@ -27,6 +27,10 @@ def reference_pool(config,route):
     if local:return [local['candidate']['lunar_departure']['reference']]
     from mission_search import HERE
     base=route['base_sequence'];pool=[];seen=set()
+    for old in extra:
+        ref=old.get('reference') or {}
+        if ref.get('bodies')==route['bodies'] and (old.get('model_kind')=='lunar_earth_pair')==(route.get('lunar_mode')=='paired_return') and config['launch_jd'][0]-35<=ref['dates_jd_tdb'][0]<=config['launch_jd'][1]+35:
+            pool.append(ref)
     studies=RESOURCE_ROOT/'departure_seeds/lunar_departure_studies.json'
     if studies.exists():
         for item in json.loads(studies.read_text(encoding='utf-8')).get('missions',[]):
@@ -58,7 +62,7 @@ def reference_pool(config,route):
     for r in pool:
         key=(calendar(r['dates_jd_tdb'][0])[:7],json.dumps(r['branches']))
         if key not in seen:seen.add(key);result.append(r)
-    return result[:max(4,min(24,config['refinements_per_sequence']))]
+    return result[:max(4,min(64 if extra else 24,config['refinements_per_sequence']))]
 
 
 def candidate(result,route,config,solar,moon):
@@ -142,7 +146,11 @@ def run(config,routes,output,resume=False,stop_file=None,managed=False,reference
         old=json.loads((output/'results.json').read_text(encoding='utf-8'));saved=old.get('candidates',[]);near=old.get('near_misses',[])
     normal=[r for r in routes if not r.get('lunar_departure')]
     if normal:
-        child=output/'chemical_routes';chemical_run(config,normal,child,stop_file=stop_file,managed=managed)
+        child=output/'chemical_routes'
+        if (output/'extensive_seed_results.json').is_file():
+            import shutil
+            child.mkdir(exist_ok=True);shutil.copy2(output/'extensive_seed_results.json',child/'extensive_seed_results.json')
+        chemical_run(config,normal,child,stop_file=stop_file,managed=managed)
         old=json.loads((child/'results.json').read_text(encoding='utf-8'));saved.extend(old['candidates']);near.extend(old['near_misses'])
     live=LiveGallery(output,ep,deferred=managed,config=config)
     def publish(message,final=False):
@@ -184,7 +192,8 @@ def run(config,routes,output,resume=False,stop_file=None,managed=False,reference
                 search_route(config,route,ep,output,cancel,publish,accept_pair)
                 completed+=1
                 continue
-            pool=reference_pool(config,route)
+            from extensive_search import lunar_sources,lunar_controls
+            pool=reference_pool(config,route,lunar_sources(output))
             if reference_limit is not None:pool=pool[:reference_limit]
             if not pool:
                 publish('No saved '+route['base_sequence']+' starter in this window; searching the base planetary route firstâ€¦')
@@ -212,6 +221,7 @@ def run(config,routes,output,resume=False,stop_file=None,managed=False,reference
                 axis=va-y[3:];axis/=np.linalg.norm(axis)
                 phases=sorted(np.linspace(-24.,24.,17),key=lambda d:-moon(model.epoch+d)[:3]@axis/np.linalg.norm(moon(model.epoch+d)[:3]))
                 seeds=[model.initial(float(phase),beta) for phase in phases[:5] for beta in [0.,math.pi,math.pi/2,3*math.pi/2]]
+                seeds=lunar_controls(output,reference,route['dsm_legs'])+seeds
                 library=RESOURCE_ROOT/'departure_seeds/lunar_departure_studies.json'
                 if library.exists():
                     from lunar_seed_library import warm_controls
@@ -228,7 +238,7 @@ def run(config,routes,output,resume=False,stop_file=None,managed=False,reference
                         with (output/'lunar_optimizer_attempts.jsonl').open('a',encoding='utf-8') as stream:
                             stream.write(json.dumps(serial(dict(attempt,finished_unix=time.time(),**values)),allow_nan=False)+'\n')
                     try:
-                        result=model.solve(seed,min(250,config['max_nfev']))
+                        result=model.solve(seed,min(1200 if (output/'extensive_seed_results.json').is_file() else 250,config['max_nfev']))
                         log_attempt(outcome='connected' if result['feasible'] else 'not_connected',controls=result['controls'],
                             launch_c3_km2_s2=result['patch']['launch_c3_km2_s2'],maximum_velocity_gap_mps=result['maximum_velocity_gap_mps'],parking_radius_error_km=result['parking_radius_error_km'])
                         if not result['feasible']:continue

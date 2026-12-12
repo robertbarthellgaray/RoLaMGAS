@@ -95,10 +95,18 @@ def normalize_options(options,parent=None):
     altitude=float(values.get('moon_capture_altitude_km',25.))
     if not math.isfinite(altitude) or not 1<=altitude<=100000:raise ValueError('Moon insertion altitude must be between 1 and 100000 km')
     out['moon_capture_altitude_km']=altitude
-    for key,allowed in [('reference_plane',('auto','regular_moons','iau_north','Triton','target_moon')),('tour_objective',('balanced','encounters','circularize','match_moon','moon_capture','shrink_apoapsis','lower_periapsis','inclination')),('compute_backend',('auto','gpu','cpu'))]:
+    out['automatic_goal']=values.get('automatic_goal','manual')
+    if out['automatic_goal'] not in ('manual','encounters','priority','moon_capture','radius_match'):raise ValueError('Invalid automatic mission goal')
+    for key,default,low,high in [('wet_mass_kg',5000.,1.,1e9),('chemical_isp_seconds',318.,1.,10000.),
+            ('max_propellant_fraction',.5,.01,.99),('moon_capture_max_burn_mps',1000.,0.,20000.),('target_orbit_radius_km',1000000.,1.,1e9)]:
+        value=float(values.get(key,default))
+        if not math.isfinite(value) or not low<=value<=high:raise ValueError('Invalid '+key)
+        out[key]=value
+    for key,allowed in [('reference_plane',('auto','regular_moons','iau_north','Triton','target_moon')),('tour_objective',('balanced','encounters','circularize','radius_match','match_moon','moon_capture','shrink_apoapsis','lower_periapsis','inclination')),('compute_backend',('auto','gpu','cpu'))]:
         out[key]=values.get(key,out[key])
         if out[key] not in allowed:raise ValueError('Invalid '+key)
     if out['tour_objective'] in ('match_moon','moon_capture') and not (priority or focus):raise ValueError('Choose a priority or focused moon to match its orbit or minimize insertion')
+    if out['tour_objective']=='radius_match' and out['target_orbit_radius_km']<=BODIES[parent][2]+BODIES[parent][3]:raise ValueError('Target circular-orbit radius must be outside the planet and its minimum altitude floor')
     out['allow_moon_disposal']=values.get('allow_moon_disposal',False)
     if not isinstance(out['allow_moon_disposal'],bool):raise ValueError('Moon-assisted disposal must be boolean')
     out['resonant_returns']=values.get('resonant_returns',True)
@@ -607,7 +615,7 @@ def _search_tour(parent,start_jd,initial_state,moons,moon_state,options,progress
             queue=queues[item[2]['name']]
             if any(abs(item[1]-old[1])<.2 and abs(item[3]-old[3])<.05 and item[5]==old[5] for old in queue):continue
             queue.append(item)
-        if options['tour_objective'] in ('match_moon','moon_capture'):
+        if options['tour_objective'] in ('match_moon','moon_capture','radius_match'):
             # Prefer inbound opportunities at the outer moons when seeking
             # angular momentum to raise periapsis. Every encounter still needs
             # a full finite solve; radial direction alone proves no benefit.
@@ -624,7 +632,7 @@ def _search_tour(parent,start_jd,initial_state,moons,moon_state,options,progress
         selected=[]
         while len(selected)<shot_limit and any(queues.values()):
             order=(sorted(queues,key=lambda name:-np.linalg.norm(moon_state(name,date)[:3]))
-                if options['tour_objective'] in ('match_moon','moon_capture') else sorted(queues,key=lambda name:(name!=options.get('priority_moon_name'),jupiter_penalty(parent,name,options))))
+                if options['tour_objective'] in ('match_moon','moon_capture','radius_match') else sorted(queues,key=lambda name:(name!=options.get('priority_moon_name'),jupiter_penalty(parent,name,options))))
             for name in order:
                 if queues[name]:selected.append(queues[name].pop(0))
                 if len(selected)>=shot_limit:break
@@ -636,11 +644,11 @@ def _search_tour(parent,start_jd,initial_state,moons,moon_state,options,progress
                 phase='finite_moon_shooting',encounters=encounters,finite_shots=counters['finite_shots'])
             angles=[0.,math.pi,math.pi/2,3*math.pi/2]
             from system_ops_resonance import resonant_angles,inclination_angles,periapsis_angles,circularization_angles,moon_period,score as tour_score
-            if (options['resonant_returns'] or options['tour_objective'] in ('inclination','lower_periapsis','match_moon','moon_capture')) and moon['gm']>0:
+            if (options['resonant_returns'] or options['tour_objective'] in ('inclination','lower_periapsis','match_moon','moon_capture','radius_match')) and moon['gm']>0:
                 try:
                     center=moon_state(moon['name'],tm);_,vb=izzo2015(mu,base[:3],center[:3],(tm-tb)*DAY,M=branch[0],low_path=branch[1],prograde=bool(np.cross(base[:3],base[3:])[2]>=0))
                     if options['resonant_returns']:angles=resonant_angles(parent,vb-center[3:],tm,moon,moon_state,options,pole)[:4]+angles
-                    if options['tour_objective'] in ('match_moon','moon_capture'):angles=circularization_angles(parent,vb-center[3:],tm,moon,moon_state,dict(options,_assisting_moons=moons),pole)+angles
+                    if options['tour_objective'] in ('match_moon','moon_capture','radius_match'):angles=circularization_angles(parent,vb-center[3:],tm,moon,moon_state,dict(options,_assisting_moons=moons),pole)+angles
                     if options['tour_objective']=='inclination':angles=inclination_angles(parent,vb-center[3:],tm,moon,moon_state,options,pole)+angles
                     if options['tour_objective']=='lower_periapsis':angles=periapsis_angles(parent,vb-center[3:],tm,moon,moon_state,options,pole)+angles
                 except (ValueError,RuntimeError,TypeError):pass
@@ -798,7 +806,7 @@ def write_solution(output,parent,start,initial,capture,tour,moons,moon_state,opt
             points=[moon_state(moon['name'],float(t))[:3].tolist() for t in dates]))
     burns=[capture]+tour['burns'];events=[dict(kind='capture',body=parent,position_km=initial[:3].tolist(),julian_date_tdb=start,date=calendar(start))]
     events.extend(tour['encounters']);events.extend(dict(kind=b['kind'],body=b['body'],position_km=b['position_km'],
-        julian_date_tdb=b['julian_date_tdb'],date=b['date'],magnitude_mps=b['magnitude_mps']) for b in tour['burns'] if b['kind'] in ('moon_targeting','periapsis_raise'))
+        julian_date_tdb=b['julian_date_tdb'],date=b['date'],magnitude_mps=b['magnitude_mps']) for b in tour['burns'] if b['kind'] in ('moon_targeting','periapsis_raise','moon_capture'))
     incoming_state=capture.get('incoming_state_km_kms')
     if incoming_state is None and 'delta_v_kms' in capture:incoming_state=np.r_[initial[:3],initial[3:]-np.asarray(capture['delta_v_kms'])]
     incoming_summary=arrival_conditions(incoming_state,parent,start,options['capture_apoapsis_km']) if incoming_state is not None else None
@@ -824,6 +832,11 @@ def write_solution(output,parent,start,initial,capture,tour,moons,moon_state,opt
     if target is not None:
         from system_ops_moon_goal import insertion_estimate
         report['moon_insertion_estimate']=insertion_estimate(parent,final,moon_state(target['name'],arcs[-1]['end']),target,options['moon_capture_altitude_km'])
+    from system_moon_capture import opportunity
+    report['moon_capture_opportunity']=opportunity(report,moons,options)
+    report['propellant_estimate']=dict(wet_mass_kg=options['wet_mass_kg'],isp_seconds=options['chemical_isp_seconds'],
+        fraction=1-math.exp(-report['total_system_delta_v_mps']/(9.80665*options['chemical_isp_seconds'])))
+    report['propellant_estimate']['required_kg']=report['propellant_estimate']['fraction']*options['wet_mass_kg']
     from system_ops_limits import audit as audit_limits
     report['leg_limits']=audit_limits(arcs,parent,options)
     if complete and not report['leg_limits']['passed']:raise ValueError('New tour exceeds the user hard orbit limits')
@@ -868,6 +881,8 @@ def write_solution(output,parent,start,initial,capture,tour,moons,moon_state,opt
         report['numerical_recovery']=tour['_numerical_recovery']
         report['message']='A trial coast failed; the last connected tour was retained and audited. '+report.get('message','')
         atomic_json(output/'report.json',report)
+    from system_plan_history import save as remember_plan
+    remember_plan(output,report,preview,rows)
     return report
 
 
@@ -930,6 +945,12 @@ def run(request,output,progress,cancel):
     output=Path(output);output.mkdir(parents=True,exist_ok=True)
     q=json.loads(Path(request['candidate_file']).read_text(encoding='utf-8'));parent=canonical_parent(q['bodies'][-1])
     options=normalize_options(request.get('options',{}),parent);options['_prior_moon_counts']={};_PARENT_AUDIT[0]=parent
+    if request.get('restore_checkpoint_folder'):
+        from system_plan_history import run as restore_plan
+        return restore_plan(request,output,progress,cancel)
+    if request.get('capture_moon_folder'):
+        from system_moon_capture import run as capture_moon
+        return capture_moon(request,output,progress,cancel)
     if request.get('disposal_options') is not None:
         from system_disposal import run as dispose_tour
         return dispose_tour(request,output,progress,cancel)
@@ -945,6 +966,10 @@ def run(request,output,progress,cancel):
     progress('Choosing a bound capture and the lowest inclination within its explicit burn cap...',phase='capture')
     prepare_reference(request['cache'],parent,start,options,progress,cancel)
     initial,capture=capture_state(incoming,parent,start,options)
+    if options['automatic_goal']!='manual':
+        allowance=-math.log1p(-options['max_propellant_fraction'])*9.80665*options['chemical_isp_seconds']
+        if capture['magnitude_mps']>allowance:raise ValueError(f'Capture alone needs {capture["magnitude_mps"]:.1f} m/s, exceeding the automatic planner propellant allowance ({allowance:.1f} m/s). Raise the allowed propellant fraction or change the arrival/capture orbit.')
+        options['max_total_correction_mps']=min(10000.,max(0.,allowance-capture['magnitude_mps']))
     from system_ops_limits import check_state
     check_state(initial,parent,options,'Captured orbit; raise/clear the hard limit or change capture settings')
     selected=set(options['moon_ids']);audit_moons=[m for m in usable_moons(parent) if m['group']=='main' or m['id'] in selected];moons=[m for m in audit_moons if str(m['id']) in selected]

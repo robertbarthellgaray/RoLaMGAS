@@ -693,7 +693,7 @@ def run(c, routes, output, resume=False, stop_file=None, managed=False, checkpoi
     from presentation import publish
     from live_gallery import LiveGallery
     output = Path(output).resolve()
-    control_files = {'gui_status.json','request.json','console.log','stop.request','heartbeat.json'} if managed else set()
+    control_files = {'gui_status.json','request.json','console.log','stop.request','heartbeat.json','extensive_seed_results.json','extensive_search.json'} if managed else set()
     if output.exists() and any(p.name not in control_files for p in output.iterdir()) and not resume:
         raise ValueError(f'{output} is not empty. Choose another output or use --resume.')
     output.mkdir(parents=True,exist_ok=True)
@@ -774,9 +774,11 @@ def run(c, routes, output, resume=False, stop_file=None, managed=False, checkpoi
             atomic_json(output/'previous_results.json',json.loads((source/'results.json').read_text(encoding='utf-8')))
         print(f'Recovered and revalidated {recovered} completed branch checkpoints.',flush=True)
     jobs, done = [], []
+    from extensive_search import warm_candidates
+    retry_starters=warm_candidates(output,c,routes)
     canonical=lambda branch:tuple(tuple(b[:2])+(bool(b[2]) if len(b)>2 else True,) for b in branch)
     for job in planned_jobs(c,routes):
-        bank=[q for q in reused+reused_near if q['sequence']==job[0]['id'] and canonical(q['branches'])==canonical(job[2])]
+        bank=[q for q in reused+reused_near+retry_starters if q['sequence']==job[0]['id'] and canonical(q['branches'])==canonical(job[2])]
         if bank:job=(*job,bank)
         # Slot 6 is always the job ID; slot 7 optionally holds saved seeds.
         p = checkpoint/(job[6]+'.json')
