@@ -56,7 +56,7 @@ def normalize_options(options,parent=None,*,planner_defaults=True):
         values.update(planner_mode=mode,automatic_goal=goal,tour_objective='encounters' if goal=='priority' else goal,
             priority_moon_id=priority,moon_ids=list(dict.fromkeys(default_ids+([str(priority)] if priority else []))),
             focus_moon_id=None,reference_plane='target_moon' if priority else 'auto',reference_moon_id=priority,
-            correction_cap_mps=500.,orbit_shaping_cap_mps=50.,samples_per_moon=36,beam_width=4,max_encounters=None,
+            correction_cap_mps=100.,orbit_shaping_cap_mps=50.,samples_per_moon=36,beam_width=4,max_encounters=None,
             allow_periapsis_raise=True,resonant_returns=True,retarget_arrival_plane=True,
             balance_moon_visits=goal=='encounters',compute_backend='auto')
     elif mode=='manual':values['automatic_goal']='manual'
@@ -165,6 +165,10 @@ def normalize_options(options,parent=None,*,planner_defaults=True):
     prior=values.get('_prior_moon_counts',{})
     if not isinstance(prior,dict) or any(not isinstance(v,int) or isinstance(v,bool) or v<0 for v in prior.values()):raise ValueError('Invalid prior moon counts')
     out['_prior_moon_counts']={str(k):v for k,v in prior.items()}
+    if not planner_defaults and values.get('_automatic_goal_scale') is not None:
+        scale=float(values['_automatic_goal_scale'])
+        if not math.isfinite(scale) or scale<=0:raise ValueError('Invalid automatic goal scale')
+        out['_automatic_goal_scale']=scale
     from system_ops_limits import normalize as normalize_limits
     out.update(normalize_limits(values))
     if mode=='automatic':
@@ -524,8 +528,9 @@ def close_approaches(arcs,moons,moon_state,minimum_altitude,cancel=lambda:False)
             else:radii=np.array([distance(t) for t in grid])
             idx=int(np.argmin(radii));time0=float(grid[idx]);best=float(radii[idx])
             for k in np.flatnonzero((radii[1:-1]<=radii[:-2])&(radii[1:-1]<=radii[2:]))+1:
-                fit=minimize_scalar(distance,bounds=(grid[k-1],grid[k+1]),method='bounded',options=dict(xatol=1e-9,maxiter=30))
-                if fit.fun<best:best=float(fit.fun);time0=float(fit.x)
+                epoch=grid[k]
+                fit=minimize_scalar(lambda dt:distance(epoch+dt),bounds=(grid[k-1]-epoch,grid[k+1]-epoch),method='bounded',options=dict(xatol=1e-9,maxiter=40))
+                if fit.fun<best:best=float(fit.fun);time0=float(epoch+fit.x)
             records.append(dict(body=moon['name'],julian_date_tdb=time0,altitude_km=best-moon['radius_km'],planned=False))
     return records
 
@@ -548,10 +553,11 @@ def _coast_targets(parent,date,state,moon,end,moon_state,count,batch=None):
     minima=np.flatnonzero((gaps[1:-1]<=gaps[:-2])&(gaps[1:-1]<=gaps[2:]))+1
     choices=[]
     for i in sorted(minima,key=lambda i:gaps[i])[:max(4,count//3)]:
-        fit=minimize_scalar(lambda t:np.linalg.norm(arc['state'](t)[:3]-moon_state(moon['name'],t)[:3]),
-            bounds=(grid[i-1],grid[i+1]),method='bounded',options=dict(xatol=1e-7,maxiter=25))
+        epoch=grid[i]
+        fit=minimize_scalar(lambda dt:np.linalg.norm(arc['state'](epoch+dt)[:3]-moon_state(moon['name'],epoch+dt)[:3]),
+            bounds=(grid[i-1]-epoch,grid[i+1]-epoch),method='bounded',options=dict(xatol=1e-7,maxiter=36))
         for delta in (0.,-.15,.15,-.6,.6):
-            value=float(fit.x+delta)
+            value=float(epoch+fit.x+delta)
             if date+.1<value<end-.2:choices.append((float(fit.fun),value))
     return [t for _,t in sorted(choices)[:count]]
 
@@ -657,8 +663,13 @@ def _search_tour(parent,start_jd,initial_state,moons,moon_state,options,progress
                                     counters['center_screened']+=1
                                     value=float(np.linalg.norm(va-base[3:])*1000);cost_seen(value);return value
                                 except (ValueError,RuntimeError,OverflowError):return 1e9
-                            fit=minimize_scalar(targeting_cost,bounds=(lo,hi),method='bounded',options=dict(xatol=1e-6,maxiter=24))
-                            if fit.fun<=max(250.,options['correction_cap_mps']*2):screened.append((float(fit.fun),float(fit.x),moon,tb,base,(rev,low)))
+                            fit=minimize_scalar(lambda dt:targeting_cost(tm+dt),bounds=(lo-tm,hi-tm),method='bounded',options=dict(xatol=1e-7,maxiter=36))
+                            if fit.fun<=max(250.,options['correction_cap_mps']*2):screened.append((float(fit.fun),float(tm+fit.x),moon,tb,base,(rev,low)))
+        if options.get('planner_mode')=='automatic' and not focus_mode:
+            from system_ops_timing import refine_windows
+            refined=refine_windows(parent,date,end,period,screened,moon_state,options,cancel,progress)
+            counters['refined_center_windows']=counters.get('refined_center_windows',0)+len(refined)
+            screened.extend(refined)
         screened.sort(key=lambda row:row[0]+(0. if options['tour_objective']=='shrink_apoapsis' else 150.*(row[1]-date)/max(1.,end-date)));shot_limit=max(16,4*options['beam_width'])
         # Do not let near-identical epochs for one easy moon consume the batch.
         queues={m['name']:[] for m in moons}

@@ -16,7 +16,7 @@ class PlannerTests(unittest.TestCase):
   self.assertEqual(opts['planner_mode'],'automatic');self.assertEqual(opts['tour_objective'],'moon_capture')
   self.assertEqual(set(opts['moon_ids']),{'501','502','503','504'});self.assertIsNone(opts['focus_moon_id'])
   self.assertIsNone(opts['max_inclination_deg']);self.assertIsNone(opts['max_apoapsis_km'])
-  self.assertTrue(opts['allow_periapsis_raise']);self.assertEqual(opts['correction_cap_mps'],500)
+  self.assertTrue(opts['allow_periapsis_raise']);self.assertEqual(opts['correction_cap_mps'],100)
   self.assertEqual(opts['reference_moon_id'],'504');self.assertEqual(opts['duration_days'],1250)
   self.assertEqual(opts['min_moon_altitude_km'],25)
   self.assertLessEqual(opts['capture_burn_cap_mps'],-math.log(.5)*9.80665*318)

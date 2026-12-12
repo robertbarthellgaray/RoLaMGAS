@@ -187,6 +187,8 @@ def score(trial,date,end,options,period):
         inbound=trial['encounter'].get('inbound_parent_approach',False)
         estimate=trial['encounter'].get('moon_insertion_estimate') or {}
         goal=estimate.get('insertion_score' if objective=='moon_capture' else 'match_score',moon_orbit_distance(after,target))
+        if options.get('planner_mode')=='automatic':
+            return goal/options.get('_automatic_goal_scale',1.)-(.12 if inbound else .04)*gain+.03*time+.15*trial['correction_mps']/50.+.02*repeat
         return goal-(.12 if inbound else .04)*gain+.03*time+.05*burn+.02*repeat
     if objective=='circularize':return after['eccentricity']+.05*time+.03*burn+.03*repeat
     if objective=='shrink_apoapsis':return shrink+.001*after['inclination_deg']+.00002*trial['correction_mps']

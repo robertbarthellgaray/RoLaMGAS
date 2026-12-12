@@ -9,6 +9,11 @@ def search(parent,start,initial,moons,moon_state,options,progress,cancel,on_best
     from system_ops_moon_goal import insertion_estimate,jupiter_penalty,raise_candidates
     end=start+options['duration_days'];width=max(1,min(4,options['beam_width']));limit=options['max_encounters']
     origin=dict(date=start,state=np.asarray(initial),arcs=[],burns=[],encounters=[],attempts=[],correction_mps=0.)
+    if options.get('planner_mode')=='automatic' and options['tour_objective'] in ('match_moon','moon_capture'):
+        target=next(m for m in moons if str(m['id'])==(options.get('priority_moon_id') or options.get('focus_moon_id')))
+        goal=insertion_estimate(parent,initial,moon_state(target['name'],start),target,options['moon_capture_altitude_km'])
+        key='insertion_score' if options['tour_objective']=='moon_capture' else 'match_score'
+        options=dict(options,_automatic_goal_scale=max(1.,goal[key] if goal else 1.))
     attempt_log=[]
     beam=[origin];best=origin;depth=0;counters=dict(center_screened=0,finite_shots=0,branches_expanded=0,branch_diagnostics=[])
     def visit_counts(node):
@@ -34,6 +39,10 @@ def search(parent,start,initial,moons,moon_state,options,progress,cancel,on_best
             target=next(m for m in moons if str(m['id'])==(options.get('priority_moon_id') or options.get('focus_moon_id')))
             goal=insertion_estimate(parent,node['state'],moon_state(target['name'],node['date']),target,options['moon_capture_altitude_km'])
             quality=goal['insertion_score' if objective=='moon_capture' else 'match_score'] if goal else 1e6
+            if options.get('planner_mode')=='automatic':
+                # Normalize against the original orbit: a large squared radius
+                # mismatch must not dwarf the propellant cost of a 400 m/s hop.
+                return (quality/options['_automatic_goal_scale']+.5*cost+.15*exposure+plane+.05*(node['date']-start)/max(1.,end-start)-.02*count,-preferred,-count,cost)
             return (quality+(.001*node['correction_mps'] if objective=='moon_capture' else .05*cost)+.15*exposure+plane,-preferred,-count,cost)
         if objective=='shrink_apoapsis':quality=orbit['apoapsis_km']/max(1.,orbit_elements(initial,BODIES[parent][1])['apoapsis_km'])
         else:
