@@ -212,7 +212,8 @@ def run(request,output,progress,cancel):
     progress('Continuing from the saved final state; retaining the original capture and flybys...',phase='continuation')
     moon_state,sources=load(request['cache'],parent,audit,start,start+options['duration_days'],progress,cancel,(old.get('source') or {}).get('ephemeris_sources'))
     prepare_reference(request['cache'],parent,old['start_jd_tdb'],options,progress,cancel,(old.get('source') or {}).get('ephemeris_sources'))
-    from system_ops_limits import check_state
+    from system_ops_limits import check_state,bind_automatic_inclination
+    bind_automatic_inclination(initial,parent,options,original_state=rows[0,1:])
     check_state(initial,parent,options,'Saved starting orbit; raise/clear the hard limit or undo later flybys')
     source=dict(old.get('source') or {},ephemeris_sources=sources,moons_checked=[m['name'] for m in audit],moons_selected_for_assists=[m['name'] for m in selected])
     def save(tour,complete=False):

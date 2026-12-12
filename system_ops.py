@@ -48,7 +48,8 @@ def normalize_options(options,parent=None,*,planner_defaults=True):
         if goal not in ('encounters','priority','moon_capture','radius_match'):raise ValueError('Choose an automatic mission goal')
         keys=('duration_days','wet_mass_kg','chemical_isp_seconds','max_propellant_fraction',
               'moon_capture_max_burn_mps','target_orbit_radius_km','moon_capture_altitude_km',
-              'priority_moon_id','_reference_pole','_reference_name','_prior_moon_counts')
+              'priority_moon_id','automatic_max_inclination_deg','automatic_inclination_growth_deg',
+              '_reference_pole','_reference_name','_prior_moon_counts')
         values={key:values[key] for key in keys if key in values}
         priority=values.get('priority_moon_id') if goal in ('priority','moon_capture') else None
         if goal in ('priority','moon_capture') and not priority:raise ValueError('Choose a moon for this automatic goal')
@@ -120,7 +121,8 @@ def normalize_options(options,parent=None,*,planner_defaults=True):
     out['automatic_goal']=values.get('automatic_goal','manual')
     if out['automatic_goal'] not in ('manual','encounters','priority','moon_capture','radius_match'):raise ValueError('Invalid automatic mission goal')
     for key,default,low,high in [('wet_mass_kg',5000.,1.,1e9),('chemical_isp_seconds',318.,1.,10000.),
-            ('max_propellant_fraction',.5,.01,.99),('moon_capture_max_burn_mps',1000.,0.,20000.),('target_orbit_radius_km',1000000.,1.,1e9)]:
+            ('max_propellant_fraction',.5,.01,.99),('moon_capture_max_burn_mps',1000.,0.,20000.),('target_orbit_radius_km',1000000.,1.,1e9),
+            ('automatic_max_inclination_deg',10.,0.,180.),('automatic_inclination_growth_deg',2.,0.,180.)]:
         value=float(values.get(key,default))
         if not math.isfinite(value) or not low<=value<=high:raise ValueError('Invalid '+key)
         out[key]=value
@@ -163,6 +165,13 @@ def normalize_options(options,parent=None,*,planner_defaults=True):
     out['_prior_moon_counts']={str(k):v for k,v in prior.items()}
     from system_ops_limits import normalize as normalize_limits
     out.update(normalize_limits(values))
+    if mode=='automatic':
+        out['max_inclination_deg']=out['automatic_max_inclination_deg']
+        if not planner_defaults and values.get('_automatic_inclination_start_deg') is not None:
+            origin=float(values['_automatic_inclination_start_deg'])
+            if not math.isfinite(origin) or not 0<=origin<=180:raise ValueError('Invalid original automatic inclination')
+            out['_automatic_inclination_start_deg']=origin
+            out['max_inclination_deg']=min(out['max_inclination_deg'],origin+out['automatic_inclination_growth_deg'])
     return out
 
 
@@ -205,7 +214,7 @@ def encounter_altitudes(moon,soi,options):
         altitude=options['moon_capture_altitude_km']
         if altitude>=values[0] and moon['radius_km']+altitude<.6*soi:
             values=list(dict.fromkeys([altitude]+values))
-    if options.get('max_encounter_inclination_change_deg') is not None and soi>0:
+    if (options.get('max_encounter_inclination_change_deg') is not None or options.get('planner_mode')=='automatic') and soi>0:
         values+=sorted({round(f*soi-moon['radius_km'],6) for f in (.15,.4) if f*soi>moon['radius_km']+values[0]})
     return values
 
@@ -543,7 +552,8 @@ def search_tour(parent,start_jd,initial_state,moons,moon_state,options,progress=
     from system_ops_batch import CoastBatch
     options=normalize_options(options,parent,planner_defaults=False)
     if options.get('_reference_pole') is None:set_reference(parent,start_jd,options,moon_state)
-    from system_ops_limits import check_state
+    from system_ops_limits import check_state,bind_automatic_inclination
+    bind_automatic_inclination(initial_state,parent,options)
     check_state(initial_state,parent,options,'Starting orbit; raise/clear the limit or undo to an earlier flyby')
     audit_moons=moons if audit_moons is None else audit_moons
     if options.get('focus_moon_id'):
@@ -563,6 +573,8 @@ def _search_tour(parent,start_jd,initial_state,moons,moon_state,options,progress
     from system_ops_moon_goal import jupiter_penalty
     options=normalize_options(options,parent,planner_defaults=False);mu=BODIES[parent][1];end=start_jd+options['duration_days'];_PARENT_AUDIT[0]=parent
     initial_state=np.asarray(initial_state,float);pole=np.asarray(options['_reference_pole']);audit_moons=moons if audit_moons is None else audit_moons
+    from system_ops_limits import bind_automatic_inclination
+    bind_automatic_inclination(initial_state,parent,options)
     if orbit_elements(initial_state,mu)['apoapsis_km'] is None:raise ValueError('System tour requires a bound post-capture orbit')
     state=initial_state.copy();date=float(start_jd);arcs=[];burns=[];encounters=[];attempts=[];used=0.
     counters=dict(center_screened=0,finite_shots=0,minimum_center_targeting_mps=None,rejected={})
@@ -680,7 +692,7 @@ def _search_tour(parent,start_jd,initial_state,moons,moon_state,options,progress
                     center=moon_state(moon['name'],tm);_,vb=izzo2015(mu,base[:3],center[:3],(tm-tb)*DAY,M=branch[0],low_path=branch[1],prograde=bool(np.cross(base[:3],base[3:])[2]>=0))
                     if options['resonant_returns']:angles=resonant_angles(parent,vb-center[3:],tm,moon,moon_state,options,pole)[:4]+angles
                     if options['tour_objective'] in ('match_moon','moon_capture','radius_match'):angles=circularization_angles(parent,vb-center[3:],tm,moon,moon_state,dict(options,_assisting_moons=moons),pole)+angles
-                    if options['tour_objective']=='inclination':angles=inclination_angles(parent,vb-center[3:],tm,moon,moon_state,options,pole)+angles
+                    if options['tour_objective']=='inclination' or options.get('planner_mode')=='automatic':angles=inclination_angles(parent,vb-center[3:],tm,moon,moon_state,options,pole)+angles
                     if options['tour_objective']=='lower_periapsis':angles=periapsis_angles(parent,vb-center[3:],tm,moon,moon_state,options,pole)+angles
                 except (ValueError,RuntimeError,TypeError):pass
             soi=np.linalg.norm(moon_state(moon['name'],tm)[:3])*(moon['gm']/mu)**.4 if moon['gm'] else 0.
@@ -1002,7 +1014,8 @@ def run(request,output,progress,cancel):
         allowance=-math.log1p(-options['max_propellant_fraction'])*9.80665*options['chemical_isp_seconds']
         if capture['magnitude_mps']>allowance:raise ValueError(f'Capture alone needs {capture["magnitude_mps"]:.1f} m/s, exceeding the automatic planner propellant allowance ({allowance:.1f} m/s). Raise the allowed propellant fraction or change the arrival/capture orbit.')
         options['max_total_correction_mps']=min(10000.,max(0.,allowance-capture['magnitude_mps']))
-    from system_ops_limits import check_state
+    from system_ops_limits import check_state,bind_automatic_inclination
+    bind_automatic_inclination(initial,parent,options)
     check_state(initial,parent,options,'Captured orbit; raise/clear the hard limit or change capture settings')
     selected=set(options['moon_ids']);audit_moons=[m for m in usable_moons(parent) if m['group']=='main' or m['id'] in selected];moons=[m for m in audit_moons if str(m['id']) in selected]
     end=start+options['duration_days']

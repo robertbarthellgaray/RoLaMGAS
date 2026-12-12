@@ -24,6 +24,17 @@ def normalize(values):
     return result
 
 
+def bind_automatic_inclination(state,parent,options,original_state=None):
+    """Anchor cumulative growth to capture, never to each successive branch."""
+    if options.get('planner_mode')!='automatic':return
+    from system_ops import orbit_elements
+    origin=options.get('_automatic_inclination_start_deg')
+    if original_state is not None or origin is None:
+        origin=orbit_elements(state if original_state is None else original_state,BODIES[parent][1],np.asarray(options['_reference_pole']))['inclination_deg']
+    options['_automatic_inclination_start_deg']=float(origin)
+    options['max_inclination_deg']=min(options['automatic_max_inclination_deg'],origin+options['automatic_inclination_growth_deg'])
+
+
 def enabled(options):return any(options.get(k) is not None for k in ('max_inclination_deg','max_apoapsis_km'))
 
 
@@ -57,4 +68,6 @@ def audit(arcs,parent,options):
     return dict(applied=True,passed=not errors,scope=SCOPE,max_inclination_deg=options.get('max_inclination_deg'),
         max_apoapsis_km=options.get('max_apoapsis_km'),errors=list(dict.fromkeys(errors)),
         measured_max_inclination_deg=max(o['inclination_deg'] for o in samples),
-        measured_max_apoapsis_km=max((o['apoapsis_km'] or math.inf) for o in samples))
+        measured_max_apoapsis_km=max((o['apoapsis_km'] or math.inf) for o in samples),
+        automatic_capture_inclination_deg=options.get('_automatic_inclination_start_deg'),
+        automatic_growth_allowance_deg=options.get('automatic_inclination_growth_deg') if options.get('planner_mode')=='automatic' else None)
