@@ -26,7 +26,7 @@ _MAIN={'Jupiter':['501','502','503','504'],'Saturn':['606','605','604','603','60
        'Earth':['301'],'Mars':['401','402'],'Pluto':['901','902','903','904','905']}
 
 
-def normalize_options(options,parent=None):
+def normalize_options(options,parent=None,*,planner_defaults=True):
     if not isinstance(options,dict):raise ValueError('System options must be an object')
     parent=canonical_parent(parent or options.get('parent') or 'Jupiter')
     parent=ensure_parent(parent)
@@ -39,7 +39,27 @@ def normalize_options(options,parent=None):
              'max_flybys':'max_encounters','minimum_moon_altitude_km':'min_moon_altitude_km',
              'moons':'moon_ids','low_inclination':'prefer_low_inclination'}
     values={aliases.get(k,k):v for k,v in options.items()}
-    out=dict(parent=parent,duration_days=365.,capture_periapsis_altitude_km=default_peri,
+    mode=values.get('planner_mode','automatic' if values.get('automatic_goal','manual')!='manual' else 'manual')
+    if mode not in ('automatic','manual'):raise ValueError('Invalid system planner mode')
+    if mode=='automatic' and planner_defaults:
+        # Automatic requests have their own settings. Never inherit an invisible
+        # hard limit, focused-only moon list or correction cap from manual mode.
+        goal=values.get('automatic_goal','encounters')
+        if goal not in ('encounters','priority','moon_capture','radius_match'):raise ValueError('Choose an automatic mission goal')
+        keys=('duration_days','wet_mass_kg','chemical_isp_seconds','max_propellant_fraction',
+              'moon_capture_max_burn_mps','target_orbit_radius_km','moon_capture_altitude_km',
+              'priority_moon_id','_reference_pole','_reference_name','_prior_moon_counts')
+        values={key:values[key] for key in keys if key in values}
+        priority=values.get('priority_moon_id') if goal in ('priority','moon_capture') else None
+        if goal in ('priority','moon_capture') and not priority:raise ValueError('Choose a moon for this automatic goal')
+        values.update(planner_mode=mode,automatic_goal=goal,tour_objective='encounters' if goal=='priority' else goal,
+            priority_moon_id=priority,moon_ids=list(dict.fromkeys(default_ids+([str(priority)] if priority else []))),
+            focus_moon_id=None,reference_plane='target_moon' if priority else 'auto',reference_moon_id=priority,
+            correction_cap_mps=500.,samples_per_moon=36,beam_width=4,max_encounters=None,
+            allow_periapsis_raise=True,resonant_returns=True,retarget_arrival_plane=True,
+            balance_moon_visits=goal=='encounters',compute_backend='auto')
+    elif mode=='manual':values['automatic_goal']='manual'
+    out=dict(parent=parent,planner_mode=mode,duration_days=365.,capture_periapsis_altitude_km=default_peri,
         capture_apoapsis_km=default_apo,capture_burn_cap_mps=3000.,correction_cap_mps=150.,
         max_total_correction_mps=500.,min_moon_altitude_km=1. if parent=='Mars' else (200. if parent in _DEFAULT_APO else 25.),max_encounters=None if available_moons else 0,
         samples_per_moon=24,beam_width=4,moon_ids=default_ids,prefer_low_inclination=True,reference_plane='auto',tour_objective='balanced',resonant_returns=True,compute_backend='auto',balance_moon_visits=False)
@@ -102,6 +122,11 @@ def normalize_options(options,parent=None):
         value=float(values.get(key,default))
         if not math.isfinite(value) or not low<=value<=high:raise ValueError('Invalid '+key)
         out[key]=value
+    if mode=='automatic':
+        allowance=-math.log1p(-out['max_propellant_fraction'])*9.80665*out['chemical_isp_seconds']
+        out['capture_burn_cap_mps']=max(1.,min(out['capture_burn_cap_mps'],allowance))
+        if out['automatic_goal']=='moon_capture':
+            out['min_moon_altitude_km']=min(out['min_moon_altitude_km'],out['moon_capture_altitude_km'])
     for key,allowed in [('reference_plane',('auto','regular_moons','iau_north','Triton','target_moon')),('tour_objective',('balanced','encounters','circularize','radius_match','match_moon','moon_capture','shrink_apoapsis','lower_periapsis','inclination')),('compute_backend',('auto','gpu','cpu'))]:
         out[key]=values.get(key,out[key])
         if out[key] not in allowed:raise ValueError('Invalid '+key)
@@ -174,6 +199,10 @@ def prepare_reference(cache,parent,date,options,progress,cancel,previous=None):
 
 def encounter_altitudes(moon,soi,options):
     values=[options['min_moon_altitude_km']]
+    if options.get('tour_objective')=='moon_capture' and str(moon['id'])==options.get('priority_moon_id'):
+        altitude=options['moon_capture_altitude_km']
+        if altitude>=values[0] and moon['radius_km']+altitude<.6*soi:
+            values=list(dict.fromkeys([altitude]+values))
     if options.get('max_encounter_inclination_change_deg') is not None and soi>0:
         values+=sorted({round(f*soi-moon['radius_km'],6) for f in (.15,.4) if f*soi>moon['radius_km']+values[0]})
     return values
@@ -510,7 +539,7 @@ def _coast_targets(parent,date,state,moon,end,moon_state,count,batch=None):
 
 def search_tour(parent,start_jd,initial_state,moons,moon_state,options,progress=lambda *_args,**_kwargs:None,cancel=lambda:False,on_best=None,audit_moons=None):
     from system_ops_batch import CoastBatch
-    options=normalize_options(options,parent)
+    options=normalize_options(options,parent,planner_defaults=False)
     if options.get('_reference_pole') is None:set_reference(parent,start_jd,options,moon_state)
     from system_ops_limits import check_state
     check_state(initial_state,parent,options,'Starting orbit; raise/clear the limit or undo to an earlier flyby')
@@ -530,7 +559,7 @@ def search_tour(parent,start_jd,initial_state,moons,moon_state,options,progress=
 def _search_tour(parent,start_jd,initial_state,moons,moon_state,options,progress,cancel,on_best,audit_moons,batch,return_choices=False,last_encounter=None,on_choice=None):
     """Bounded greedy/beam-width search with explicit apoapsis targeting puffs."""
     from system_ops_moon_goal import jupiter_penalty
-    options=normalize_options(options,parent);mu=BODIES[parent][1];end=start_jd+options['duration_days'];_PARENT_AUDIT[0]=parent
+    options=normalize_options(options,parent,planner_defaults=False);mu=BODIES[parent][1];end=start_jd+options['duration_days'];_PARENT_AUDIT[0]=parent
     initial_state=np.asarray(initial_state,float);pole=np.asarray(options['_reference_pole']);audit_moons=moons if audit_moons is None else audit_moons
     if orbit_elements(initial_state,mu)['apoapsis_km'] is None:raise ValueError('System tour requires a bound post-capture orbit')
     state=initial_state.copy();date=float(start_jd);arcs=[];burns=[];encounters=[];attempts=[];used=0.

@@ -21,8 +21,8 @@
  function setRunning(active){ui.active=active;if(!active)ui.keeping=false;updateActions();byId('sysStart').disabled=active||!ui.info?.supported||ui.info?.ready===false;byId('sysStop').hidden=!active;byId('sysProgress').hidden=!active;if(active)byId('sysProgress').removeAttribute('value');}
  function setDefaults(options={}){
   options={...(ui.info?.defaults||{}),...options};
-  for(const [id,key,factor] of [['sysWetMass','wet_mass_kg',1],['sysIsp','chemical_isp_seconds',1],['sysPropellantFraction','max_propellant_fraction',100],['sysMoonInsertionCap','moon_capture_max_burn_mps',1],['sysAutoDays','duration_days',1],['sysAutoRadius','target_orbit_radius_km',1e-6]])if(options[key]!=null)byId(id).value=options[key]*factor;
-  byId('sysAutoGoal').value=options.automatic_goal||'manual';byId('sysAutoMoon').value=options.priority_moon_id||options.focus_moon_id||byId('sysAutoMoon').options[0]?.value||'';
+  for(const [id,key,factor] of [['sysWetMass','wet_mass_kg',1],['sysIsp','chemical_isp_seconds',1],['sysPropellantFraction','max_propellant_fraction',100],['sysMoonInsertionCap','moon_capture_max_burn_mps',1],['sysAutoDays','duration_days',1],['sysAutoRadius','target_orbit_radius_km',1e-6],['sysManualRadius','target_orbit_radius_km',1e-6],['sysAutoAltitude','moon_capture_altitude_km',1]])if(options[key]!=null)byId(id).value=options[key]*factor;
+  byId('sysPlannerMode').value=options.planner_mode||(options.automatic_goal&&options.automatic_goal!=='manual'?'automatic':'manual');if(options.automatic_goal&&options.automatic_goal!=='manual')byId('sysAutoGoal').value=options.automatic_goal;const chosen=options.priority_moon_id||options.focus_moon_id;if(chosen)byId('sysAutoMoon').value=chosen;
   for(const [id,key] of [['sysReference','reference_plane'],['sysObjective','tour_objective'],['sysBackend','compute_backend']])if(options[key]!=null)byId(id).value=options[key];
   for(const [id,key] of [['sysMaxInclination','max_inclination_deg'],['sysMaxApoapsis','max_apoapsis_km']])byId(id).value=options[key]??'';
   byId('sysFocusMoon').value=options.focus_moon_id||'';byId('sysRetargetArrival').checked=options.retarget_arrival_plane!==false;
@@ -33,19 +33,42 @@
   referenceChanged(false);
   byId('sysMoonDisposal').checked=options.allow_moon_disposal===true;byId('sysResonances').checked=options.resonant_returns!==false;byId('sysPriorityMoon').value=options.priority_moon_id||'';priorityChanged();
   for(const [id,key] of [['sysPeriapsis','capture_periapsis_altitude_km'],['sysApoapsis','capture_apoapsis_km'],['sysCaptureCap','capture_burn_cap_mps'],['sysDuration','duration_days'],['sysEncounters','max_encounters'],['sysCorrectionCap','correction_cap_mps'],['sysTotalCap','max_total_correction_mps'],['sysMoonFloor','min_moon_altitude_km']])if(Object.hasOwn(options,key)&&(options[key]!=null||key==='max_encounters'))byId(id).value=options[key]??'';
+  plannerChanged();
  }
+ function plannerChanged(event){
+  const automatic=byId('sysPlannerMode').value==='automatic',goal=byId('sysAutoGoal').value;
+  if(event?.target?.id==='sysPlannerMode'){
+   const fields=[...byId('sysManualControls').querySelectorAll('input,select')];
+   if(automatic)ui.manualDraft=fields.map((e,index)=>({id:e.id,index,value:e.value,checked:e.checked}));
+   else if(ui.manualDraft){for(const saved of ui.manualDraft){const field=saved.id?byId(saved.id):fields[saved.index];if(field){field.value=saved.value;if(field.type==='checkbox')field.checked=saved.checked;}}focusChanged(false);}
+  }
+  byId('sysAutomaticPanel').hidden=!automatic;byId('sysManualControls').hidden=automatic;
+  byId('sysAutoMoonLabel').hidden=!['priority','moon_capture'].includes(goal);
+  byId('sysAutoAltitudeLabel').hidden=goal!=='moon_capture';byId('sysAutoRadiusLabel').hidden=goal!=='radius_match';
+  byId('sysManualRadiusLabel').hidden=byId('sysObjective').value!=='radius_match';
+  byId('sysAutoGoalNote').textContent=goal==='moon_capture'?'Altitude is measured above the selected moon’s surface. The search tries that encounter altitude; the insertion offer shows the actual altitude and burn before you accept.':goal==='radius_match'?'This is a planet-centered orbit, measured from the planet’s center. To orbit a moon instead, choose Prepare an orbit around a moon.':'The planner considers the system’s major moons and searches for connected encounters throughout the selected time span.';
+ }
+ byId('sysPlannerMode').onchange=plannerChanged;byId('sysAutoGoal').onchange=plannerChanged;byId('sysObjective').onchange=plannerChanged;
  function options(){
-  const auto=byId('sysAutoGoal').value,automatic=auto!=='manual',priority=automatic?(['priority','moon_capture'].includes(auto)?byId('sysAutoMoon').value:null):byId('sysPriorityMoon').value;
-  if(automatic&&['priority','moon_capture'].includes(auto)&&!priority)throw Error('Choose a moon for this automatic goal.');
-  const focus=automatic?null:byId('sysFocusMoon').value;const ids=focus?[focus]:[...document.querySelectorAll('#sysMoons input:checked,#sysSmallMoons input:checked')].map(e=>e.value);
+  const automatic=byId('sysPlannerMode').value==='automatic',auto=automatic?byId('sysAutoGoal').value:'manual';
+  const common={planner_mode:automatic?'automatic':'manual',automatic_goal:auto,parent:ui.info.parent,wet_mass_kg:getNumber('sysWetMass',1,1e9),chemical_isp_seconds:getNumber('sysIsp',1,10000),max_propellant_fraction:getNumber('sysPropellantFraction',1,99)/100,moon_capture_max_burn_mps:getNumber('sysMoonInsertionCap',0,20000)};
+  if(automatic){
+   const priority=['priority','moon_capture'].includes(auto)?byId('sysAutoMoon').value:null;
+   if(['priority','moon_capture'].includes(auto)&&!priority)throw Error('Choose a moon for this automatic goal.');
+   return {...common,duration_days:getNumber('sysAutoDays',1,3652.5),priority_moon_id:priority,
+    ...(auto==='radius_match'?{target_orbit_radius_km:getNumber('sysAutoRadius',.000001,1000)*1e6}:{}),
+    ...(auto==='moon_capture'?{moon_capture_altitude_km:getNumber('sysAutoAltitude',1,100000)}:{})};
+  }
+  const focus=byId('sysFocusMoon').value,priority=byId('sysPriorityMoon').value;
+  const ids=focus?[focus]:[...document.querySelectorAll('#sysMoons input:checked,#sysSmallMoons input:checked')].map(e=>e.value);
   if(priority&&!ids.includes(priority))ids.push(priority);
-  const count=automatic?null:(byId('sysEncounters').value.trim()===''?null:getNumber('sysEncounters',0,Infinity));if(count!==null&&!Number.isInteger(count))throw Error('Moon encounter limit must be a whole number or blank.');if(count!==0&&!ids.length)throw Error('Select at least one moon for the encounter search.');
-  const optional=(id,min,max)=>byId(id).value.trim()===''?null:getNumber(id,min,max);
-  return {automatic_goal:auto,wet_mass_kg:getNumber('sysWetMass',1,1e9),chemical_isp_seconds:getNumber('sysIsp',1,10000),max_propellant_fraction:getNumber('sysPropellantFraction',1,99)/100,moon_capture_max_burn_mps:getNumber('sysMoonInsertionCap',0,20000),target_orbit_radius_km:getNumber('sysAutoRadius',.000001,1000)*1e6,prefer_outer_jovian_moons:byId('sysOuterJovian').checked,allow_periapsis_raise:byId('sysPeriapsisRaise').checked,moon_capture_altitude_km:getNumber('sysMoonCaptureAltitude',1,100000),retarget_arrival_plane:byId('sysRetargetArrival').checked,allow_moon_disposal:byId('sysMoonDisposal').checked,max_inclination_deg:optional('sysMaxInclination',0,180),max_apoapsis_km:optional('sysMaxApoapsis',1,1e9),focus_moon_id:focus||null,reference_plane:byId('sysReference').value,reference_moon_id:byId('sysReferenceMoon').value||null,max_encounter_inclination_change_deg:optional('sysEncounterIncChange',0,180),tour_objective:automatic?(auto==='priority'?'encounters':auto):byId('sysObjective').value,compute_backend:byId('sysBackend').value,resonant_returns:byId('sysResonances').checked,balance_moon_visits:automatic&&auto==='encounters',priority_moon_id:priority||null,parent:ui.info.parent,capture_periapsis_altitude_km:getNumber('sysPeriapsis',1,1e7),capture_apoapsis_km:getNumber('sysApoapsis',1,1e8),capture_burn_cap_mps:getNumber('sysCaptureCap',1,20000),duration_days:getNumber(automatic?'sysAutoDays':'sysDuration',1,3652.5),max_encounters:count,correction_cap_mps:getNumber('sysCorrectionCap',0,2000),max_total_correction_mps:getNumber('sysTotalCap',0,10000),min_moon_altitude_km:getNumber('sysMoonFloor',1,100000),moon_ids:ids,prefer_low_inclination:true};
+  const count=byId('sysEncounters').value.trim()===''?null:getNumber('sysEncounters',0,Infinity);if(count!==null&&!Number.isInteger(count))throw Error('Moon encounter limit must be a whole number or blank.');if(count!==0&&!ids.length)throw Error('Select at least one moon for the encounter search.');
+  const optional=(id,min,max)=>byId(id).value.trim()===''?null:getNumber(id,min,max),objective=byId('sysObjective').value;
+  return {...common,...(objective==='radius_match'?{target_orbit_radius_km:getNumber('sysManualRadius',.000001,1000)*1e6}:{}),prefer_outer_jovian_moons:byId('sysOuterJovian').checked,allow_periapsis_raise:byId('sysPeriapsisRaise').checked,moon_capture_altitude_km:getNumber('sysMoonCaptureAltitude',1,100000),retarget_arrival_plane:byId('sysRetargetArrival').checked,allow_moon_disposal:byId('sysMoonDisposal').checked,max_inclination_deg:optional('sysMaxInclination',0,180),max_apoapsis_km:optional('sysMaxApoapsis',1,1e9),focus_moon_id:focus||null,reference_plane:byId('sysReference').value,reference_moon_id:byId('sysReferenceMoon').value||null,max_encounter_inclination_change_deg:optional('sysEncounterIncChange',0,180),tour_objective:objective,compute_backend:byId('sysBackend').value,resonant_returns:byId('sysResonances').checked,balance_moon_visits:false,priority_moon_id:priority||null,capture_periapsis_altitude_km:getNumber('sysPeriapsis',1,1e7),capture_apoapsis_km:getNumber('sysApoapsis',1,1e8),capture_burn_cap_mps:getNumber('sysCaptureCap',1,20000),duration_days:getNumber('sysDuration',1,3652.5),max_encounters:count,correction_cap_mps:getNumber('sysCorrectionCap',0,2000),max_total_correction_mps:getNumber('sysTotalCap',0,10000),min_moon_altitude_km:getNumber('sysMoonFloor',1,100000),moon_ids:ids,prefer_low_inclination:true};
  }
  async function open(owner=null){
   if(!state.run||!state.selected||!state.card)return;
-  clearView();clearTimeout(ui.timer);ui.source={run:state.run,candidate:state.selected};ui.card=structuredClone(state.card);ui.info=null;ui.job=owner?.job||null;ui.scene=null;ui.sceneKey=null;ui.sceneJob=null;ui.preview=null;ui.report=null;ui.zoom=1;ui.pan=[0,0];ui.lastRevision=null;ui.incoming=null;ui.settingsJob=null;ui.finished=false;ui.active=false;ui.keeping=false;clearTimeout(ui.packageTimer);ui.packageExport=null;ui.packageSource=null;
+  clearView();clearTimeout(ui.timer);ui.manualDraft=null;ui.source={run:state.run,candidate:state.selected};ui.card=structuredClone(state.card);ui.info=null;ui.job=owner?.job||null;ui.scene=null;ui.sceneKey=null;ui.sceneJob=null;ui.preview=null;ui.report=null;ui.zoom=1;ui.pan=[0,0];ui.lastRevision=null;ui.incoming=null;ui.settingsJob=null;ui.finished=false;ui.active=false;ui.keeping=false;clearTimeout(ui.packageTimer);ui.packageExport=null;ui.packageSource=null;
   byId('detail').close();document.body.classList.add('system-workspace-open');byId('systemWorkspace').hidden=false;
   byId('sysOwner').textContent='Exact candidate '+state.selected+(Number.isFinite(state.card.propellant_kg)?' · xenon '+num(state.card.propellant_kg,3)+' kg':' · launch C3 '+num(state.card.launch_c3_km2_s2,3))+' · incoming equatorial i '+num(state.card.arrival_inclination_deg,3)+'°';byId('sysSceneStatus').textContent='Loading the system independently of the tour search…';
   const epoch=state.card.dates_jd_tdb?.at(-1)||state.card.events?.at(-1)?.julian_date_tdb;if(Number.isFinite(epoch))ui.scene={parent:state.card.bodies.at(-1),scene_only:true,start_jd_tdb:epoch,end_jd_tdb:epoch+20,paths:[],moon_orbits:[],moon_tracks:[],sunlight:[]};

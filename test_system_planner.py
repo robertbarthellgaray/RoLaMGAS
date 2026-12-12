@@ -8,6 +8,36 @@ from system_moon_capture import opportunity,run as insert
 from system_plan_history import list_rows,run as restore
 
 class PlannerTests(unittest.TestCase):
+ def test_automatic_mode_ignores_manual_constraints_and_selects_its_moons(self):
+  opts=s.normalize_options(dict(planner_mode='automatic',automatic_goal='moon_capture',priority_moon_id='504',
+      duration_days=1250,moon_capture_altitude_km=25,moon_ids=['503','504'],focus_moon_id='503',
+      max_inclination_deg=2,max_apoapsis_km=1,correction_cap_mps=120,max_total_correction_mps=0,
+      allow_periapsis_raise=False,capture_periapsis_altitude_km='invalid hidden input'),'Jupiter')
+  self.assertEqual(opts['planner_mode'],'automatic');self.assertEqual(opts['tour_objective'],'moon_capture')
+  self.assertEqual(set(opts['moon_ids']),{'501','502','503','504'});self.assertIsNone(opts['focus_moon_id'])
+  self.assertIsNone(opts['max_inclination_deg']);self.assertIsNone(opts['max_apoapsis_km'])
+  self.assertTrue(opts['allow_periapsis_raise']);self.assertEqual(opts['correction_cap_mps'],500)
+  self.assertEqual(opts['reference_moon_id'],'504');self.assertEqual(opts['duration_days'],1250)
+  self.assertEqual(opts['min_moon_altitude_km'],25)
+  self.assertLessEqual(opts['capture_burn_cap_mps'],-math.log(.5)*9.80665*318)
+ def test_manual_mode_keeps_explicit_controls(self):
+  opts=s.normalize_options(dict(planner_mode='manual',automatic_goal='moon_capture',max_inclination_deg=2,
+      correction_cap_mps=120,moon_ids=['503','504'],allow_periapsis_raise=False),'Jupiter')
+  self.assertEqual(opts['automatic_goal'],'manual');self.assertEqual(opts['max_inclination_deg'],2)
+  self.assertEqual(opts['correction_cap_mps'],120);self.assertEqual(opts['moon_ids'],['503','504'])
+  self.assertFalse(opts['allow_periapsis_raise'])
+ def test_internal_branch_keeps_its_remaining_budget_and_encounter_limit(self):
+  opts=s.normalize_options(dict(planner_mode='automatic',automatic_goal='encounters'),'Jupiter')
+  opts.update(max_total_correction_mps=17,max_encounters=1,duration_days=90,correction_budget_scope='additional_leg')
+  nested=s.normalize_options(opts,'Jupiter',planner_defaults=False)
+  self.assertEqual(nested['max_total_correction_mps'],17);self.assertEqual(nested['max_encounters'],1)
+  self.assertEqual(nested['duration_days'],90);self.assertEqual(nested['correction_budget_scope'],'additional_leg')
+ def test_moon_altitude_and_planet_radius_are_distinct_objectives(self):
+  opts=s.normalize_options(dict(planner_mode='automatic',automatic_goal='moon_capture',priority_moon_id='504',moon_capture_altitude_km=500),'Jupiter')
+  self.assertEqual(s.encounter_altitudes(dict(id='504',radius_km=2410),50000,opts)[0],500)
+  radius=s.normalize_options(dict(planner_mode='automatic',automatic_goal='radius_match',target_orbit_radius_km=800000),'Jupiter')
+  self.assertEqual(radius['tour_objective'],'radius_match');self.assertEqual(radius['target_orbit_radius_km'],800000)
+  self.assertIsNone(radius['priority_moon_id'])
  @classmethod
  def setUpClass(cls):
   from test_system_ops import FiniteEncounterTests
