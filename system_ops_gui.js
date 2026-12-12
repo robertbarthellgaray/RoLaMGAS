@@ -21,7 +21,6 @@
  function setRunning(active){ui.active=active;if(!active)ui.keeping=false;updateActions();byId('sysStart').disabled=active||!ui.info?.supported||ui.info?.ready===false;byId('sysStop').hidden=!active;byId('sysProgress').hidden=!active;if(active)byId('sysProgress').removeAttribute('value');}
  function setDefaults(options={}){
   options={...(ui.info?.defaults||{}),...options};
-  byId('sysAutoMaxInclination').value=options.automatic_max_inclination_deg??10;byId('sysAutoInclinationGrowth').value=options.automatic_inclination_growth_deg??2;
   for(const [id,key,factor] of [['sysWetMass','wet_mass_kg',1],['sysIsp','chemical_isp_seconds',1],['sysPropellantFraction','max_propellant_fraction',100],['sysMoonInsertionCap','moon_capture_max_burn_mps',1],['sysAutoDays','duration_days',1],['sysAutoRadius','target_orbit_radius_km',1e-6],['sysManualRadius','target_orbit_radius_km',1e-6],['sysAutoAltitude','moon_capture_altitude_km',1]])if(options[key]!=null)byId(id).value=options[key]*factor;
   byId('sysPlannerMode').value=options.planner_mode||(options.automatic_goal&&options.automatic_goal!=='manual'?'automatic':'manual');if(options.automatic_goal&&options.automatic_goal!=='manual')byId('sysAutoGoal').value=options.automatic_goal;const chosen=options.priority_moon_id||options.focus_moon_id;if(chosen)byId('sysAutoMoon').value=chosen;
   for(const [id,key] of [['sysReference','reference_plane'],['sysObjective','tour_objective'],['sysBackend','compute_backend']])if(options[key]!=null)byId(id).value=options[key];
@@ -56,7 +55,7 @@
   if(automatic){
    const priority=['priority','moon_capture'].includes(auto)?byId('sysAutoMoon').value:null;
    if(['priority','moon_capture'].includes(auto)&&!priority)throw Error('Choose a moon for this automatic goal.');
-   return {...common,duration_days:getNumber('sysAutoDays',1,3652.5),priority_moon_id:priority,automatic_max_inclination_deg:getNumber('sysAutoMaxInclination',0,180),automatic_inclination_growth_deg:getNumber('sysAutoInclinationGrowth',0,180),
+   return {...common,duration_days:getNumber('sysAutoDays',1,3652.5),priority_moon_id:priority,
     ...(auto==='radius_match'?{target_orbit_radius_km:getNumber('sysAutoRadius',.000001,1000)*1e6}:{}),
     ...(auto==='moon_capture'?{moon_capture_altitude_km:getNumber('sysAutoAltitude',1,100000)}:{})};
   }
@@ -166,14 +165,7 @@
   catch(error){ui.keeping=false;setStatus(error.message,true);updateActions();ui.timer=setTimeout(refresh,1000);}
  };
 
- function autoInclinationNote(report=ui.report){
-  const origin=report?.options?._automatic_inclination_start_deg,reference=report?.inclination_reference?.name||'the selected fixed reference plane';
-  const cap=Number(byId('sysAutoMaxInclination').value),growth=Number(byId('sysAutoInclinationGrowth').value);
-  byId('sysAutoInclinationNote').textContent=Number.isFinite(origin)?'Hard limit: '+num(Math.min(cap,origin+growth),3)+'° relative to '+reference+'. Original capture: '+num(origin,3)+'°; allowed cumulative growth: '+num(growth,3)+'°. Continuation does not reset this allowance.':'Both are hard limits, measured in '+reference+'. Growth is measured from original capture; continuation does not reset it. A saved orbit already outside these limits must be undone or its automatic limits explicitly changed.';
- }
- for(const id of ['sysAutoMaxInclination','sysAutoInclinationGrowth'])byId(id).addEventListener('input',()=>autoInclinationNote());
  function updateFuel(report=ui.report){
-  autoInclinationNote(report);
   if(!report)return;
   try{const mass=getNumber('sysWetMass',1,1e9),isp=getNumber('sysIsp',1,10000),dv=report.total_system_delta_v_mps??((report.capture_burn_mps||0)+(report.total_correction_mps||0));const fraction=1-Math.exp(-dv/(9.80665*isp)),style=fraction>=.65?'propellant-orange':fraction>=.5?'propellant-warning':'';
    for(const box of [...byId('sysSummary').children].slice(0,2)){box.classList.remove('propellant-warning','propellant-orange');if(style)box.classList.add(style);box.title=(100*fraction).toFixed(1)+'% wet mass consumed · '+num(mass*fraction,1)+' kg propellant at '+num(isp)+' s Isp';}

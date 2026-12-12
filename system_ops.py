@@ -48,7 +48,7 @@ def normalize_options(options,parent=None,*,planner_defaults=True):
         if goal not in ('encounters','priority','moon_capture','radius_match'):raise ValueError('Choose an automatic mission goal')
         keys=('duration_days','wet_mass_kg','chemical_isp_seconds','max_propellant_fraction',
               'moon_capture_max_burn_mps','target_orbit_radius_km','moon_capture_altitude_km',
-              'priority_moon_id','automatic_max_inclination_deg','automatic_inclination_growth_deg',
+              'priority_moon_id',
               '_reference_pole','_reference_name','_prior_moon_counts')
         values={key:values[key] for key in keys if key in values}
         priority=values.get('priority_moon_id') if goal in ('priority','moon_capture') else None
@@ -60,6 +60,9 @@ def normalize_options(options,parent=None,*,planner_defaults=True):
             allow_periapsis_raise=True,resonant_returns=True,retarget_arrival_plane=True,
             balance_moon_visits=goal=='encounters',compute_backend='auto')
     elif mode=='manual':values['automatic_goal']='manual'
+    if mode=='automatic':
+        values['max_inclination_deg']=None
+        values['max_encounter_inclination_change_deg']=None
     out=dict(parent=parent,planner_mode=mode,duration_days=365.,capture_periapsis_altitude_km=default_peri,
         capture_apoapsis_km=default_apo,capture_burn_cap_mps=3000.,correction_cap_mps=150.,
         max_total_correction_mps=500.,min_moon_altitude_km=1. if parent=='Mars' else (200. if parent in _DEFAULT_APO else 25.),max_encounters=None if available_moons else 0,
@@ -121,8 +124,7 @@ def normalize_options(options,parent=None,*,planner_defaults=True):
     out['automatic_goal']=values.get('automatic_goal','manual')
     if out['automatic_goal'] not in ('manual','encounters','priority','moon_capture','radius_match'):raise ValueError('Invalid automatic mission goal')
     for key,default,low,high in [('wet_mass_kg',5000.,1.,1e9),('chemical_isp_seconds',318.,1.,10000.),
-            ('max_propellant_fraction',.5,.01,.99),('moon_capture_max_burn_mps',1000.,0.,20000.),('target_orbit_radius_km',1000000.,1.,1e9),
-            ('automatic_max_inclination_deg',10.,0.,180.),('automatic_inclination_growth_deg',2.,0.,180.)]:
+            ('max_propellant_fraction',.5,.01,.99),('moon_capture_max_burn_mps',1000.,0.,20000.),('target_orbit_radius_km',1000000.,1.,1e9)]:
         value=float(values.get(key,default))
         if not math.isfinite(value) or not low<=value<=high:raise ValueError('Invalid '+key)
         out[key]=value
@@ -166,12 +168,18 @@ def normalize_options(options,parent=None,*,planner_defaults=True):
     from system_ops_limits import normalize as normalize_limits
     out.update(normalize_limits(values))
     if mode=='automatic':
-        out['max_inclination_deg']=out['automatic_max_inclination_deg']
+        # Legacy automatic caps must not silently constrain a loaded tour or
+        # its child searches. Plane drift is a ranking cost, not a hard gate.
+        out['max_inclination_deg']=None
+        out['max_encounter_inclination_change_deg']=None
         if not planner_defaults and values.get('_automatic_inclination_start_deg') is not None:
             origin=float(values['_automatic_inclination_start_deg'])
             if not math.isfinite(origin) or not 0<=origin<=180:raise ValueError('Invalid original automatic inclination')
             out['_automatic_inclination_start_deg']=origin
-            out['max_inclination_deg']=min(out['max_inclination_deg'],origin+out['automatic_inclination_growth_deg'])
+            speed=float(values['_automatic_plane_speed_kms']) if values.get('_automatic_plane_speed_kms') is not None else None
+            if speed is not None:
+                if not math.isfinite(speed) or speed<=0:raise ValueError('Invalid automatic plane speed')
+                out['_automatic_plane_speed_kms']=speed
     return out
 
 
@@ -214,7 +222,7 @@ def encounter_altitudes(moon,soi,options):
         altitude=options['moon_capture_altitude_km']
         if altitude>=values[0] and moon['radius_km']+altitude<.6*soi:
             values=list(dict.fromkeys([altitude]+values))
-    if (options.get('max_encounter_inclination_change_deg') is not None or options.get('planner_mode')=='automatic') and soi>0:
+    if options.get('max_encounter_inclination_change_deg') is not None and soi>0:
         values+=sorted({round(f*soi-moon['radius_km'],6) for f in (.15,.4) if f*soi>moon['radius_km']+values[0]})
     return values
 
@@ -737,6 +745,8 @@ def _search_tour(parent,start_jd,initial_state,moons,moon_state,options,progress
                     entry=trial['arcs'][0]['state'](trial['arcs'][0]['start'])
                     trial['encounter']['inbound_parent_approach']=bool(entry[:3]@entry[3:]<0)
                     score=tour_score(trial,date,end,options,moon_period(parent,moon_state,moon['name'],tm))
+                    from system_ops_limits import automatic_plane_cost
+                    score+=automatic_plane_cost(trial['encounter']['after_orbit'],options)
                     from system_ops_moon_goal import jupiter_penalty
                     score+=jupiter_penalty(parent,moon['name'],options)
                     if options['tour_objective'] not in ('match_moon','moon_capture') and options.get('priority_moon_name') and moon['name']!=options['priority_moon_name']:score+=.35

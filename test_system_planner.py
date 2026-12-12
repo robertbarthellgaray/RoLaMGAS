@@ -15,7 +15,7 @@ class PlannerTests(unittest.TestCase):
       allow_periapsis_raise=False,capture_periapsis_altitude_km='invalid hidden input'),'Jupiter')
   self.assertEqual(opts['planner_mode'],'automatic');self.assertEqual(opts['tour_objective'],'moon_capture')
   self.assertEqual(set(opts['moon_ids']),{'501','502','503','504'});self.assertIsNone(opts['focus_moon_id'])
-  self.assertEqual(opts['max_inclination_deg'],10);self.assertIsNone(opts['max_apoapsis_km'])
+  self.assertIsNone(opts['max_inclination_deg']);self.assertIsNone(opts['max_apoapsis_km'])
   self.assertTrue(opts['allow_periapsis_raise']);self.assertEqual(opts['correction_cap_mps'],500)
   self.assertEqual(opts['reference_moon_id'],'504');self.assertEqual(opts['duration_days'],1250)
   self.assertEqual(opts['min_moon_altitude_km'],25)
@@ -32,29 +32,31 @@ class PlannerTests(unittest.TestCase):
   nested=s.normalize_options(opts,'Jupiter',planner_defaults=False)
   self.assertEqual(nested['max_total_correction_mps'],17);self.assertEqual(nested['max_encounters'],1)
   self.assertEqual(nested['duration_days'],90);self.assertEqual(nested['correction_budget_scope'],'additional_leg')
- def test_automatic_inclination_growth_does_not_reset_between_branches(self):
-  from system_ops_limits import bind_automatic_inclination,check_state
+ def test_automatic_plane_preference_is_soft_and_anchored_to_original_capture(self):
+  from system_ops_limits import bind_automatic_inclination,check_state,automatic_plane_cost
   mu=BODIES['Jupiter'][1]
   def state(angle):
    a=math.radians(angle);return np.array([1e6,0,0,0,math.sqrt(mu/1e6)*math.cos(a),math.sqrt(mu/1e6)*math.sin(a)])
   opts=s.normalize_options(dict(planner_mode='automatic',automatic_goal='encounters'),'Jupiter');opts['_reference_pole']=[0,0,1]
   bind_automatic_inclination(state(2.5),'Jupiter',opts)
-  self.assertAlmostEqual(opts['max_inclination_deg'],4.5)
-  check_state(state(4),'Jupiter',opts)
-  nested=s.normalize_options(opts,'Jupiter',planner_defaults=False);bind_automatic_inclination(state(4),'Jupiter',nested)
-  self.assertAlmostEqual(nested['max_inclination_deg'],4.5)
-  with self.assertRaisesRegex(ValueError,'inclination'):check_state(state(5),'Jupiter',nested)
-  resumed=s.normalize_options(dict(opts,automatic_max_inclination_deg=8),'Jupiter')
-  resumed['_reference_pole']=[0,0,1];bind_automatic_inclination(state(4),'Jupiter',resumed,original_state=state(2.5))
-  self.assertAlmostEqual(resumed['max_inclination_deg'],4.5)
-  self.assertAlmostEqual(resumed['_automatic_inclination_start_deg'],2.5)
- def test_automatic_absolute_cap_is_independent_and_does_not_widen(self):
-  from system_ops_limits import bind_automatic_inclination,check_state
-  y=np.array([1e6,0,0,0,10.,2.])
-  opts=s.normalize_options(dict(planner_mode='automatic',automatic_goal='encounters',automatic_max_inclination_deg=3,automatic_inclination_growth_deg=20),'Jupiter');opts['_reference_pole']=[0,0,1]
-  bind_automatic_inclination(y,'Jupiter',opts)
-  self.assertEqual(opts['max_inclination_deg'],3)
-  with self.assertRaisesRegex(ValueError,'inclination'):check_state(y,'Jupiter',opts)
+  self.assertIsNone(opts['max_inclination_deg']);check_state(state(30),'Jupiter',opts)
+  cost=lambda angle,settings:automatic_plane_cost(s.orbit_elements(state(angle),mu,np.array([0,0,1])),settings)
+  self.assertEqual(cost(2,opts),0);self.assertGreater(cost(30,opts),cost(5,opts))
+  nested=s.normalize_options(opts,'Jupiter',planner_defaults=False);bind_automatic_inclination(state(15),'Jupiter',nested)
+  self.assertAlmostEqual(cost(30,nested),cost(30,opts));self.assertAlmostEqual(nested['_automatic_inclination_start_deg'],2.5)
+  resumed=s.normalize_options(opts,'Jupiter');resumed['_reference_pole']=[0,0,1]
+  bind_automatic_inclination(state(15),'Jupiter',resumed,original_state=state(2.5))
+  self.assertAlmostEqual(cost(30,resumed),cost(30,opts));self.assertIsNone(resumed['max_inclination_deg'])
+ def test_legacy_automatic_limits_are_ignored_including_internal_branches(self):
+  legacy=dict(planner_mode='automatic',automatic_goal='encounters',max_inclination_deg=1,
+      max_encounter_inclination_change_deg=0,automatic_max_inclination_deg=3,automatic_inclination_growth_deg=0)
+  for internal in (False,True):
+   opts=s.normalize_options(legacy,'Jupiter',planner_defaults=not internal)
+   self.assertIsNone(opts['max_inclination_deg']);self.assertIsNone(opts['max_encounter_inclination_change_deg'])
+   self.assertNotIn('automatic_max_inclination_deg',opts);self.assertNotIn('automatic_inclination_growth_deg',opts)
+ def test_automatic_uses_close_altitudes_instead_of_soi_fraction_passes(self):
+  opts=s.normalize_options(dict(planner_mode='automatic',automatic_goal='moon_capture',priority_moon_id='504',moon_capture_altitude_km=25),'Jupiter')
+  self.assertEqual(s.encounter_altitudes(dict(id='504',radius_km=2410),50000,opts),[25])
  def test_moon_altitude_and_planet_radius_are_distinct_objectives(self):
   opts=s.normalize_options(dict(planner_mode='automatic',automatic_goal='moon_capture',priority_moon_id='504',moon_capture_altitude_km=500),'Jupiter')
   self.assertEqual(s.encounter_altitudes(dict(id='504',radius_km=2410),50000,opts)[0],500)

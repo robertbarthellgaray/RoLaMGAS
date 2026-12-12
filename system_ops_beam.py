@@ -17,6 +17,8 @@ def search(parent,start,initial,moons,moon_state,options,progress,cancel,on_best
         return result
     def rank(node):
         orbit=orbit_elements(node['state'],BODIES[parent][1],np.asarray(options['_reference_pole']))
+        from system_ops_limits import automatic_plane_cost
+        plane=automatic_plane_cost(orbit,options)
         objective=options['tour_objective'];cost=node['correction_mps']/max(1.,options['max_total_correction_mps'])
         if objective=='inclination':return (orbit['inclination_deg'],-len(node['encounters']),cost)
         if objective=='lower_periapsis':return (0 if node.get('disposal') else 1,orbit['periapsis_km'],-len(node['encounters']),cost)
@@ -27,12 +29,12 @@ def search(parent,start,initial,moons,moon_state,options,progress,cancel,on_best
         if objective=='circularize':return (orbit['eccentricity']+.15*exposure,-preferred,-count,cost)
         if objective=='radius_match':
             radius=options['target_orbit_radius_km']
-            return (4*math.log(orbit['periapsis_km']/radius)**2+math.log(orbit['apoapsis_km']/radius)**2+.05*cost+.15*exposure,-count,cost)
+            return (4*math.log(orbit['periapsis_km']/radius)**2+math.log(orbit['apoapsis_km']/radius)**2+.05*cost+.15*exposure+plane,-count,cost)
         if objective in ('match_moon','moon_capture'):
             target=next(m for m in moons if str(m['id'])==(options.get('priority_moon_id') or options.get('focus_moon_id')))
             goal=insertion_estimate(parent,node['state'],moon_state(target['name'],node['date']),target,options['moon_capture_altitude_km'])
             quality=goal['insertion_score' if objective=='moon_capture' else 'match_score'] if goal else 1e6
-            return (quality+(.001*node['correction_mps'] if objective=='moon_capture' else .05*cost)+.15*exposure,-preferred,-count,cost)
+            return (quality+(.001*node['correction_mps'] if objective=='moon_capture' else .05*cost)+.15*exposure+plane,-preferred,-count,cost)
         if objective=='shrink_apoapsis':quality=orbit['apoapsis_km']/max(1.,orbit_elements(initial,BODIES[parent][1])['apoapsis_km'])
         else:
             before=orbit_elements(initial,BODIES[parent][1])
@@ -49,7 +51,7 @@ def search(parent,start,initial,moons,moon_state,options,progress,cancel,on_best
         opportunities=node['encounters'][-1].get('future_coast_opportunities',[]) if count else []
         future=min(2.,opportunities[0]['estimated_correction_mps']/max(1.,options['correction_cap_mps'])) if opportunities else 2.
         if objective=='balanced':return (quality-.14*count-.18*preferred+.12*budget_per_encounter+.03*future+exposure,cost,-count)
-        return (-(count+.5*preferred)+exposure,budget_per_encounter+.1*future,quality,cost)
+        return (-(count+.5*preferred)+exposure+plane,budget_per_encounter+.1*future,quality,cost)
     def finish(node):
         return dict(disposal=node.get('disposal'),arcs=node['arcs']+([] if node.get('disposal') else [coast_arc(node['date'],end,node['state'],BODIES[parent][1])]),burns=node['burns'],
             encounters=node['encounters'],attempts=list(attempt_log),attempt_log_coverage='complete_finite_attempts',correction_mps=node['correction_mps'],counters=dict(counters))
