@@ -57,9 +57,16 @@ def reference_pool(config,route,extra=()):
             dates=r['dates_jd_tdb'];energy=r['launch_c3_km2_s2']
             if config['launch_jd'][0]-35<=dates[0]<=config['launch_jd'][1]+35 and energy<=config['max_c3']+4.:
                 pool.append({k:r[k] for k in ('bodies','dates_jd_tdb','branches','launch_c3_km2_s2')})
-    pool.sort(key=lambda r:r['launch_c3_km2_s2'])
+    # On a retry, start with the smallest previous gap rather than the
+    # lowest-energy unsolved family.
+    priority = [old.get('reference') for old in extra] if config.get('guided_search') else []
+    pool.sort(key=lambda r:(priority.index(r) if r in priority else len(priority),r['launch_c3_km2_s2']))
     result=[]
     for r in pool:
+        if config.get('guided_search'):
+            from guided_search import branch_key
+            if len(r['branches'])!=len(route['branch_options']) or any(branch_key(b) not in map(branch_key,options)
+                    for b,options in zip(r['branches'],route['branch_options'])):continue
         key=(calendar(r['dates_jd_tdb'][0])[:7],json.dumps(r['branches']))
         if key not in seen:seen.add(key);result.append(r)
     return result[:max(4,min(64 if extra else 24,config['refinements_per_sequence']))]
@@ -133,13 +140,17 @@ def card_data(q,ep,cancel=None):
 
 
 def run(config,routes,output,resume=False,stop_file=None,managed=False,reference_limit=None,geometry_limit=None,database_gate=None):
-    from mission_search import run as chemical_run,normalize,resolve_route,load_database,get_ephemerides,prepare
+    from mission_search import run as chemical_run,get_ephemerides
     from live_gallery import LiveGallery
     output=Path(output);output.mkdir(parents=True,exist_ok=True);began=time.monotonic()
     if (output/'results.json').exists() and not resume:raise ValueError('Saved lunar search already exists; choose another output or use resume.')
     stop_file=Path(stop_file or output/'stop.request');cancel=stop_file.exists
     atomic_json(output/'run_manifest.json',dict(config=config,routes=routes,source='Main interplanetary finite Moon-departure search'))
     ep=get_ephemerides(config,routes);saved=[];near=[];completed=0
+    if config.get('guided_search') and not config.get('lunar_refinement'):
+        from guided_search import recall
+        starters=recall(output,{r['id'] for r in routes if r.get('lunar_departure')})
+        if starters:atomic_json(output/'guided_lunar_sources.json',starters)
     if config.get('lunar_refinement'):
         baseline=config['lunar_refinement']['candidate'];(saved if baseline['status'].startswith('passes') else near).append(baseline)
     if resume and (output/'results.json').exists():
@@ -194,19 +205,10 @@ def run(config,routes,output,resume=False,stop_file=None,managed=False,reference
                 continue
             from extensive_search import lunar_sources,lunar_controls
             pool=reference_pool(config,route,lunar_sources(output))
-            if reference_limit is not None:pool=pool[:reference_limit]
-            if not pool:
-                publish('No saved '+route['base_sequence']+' starter in this window; searching the base planetary route firstâ€¦')
-                base=resolve_route(route['base_sequence'],load_database())
-                raw=dict(config,sequences=[base['id']],min_c3=0.,max_c3=config['max_c3']+4.,local_refinement=None)
-                for key in ('effective_min_c3','launch_jd','event_windows_jd','arrival_window_jd'):raw.pop(key,None)
-                source_config=normalize(raw,output);child=output/('source_'+route['base_sequence'])
-                prepare(source_config,[base],stop_file=stop_file)
-                chemical_run(source_config,[base],child,stop_file=stop_file,managed=True)
-                data=json.loads((child/'results.json').read_text(encoding='utf-8'))
-                pool=[{k:q[k] for k in ('bodies','dates_jd_tdb','branches','launch_c3_km2_s2')} for q in data['candidates'][:8]]
-            if reference_limit is not None:pool=pool[:reference_limit]
-            for ref_index,reference in enumerate(pool):
+            from guided_search import lunar_starters
+            starters=lunar_starters(pool,config,route,ep,output,cancel,publish,
+                lambda:any(q['sequence']==route['id'] for q in saved),reference_limit)
+            for ref_number,ref_total,reference in starters:
                 if cancel():break
                 start=reference['dates_jd_tdb'][0]
                 register_target(dict(name='Moon',id='301',command='301',kind='natural_satellite',parent_body='Earth'))
@@ -230,22 +232,25 @@ def run(config,routes,output,resume=False,stop_file=None,managed=False,reference
                 if geometry_limit is not None:seeds=seeds[:geometry_limit]
                 best=next((q for q in saved+near if q.get('lunar_departure') and q['sequence']==route['id'] and
                     abs(q['lunar_departure']['patch']['epoch']-q['lunar_departure']['controls'][0]-4-reference['dates_jd_tdb'][0])<1e-7),None)
-                for seed_index,seed in enumerate(seeds):
+                from guided_search import lunar_trials
+                for trial,seed,repair,seed_index in lunar_trials(model,route,seeds,publish):
                     if cancel():break
-                    publish(f'{route["id"]}: starter {ref_index+1}/{len(pool)}, lunar geometry {seed_index+1}/{len(seeds)}; matching finite SOI velocitiesâ€¦')
-                    attempt=dict(sequence=route['id'],reference=reference,initial_controls=np.asarray(seed).tolist(),started_unix=time.time())
+                    if repair:publish(f'{route["id"]}: starter {ref_number}/{ref_total}, lunar geometry {seed_index+1}/{len(seeds)}; matching finite SOI velocitiesâ€¦')
+                    attempt=dict(sequence=route['id'],reference=trial.reference,initial_controls=np.asarray(seed).tolist(),started_unix=time.time())
                     def log_attempt(**values):
                         with (output/'lunar_optimizer_attempts.jsonl').open('a',encoding='utf-8') as stream:
                             stream.write(json.dumps(serial(dict(attempt,finished_unix=time.time(),**values)),allow_nan=False)+'\n')
                     try:
-                        result=model.solve(seed,min(1200 if (output/'extensive_seed_results.json').is_file() else 250,config['max_nfev']))
+                        result=trial.solve(seed,min(1200 if (output/'extensive_seed_results.json').is_file() else 250,config['max_nfev']))
                         log_attempt(outcome='connected' if result['feasible'] else 'not_connected',controls=result['controls'],
                             launch_c3_km2_s2=result['patch']['launch_c3_km2_s2'],maximum_velocity_gap_mps=result['maximum_velocity_gap_mps'],parking_radius_error_km=result['parking_radius_error_km'])
-                        if not result['feasible']:continue
+                        if not result['feasible']:
+                            if repair:repair(result['controls'])
+                            continue
                         result['numerical_audit']=audit_departure(result,lambda t:ep.state('Earth',t),moon,ep.state)
                         if not result['numerical_audit']['passed']:continue
                         result['branches']=reference['branches']
-                        result['reference']=reference
+                        result['reference']=trial.reference
                         q=candidate(result,route,config,ep.state,moon)
                         if q['launch_c3_km2_s2']<0:continue
                         if config.get('lunar_refinement') and max(abs(a-b) for a,b in zip(q['dates_jd_tdb'],config['lunar_refinement']['candidate']['dates_jd_tdb']))>config['lunar_refinement']['days']:continue

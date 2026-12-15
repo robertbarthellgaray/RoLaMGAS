@@ -461,6 +461,7 @@ class App:
             try:
                 flags = subprocess.CREATE_NO_WINDOW if os.name=='nt' else 0
                 arguments=worker_command('gui_worker','--output',output)
+                if extensive_from and c.get('guided_search'):arguments.append('--local-search')
                 if recover_from:
                     arguments+=['--recover-from',str(self.folder(recover_from))]
                 self.process = subprocess.Popen(arguments,
@@ -477,14 +478,14 @@ class App:
             raise ValueError('No recoverable request/checkpoints for this run')
         return self.start(request,recover_from=name)
 
-    def extensive_search(self,name,start=False):
+    def extensive_search(self,name,start=False,guided=False):
         from extensive_search import plan
         root=self.folder(name);raw=read_json(root/'request.json')
         if not raw:raise ValueError('Original search settings not found')
-        proposed=plan(dict(raw,cache=str(self.cache)),HERE)
+        proposed=plan(dict(raw,cache=str(self.cache)),HERE,guided=guided)
         if not start:return {k:v for k,v in proposed.items() if k!='request'}
         result=self.start(proposed['request'],extensive_from=name)
-        atomic_json(self.folder(result['run'])/'extensive_search.json',dict(parent_run=name,changes=proposed['changes'],added_sequences=proposed['added_sequences']))
+        atomic_json(self.folder(result['run'])/'extensive_search.json',dict(parent_run=name,guided=guided,changes=proposed['changes'],added_sequences=proposed['added_sequences']))
         return result
 
     def share_candidate(self,name,identifier,confirmed=False):
@@ -636,6 +637,9 @@ class App:
         return dict(run=name,status=status or dict(state='finished'),live=live,log=logs,system_tour_revision=index.revision,candidate_names=read_json(output/'candidate_names.json',{}),
                     heartbeat=read_json(output/'heartbeat.json'),database=read_json(output/'database_first.json',{}),
                     limits=limits,
+                    can_retry=bool(request and not electric_job and request.get('propulsion_mode','chemical')=='chemical'
+                                   and not any(request.get(k) for k in ('append_flyby','local_refinement','lunar_refinement'))
+                                   and (output/'run_manifest.json').is_file() and (output/'results.json').is_file()),
                     propulsion_mode=request.get('propulsion_mode','chemical'),electric_job=electric_job,
                     active=(self.electric_processes.get((name,electric_job)) is not None and self.electric_processes[(name,electric_job)].poll() is None) if electric_job else name==self.active and self.process is not None and self.process.poll() is None)
 
@@ -1639,6 +1643,7 @@ class Handler(BaseHTTPRequestHandler):
                     value.get('minimum_days',80.),value.get('maximum_days',750.),value.get('dsm',False),value.get('target_object')))
             if self.path=='/api/database-decision':
                 return self.json(self.app.database_decision(value['run'],value.get('run_local')))
+            if self.path=='/api/guided-start':return self.json(self.app.extensive_search(value['run'],True,guided=True))
             if self.path=='/api/extensive-plan':return self.json(self.app.extensive_search(value['run']))
             if self.path=='/api/extensive-start':return self.json(self.app.extensive_search(value['run'],True))
             if self.path=='/api/stop':

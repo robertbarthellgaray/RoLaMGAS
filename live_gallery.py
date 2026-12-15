@@ -148,6 +148,9 @@ class LiveGallery:
             return 'failed'
 
     def update(self,summary,progress,final=False):
+        if final and self.config and self.config.get('guided_search'):
+            from guided_search import remember
+            remember(self.output,summary['candidates'],self.config)
         ordered = sorted((q for q in summary['candidates']+summary['near_misses']
                           if supported_launch_energy(q.get('launch_c3_km2_s2'))),
                          key=lambda q:q.get('discovered_unix',0),reverse=True)

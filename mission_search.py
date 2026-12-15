@@ -118,7 +118,7 @@ def normalize(config, config_dir=HERE):
              max_dsm_kms=1.5,max_single_dsm_kms=.7,max_powered_flyby_kms=.2,dsm_velocity_box_kms=6., minimum_altitude_km={},
              samples_per_sequence=3000, refinements_per_sequence=36, max_nfev=250,
              branch_families=16, workers=max(1,min(4,(os.cpu_count() or 2)-1)), batches=1,
-             seed=502, keep=100, cache='cache', max_ephemeris_step_days=1., sequences=[],chemical_backend='auto',
+             seed=502, keep=100, cache='cache', max_ephemeris_step_days=1., sequences=[],chemical_backend='auto',guided_search=False,
              route_overrides={},target_object=None,custom_leg_days=list(OTHER_DEFAULT_DAYS),search_objective='feasibility',cost_refinements=3,powered_flybys=False,
              arrival_plane_objective=None,local_refinement=None,mercury_resonant_seeds=True,earth_return_seeds=True,historical_mission_seeds=True,append_flyby=None,
              lunar_parking_altitude_km=200.,lunar_flyby_altitude_km=100.,lunar_earth_max_gap_hours=48.,lunar_refinement=None,
@@ -133,6 +133,7 @@ def normalize(config, config_dir=HERE):
         value=float(c[key])
         if not math.isfinite(value) or not lo<=value<=hi:raise ValueError(f'{key} must be between {lo:g} and {hi:g} km')
         c[key]=value
+    if not isinstance(c['guided_search'],bool):raise ValueError('guided_search must be boolean')
     if c['chemical_backend'] not in ('auto','cpu','gpu'):raise ValueError('Chemical backend must be auto, cpu or gpu')
     for label in ('display_name','source_reference_note'):
         if c[label] is not None and (not isinstance(c[label],str) or len(c[label])>2000):raise ValueError('Invalid preset description')
@@ -427,6 +428,9 @@ def job_search(job):
         if _PROGRESS_QUEUE is not None:
             try:_PROGRESS_QUEUE.put_nowait(dict(job_id=identifier,compute_stage=route['id']+' · '+message))
             except queue.Full:pass
+    if branch is None:
+        from guided_search import solar_job
+        return solar_job(model,supplied,report_stage,identifier)
     report_stage('Preparing date samples and departure seeds on CPU')
     rng = np.random.default_rng(seed)
     dimension = model.dimension
@@ -663,6 +667,9 @@ def planned_jobs(c, routes):
     only name checkpoint files; they must not affect branch choices or dates.
     This also preserves successful seeds from existing standalone searches.
     """
+    if c.get('guided_search') and not c.get('append_flyby') and not c.get('local_refinement'):
+        for ri,route in enumerate(routes):
+            yield route,c,None,c['seed'],0,0,f'guided_r{ri:02d}'
     for batch in range(c['batches']):
         for ri,route in enumerate(routes):
             preferred=(c.get('local_refinement') or {}).get('branches')
@@ -726,6 +733,9 @@ def run(c, routes, output, resume=False, stop_file=None, managed=False, checkpoi
         if chain_seeds['accepted']:
             print(f"Revalidated {len(chain_seeds['accepted'])} complete EdvEVEEJ C3/DSM starters under the current limits.",flush=True)
         archive['database_status']=online.get('online_status','unknown');archive['downloaded_records']=online.get('downloaded_records',0)
+        if c.get('guided_search'):
+            from guided_search import recall
+            archive['guided_starters']=recall(output,{r['id'] for r in routes})
         atomic_json(archive_path,archive)
     else:
         archive=json.loads(archive_path.read_text(encoding='utf-8'))
@@ -734,7 +744,7 @@ def run(c, routes, output, resume=False, stop_file=None, managed=False, checkpoi
     archive_hash=hashlib.sha256(archive_path.read_bytes()).hexdigest()
     if reused:print(f'Revalidated {len(reused)} compatible saved candidates against all current limits.',flush=True)
     engine_hashes = {name:hashlib.sha256((RESOURCE_ROOT/name).read_bytes()).hexdigest()
-                     for name in ('chemical_gpu.py','chemical_kernel.cu','gpu_kernel.ptx','gpu_propagation.py','mission_search.py','dynamics.py','trajectory_policy.py','ephemeris.py','bootstrap.py','horizons_targets.py','cost_refinement.py','encounter_preferences.py','powered_flyby.py','mercury_returns.py','append_flyby.py','candidate_archive.py','community.py','earth_return_seeds.py','historical_seeds.py','resonant_shooting_seeds.py','departure_seeds/reachstar_tour.json','departure_seeds/historical_missions.json','departure_seeds/mission_studies.json','departure_seeds/decadal_missions.json','departure_seeds/new_frontiers_missions.json','departure_seeds/neptune_titan_proposals.json','departure_seeds/neptune_titan_verified.json','proposal_seed_catalog.py','proposal_replays.py','departure_seeds/reconstructed_proposals.json','departure_seeds/juice_departure.json','departure_seeds/eevee_chain.json','departure_seeds/double_earth_uranus.json')}
+                     for name in ('guided_search.py','extensive_search.py','chemical_gpu.py','chemical_kernel.cu','gpu_kernel.ptx','gpu_propagation.py','mission_search.py','dynamics.py','trajectory_policy.py','ephemeris.py','bootstrap.py','horizons_targets.py','cost_refinement.py','encounter_preferences.py','powered_flyby.py','mercury_returns.py','append_flyby.py','candidate_archive.py','community.py','earth_return_seeds.py','historical_seeds.py','resonant_shooting_seeds.py','departure_seeds/reachstar_tour.json','departure_seeds/historical_missions.json','departure_seeds/mission_studies.json','departure_seeds/decadal_missions.json','departure_seeds/new_frontiers_missions.json','departure_seeds/neptune_titan_proposals.json','departure_seeds/neptune_titan_verified.json','proposal_seed_catalog.py','proposal_replays.py','departure_seeds/reconstructed_proposals.json','departure_seeds/juice_departure.json','departure_seeds/eevee_chain.json','departure_seeds/double_earth_uranus.json')}
     signature = hashlib.sha256(json.dumps([c,routes,ep.manifest,engine_hashes,archive_hash],sort_keys=True).encode()).hexdigest()
     manifest_path = output/'run_manifest.json'
     if resume:
@@ -757,11 +767,11 @@ def run(c, routes, output, resume=False, stop_file=None, managed=False, checkpoi
             valid=[];near=[]
             for old in item['accepted']+item['near_misses']:
                 try:
-                    q=model.evaluate(old['x'],item['branch'])
+                    q=model.evaluate(old['x'],item['branch'] or old['branches'])
                 except (ValueError,RuntimeError,AssertionError):
                     continue
                 q.update(discovered_unix=old.get('discovered_unix',time.time()),
-                         screening_residual_norm=float(np.linalg.norm(model.residual(q['x'],item['branch']))))
+                         screening_residual_norm=float(np.linalg.norm(model.residual(q['x'],item['branch'] or old['branches']))))
                 if old.get('cost_refinement'):q['cost_refinement']=old['cost_refinement']
                 if model.accepted(q):
                     q['status']='passes_configured_patched_conic_screen';valid.append(q)
@@ -778,7 +788,11 @@ def run(c, routes, output, resume=False, stop_file=None, managed=False, checkpoi
     retry_starters=warm_candidates(output,c,routes)
     canonical=lambda branch:tuple(tuple(b[:2])+(bool(b[2]) if len(b)>2 else True,) for b in branch)
     for job in planned_jobs(c,routes):
-        bank=[q for q in reused+reused_near+retry_starters if q['sequence']==job[0]['id'] and canonical(q['branches'])==canonical(job[2])]
+        if job[2] is None:
+            sources = retry_starters + archive.get('guided_starters',[]) + reused_near + reused
+            bank = [q for q in sources if q['sequence']==job[0]['id']]
+        else:
+            bank=[q for q in reused+reused_near+retry_starters if q['sequence']==job[0]['id'] and canonical(q['branches'])==canonical(job[2])]
         if bank:job=(*job,bank)
         # Slot 6 is always the job ID; slot 7 optionally holds saved seeds.
         p = checkpoint/(job[6]+'.json')
@@ -865,9 +879,10 @@ def run(c, routes, output, resume=False, stop_file=None, managed=False, checkpoi
                 if time.monotonic()-last_gallery > 30:
                     publish(output,summary,ep,deferred=managed,config=c)
                     last_gallery = time.monotonic()
+                stage = ('guided flyby search' if result.get('branch') is None else
+                         f'{result["valid_random_evaluations"]}/{result["random_evaluations"]} valid samples')
                 print(f'[{len(done)}/{total}] {result["sequence"]}: {len(result["accepted"])} accepted, '
-                      f'{result["valid_random_evaluations"]}/{result["random_evaluations"]} valid samples; '
-                      f'{summary["distinct_accepted"]} distinct overall; {result["elapsed_seconds"]:.1f}s.',flush=True)
+                      f'{stage}; {summary["distinct_accepted"]} distinct overall; {result["elapsed_seconds"]:.1f}s.',flush=True)
             if time.monotonic()-last_live > 2 and (dirty or time.monotonic()-last_live > 15):
                 preview = summarize(done+list(pending_live.values()),c,reused,reused_near)
                 preview['completed_jobs'] = len(done)

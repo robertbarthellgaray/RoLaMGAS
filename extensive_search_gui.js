@@ -1,10 +1,29 @@
 /* Explicit second-pass exploration: show the revised limits before starting. */
 (() => {
- const box=element('section',undefined,'notice');box.hidden=true;
- const text=element('p','Search returned 0 passing results. Would you like to try a more extensive search?');
- const button=element('button','Review extensive search');button.type='button';box.append(text,button);$('notice').after(box);
+ const box=element('section',undefined,'seed-actions');box.hidden=true;
+ const guided=element('button','Find better seeds','primary');
+ const button=element('button','Review wider limits');
+ guided.type=button.type='button';
+ const note=element('span','Keeps your date windows, limits and maneuver layout. Saves results in a new search.','hint');
+ box.append(guided,note,button);$('notice').after(box);
  let run=null;
- window.ExtensiveSearchUI={update(snapshot){run=state.run;box.hidden=snapshot.active||snapshot.status?.state!=='finished'||!snapshot.live?.candidates||snapshot.live.candidates.some(q=>q.status?.startsWith('passes'));}};
+ window.ExtensiveSearchUI={
+  reset(){run=null;box.hidden=true;},
+  update(snapshot){
+   run=state.run;
+   box.hidden=!run||snapshot.active||!snapshot.can_retry||!['finished','stopped','failed'].includes(snapshot.status?.state);
+   button.hidden=!!snapshot.live?.distinct_accepted;
+  }
+ };
+ guided.onclick=async()=>{
+  const parent=run;if(!parent)return;
+  guided.disabled=button.disabled=true;
+  try{
+   const result=await api('/api/guided-start',{run:parent});
+   await refreshRuns();await openRun(result.run);
+  }catch(error){message(error.message,true);}
+  finally{guided.disabled=button.disabled=false;}
+ };
  button.onclick=async()=>{
   const parent=run;button.disabled=true;
   try{

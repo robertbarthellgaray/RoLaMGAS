@@ -58,7 +58,11 @@ def main():
         if stop_file.exists():
             raise InterruptedError('Stopped before search')
         state('checking_database','Checking the shared trajectory database and independently verifying matches before starting optimizer workers.')
-        gate=None if args.local_search or args.recover_from else lambda report:database_decision(output,report,stop_file,state)
+        def gate(report):
+            if args.local_search or args.recover_from:
+                state('running','Building and checking local trajectory seeds.' if c.get('guided_search') else 'Running the local optimizer.')
+                return True
+            return database_decision(output,report,stop_file,state)
         run(c,routes,output,stop_file=stop_file,managed=True,checkpoint_seed=args.recover_from,database_gate=gate)
         database=json.loads((output/'database_first.json').read_text(encoding='utf-8')) if (output/'database_first.json').exists() else {}
         message=(f"Using {database.get('passing_matches',0)} verified database matches; local optimization was not run." if database.get('cpu_search_started') is False else 'Search complete. Candidates and images saved.')

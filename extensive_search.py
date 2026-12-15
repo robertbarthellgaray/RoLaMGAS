@@ -27,7 +27,13 @@ def stage(source,output):
         for item in sorted(attempts,key=lambda v:v.get('maximum_velocity_gap_mps',math.inf))[:128]:
             rows.append(dict(sequence=item['sequence'],lunar_departure=dict(reference=item['reference'],controls=item['controls'],
                 dsm_legs=routes[item['sequence']].get('dsm_legs',[]),model_kind=item.get('model_kind','early_departure'))))
-    atomic_json(output/'extensive_seed_results.json',dict(routes=manifest['routes'],config=manifest['config'],candidates=rows))
+    solar=[]
+    for folder in source.glob('*source_*'):
+        if not (folder/'results.json').is_file():continue
+        history=json.loads((folder/'results.json').read_text(encoding='utf-8'))
+        for q in (history['candidates']+history['near_misses'])[:64]:
+            solar.append({k:q[k] for k in ('sequence','x','branches')})
+    atomic_json(output/'extensive_seed_results.json',dict(routes=manifest['routes'],config=manifest['config'],candidates=rows,solar_sources=solar))
 
 
 def staged(output):
@@ -66,7 +72,10 @@ def warm_candidates(output,config,routes):
 
 
 def lunar_sources(output):
-    return [q['lunar_departure'] for q in staged(output)['candidates'] if q.get('lunar_departure')]
+    rows=staged(output)['candidates']
+    saved=Path(output)/'guided_lunar_sources.json'
+    if saved.is_file():rows+=json.loads(saved.read_text(encoding='utf-8'))
+    return [q['lunar_departure'] for q in rows if q.get('lunar_departure')]
 
 
 def lunar_controls(output,reference,dsm_legs,paired=False):
@@ -82,12 +91,16 @@ def lunar_controls(output,reference,dsm_legs,paired=False):
     return guesses[:8]
 
 
-def plan(raw,config_dir):
+def plan(raw,config_dir,guided=False):
     from mission_search import normalize,routes_for
     c=normalize(raw,config_dir);routes=routes_for(c);request=deepcopy(c)
     if c.get('append_flyby') or c.get('local_refinement') or c.get('lunar_refinement'):
         raise ValueError('This is a frozen/refinement search. Start a fresh sequence search to explore different maneuver layouts without changing its saved prefix.')
     for key in ('launch_jd','effective_min_c3','event_windows_jd','arrival_window_jd','lunar_event_windows'):request.pop(key,None)
+    if guided:
+        request.update(guided_search=True,seed=(c['seed']+104729) % (2**32))
+        return dict(request=request,changes=[],added_sequences=[],
+            summary='Reuse saved attempts, solve individual flyby dates and refit the full route within your existing limits.')
     changes=[]
     # Keep explicitly requested encounter dates, launch dates and altitude floors.
     # Widen energy/time/burn allowances only in this separately confirmed run.

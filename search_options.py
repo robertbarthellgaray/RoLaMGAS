@@ -69,6 +69,7 @@ def _settings(raw):
     if effective>normalized['min_c3']:
         notes.append(f"The requested C3 minimum {normalized['min_c3']:.8g} is below this solver's floor; the effective minimum is {effective:.8g} km²/s².")
     result={key:deepcopy(value) for key,value in normalized.items() if key not in LOCAL_FIELDS}
+    if not result.get('guided_search'):result.pop('guided_search',None)
     result['target_object']=_target(result.get('target_object'))
     result['sequences']=[route['id'] for route in routes]
     # Explicit effective routes avoid relying on a recipient's edited database.

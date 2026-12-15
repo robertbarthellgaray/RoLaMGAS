@@ -73,19 +73,13 @@ def card_data(q,ep,cancel=None):
 
 def search_route(c,route,ep,output,cancel,progress,accept):
     from lunar_search import reference_pool
-    from mission_search import run,normalize,resolve_route,load_database,prepare
     from lunar_event_windows import references
     from extensive_search import lunar_sources,lunar_controls
     pool=references(c,route,ep.state) if c.get('lunar_event_windows') else reference_pool(c,route,lunar_sources(output))
-    if not pool:
-        progress('Finding a returning-Earth '+route['base_sequence']+' starter for the paired Moon–Earth encounter…')
-        base=resolve_route(route['base_sequence'],load_database());raw=dict(c,sequences=[base['id']],min_c3=0,max_c3=c['max_c3']+4,local_refinement=None)
-        for key in ('effective_min_c3','launch_jd','event_windows_jd','arrival_window_jd'):raw.pop(key,None)
-        config=normalize(raw,output);child=output/('paired_source_'+route['base_sequence']);prepare(config,[base],stop_file=output/'stop.request')
-        run(config,[base],child,managed=True,stop_file=output/'stop.request')
-        data=json.loads((child/'results.json').read_text(encoding='utf-8'))
-        pool=[{k:q[k] for k in ('bodies','dates_jd_tdb','branches','launch_c3_km2_s2')} for q in data['candidates'][:8]]
-    for ref_index,reference in enumerate(pool):
+    from guided_search import lunar_starters
+    passed=False
+    starters=lunar_starters(pool,c,route,ep,output,cancel,progress,lambda:passed)
+    for ref_number,ref_total,reference in starters:
         if cancel():raise InterruptedError('Lunar–Earth pair search stopped')
         register_target(dict(name='Moon',id='301',command='301',kind='natural_satellite',parent_body='Earth'))
         epoch=reference['dates_jd_tdb'][1]
@@ -93,7 +87,12 @@ def search_route(c,route,ep,output,cancel,progress,accept):
         moon=lambda t:relative.state('Moon',t)
         model=PairProblem(reference,ep.state,moon,c['lunar_flyby_altitude_km'],c,cancel,dsm_legs=route['dsm_legs'])
         origin=ep.state('Earth',reference['dates_jd_tdb'][0]);earth=ep.state('Earth',epoch)
-        _,v=lambert(origin[:3],earth[:3],epoch-reference['dates_jd_tdb'][0],reference['branches'][0]);axis=unit(v-earth[3:])
+        try:
+            _,v=lambert(origin[:3],earth[:3],epoch-reference['dates_jd_tdb'][0],reference['branches'][0])
+            axis=unit(v-earth[3:])
+        except (ValueError,RuntimeError,ArithmeticError,AssertionError):
+            progress(f"{route['id']} · Skipping an unavailable Earth-return branch")
+            continue
         offsets=sorted(np.linspace(-24,24,17),key=lambda dt:moon(model.epoch+dt)[:3]@axis/np.linalg.norm(moon(model.epoch+dt)[:3]))[:5]
         best=c.get('lunar_refinement',{}).get('candidate') if c.get('lunar_refinement') else None
         guesses=[]
@@ -108,15 +107,18 @@ def search_route(c,route,ep,output,cancel,progress,accept):
             warm=[np.asarray(item['controls'],float) for item in items if item.get('model_kind')=='lunar_earth_pair' and item['reference']==reference and item.get('dsm_legs',[])==route['dsm_legs']]
             guesses=warm+guesses
         if best:guesses=[np.asarray(best['lunar_departure']['controls'],float)]+guesses[:4]
-        for i,seed in enumerate(guesses):
-            progress(f'{route["id"]}: paired Moon→Earth return, starter {ref_index+1}/{len(pool)}, geometry {i+1}/{len(guesses)}; maximum separation {c["lunar_earth_max_gap_hours"]:g} h…')
-            attempt=dict(sequence=route['id'],reference=reference,model_kind='lunar_earth_pair',initial_controls=np.asarray(seed).tolist(),started_unix=time.time())
+        from guided_search import lunar_trials
+        for trial,seed,repair,i in lunar_trials(model,route,guesses,progress):
+            if repair:progress(f'{route["id"]}: paired Moon→Earth return, starter {ref_number}/{ref_total}, geometry {i+1}/{len(guesses)}; maximum separation {c["lunar_earth_max_gap_hours"]:g} h…')
+            attempt=dict(sequence=route['id'],reference=trial.reference,model_kind='lunar_earth_pair',initial_controls=np.asarray(seed).tolist(),started_unix=time.time())
             def log(**details):
                 with (output/'lunar_optimizer_attempts.jsonl').open('a',encoding='utf-8') as f:f.write(json.dumps(serial(dict(attempt,finished_unix=time.time(),**details)),allow_nan=False)+'\n')
             try:
-                result=model.solve(seed,min(1200 if (output/'extensive_seed_results.json').is_file() else 250,c['max_nfev']))
+                result=trial.solve(seed,min(1200 if (output/'extensive_seed_results.json').is_file() else 250,c['max_nfev']))
                 log(outcome='connected' if result['feasible'] else 'not_connected',controls=result['controls'],maximum_velocity_gap_mps=result['maximum_velocity_gap_mps'],pair_gap_hours=result['patch']['pair_gap_hours'])
-                if not result['feasible']:continue
+                if not result['feasible']:
+                    if repair:repair(result['controls'])
+                    continue
                 audit=audit_pair(result,ep.state,moon,c)
                 if not audit['passed']:continue
                 result['numerical_audit']=audit;q=candidate(result,route,c,ep.state,moon)
@@ -125,4 +127,5 @@ def search_route(c,route,ep,output,cancel,progress,accept):
                 if best and q['status']==best['status'] and q['launch_c3_km2_s2']>=best['launch_c3_km2_s2']:continue
                 q['lunar_departure_preview']=pair_samples(result,ep.state,moon).tolist()
                 accept(q,best);best=q
+                if q['status'].startswith('passes'):passed=True
             except (ValueError,RuntimeError,OverflowError,ZeroDivisionError) as exc:log(outcome='error',message=str(exc));continue
