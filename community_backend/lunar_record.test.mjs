@@ -41,3 +41,21 @@ test('sequence-filtered lookup avoids paging through unrelated Jupiter routes',a
   assert.equal((await get("EJ');DROP TABLE candidates;--")).status,400);
  }finally{env.database.close();}
 });
+
+test('Earth-first return preserves event order and rejects a detached lunar encounter',async()=>{
+ const r=fixture('paired');
+ r.sequence=r.sequence.replace('MoE','EMo');
+ [r.body_ids[1],r.body_ids[2]]=[r.body_ids[2],r.body_ids[1]];
+ [r.lunar_preview.event_states[1],r.lunar_preview.event_states[2]]=[r.lunar_preview.event_states[2],r.lunar_preview.event_states[1]];
+ const candidate=await validate(r);
+ const c=caseFor(candidate);
+ assert.deepEqual(c.bodies.slice(0,3),['Earth','Earth','Moon']);
+ assert.deepEqual(c.flybys.slice(0,2).map(f=>f.body),['Earth','Moon']);
+ assert.deepEqual(transferDocument(c).trajectory.body_ids,r.body_ids);
+ const wrong=structuredClone(r);wrong.body_ids[1]='301';
+ await assert.rejects(()=>validate(wrong),/identities/);
+ const late=structuredClone(r);late.dates_jd_tdb[2]=late.dates_jd_tdb[1]+3;
+ await assert.rejects(()=>validate(late),/48 hours/);
+ const badBurn=structuredClone(r);badBurn.lunar_preview.burns[0].jd=r.dates_jd_tdb[2];
+ await assert.rejects(()=>validate(badBurn),/before Earth/);
+});
