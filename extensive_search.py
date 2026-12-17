@@ -92,12 +92,45 @@ def lunar_controls(output,reference,dsm_legs,paired=False,earth_first=False):
     return guesses[:8]
 
 
-def plan(raw,config_dir,guided=False):
+def plan(raw,config_dir,guided=False,deep=False,expand=True):
     from mission_search import normalize,routes_for
+    if not isinstance(expand,bool):raise ValueError('Choose whether to expand timing and Lambert choices')
     c=normalize(raw,config_dir);routes=routes_for(c);request=deepcopy(c)
     if c.get('append_flyby') or c.get('local_refinement') or c.get('lunar_refinement'):
         raise ValueError('This is a frozen/refinement search. Start a fresh sequence search to explore different maneuver layouts without changing its saved prefix.')
     for key in ('launch_jd','effective_min_c3','event_windows_jd','arrival_window_jd','lunar_event_windows'):request.pop(key,None)
+    if deep:
+        request.update(guided_search=True,deep_search=True,seed=(c['seed']+104729) % (2**32))
+        overrides=deepcopy(c['route_overrides'])
+        changes=[]
+        years=c['max_years']*365.25
+        for route in routes:
+            proposal={k:deepcopy(route[k]) for k in ('leg_days','branch_options')}
+            for i,(a,b) in enumerate(zip(route['bodies'],route['bodies'][1:])):
+                old=proposal['leg_days'][i]
+                if not c.get('event_windows_jd'):
+                    inner={'Mercury','Venus','Earth','Mars'}
+                    low=10 if 'Mercury' in (a,b) else (45 if a in inner and b in inner else 100)
+                    high=1100 if a in inner and b in inner else 4000
+                    bound=[min(old[0],low),max(old[1],min(high,years))]
+                    if bound!=old:
+                        changes.append(dict(sequence=route['id'],leg=i+1,bodies=[a,b],kind='Coast days',before=old,after=bound))
+                        if expand:proposal['leg_days'][i]=bound
+                old=proposal['branch_options'][i]
+                directions=set(branch[2] if len(branch)>2 else True for branch in old)
+                added=[([m,low] if direction else [m,low,False])
+                    for direction in sorted(directions,reverse=True)
+                    for m,low in [(0,True),(1,True),(1,False)]]
+                new=[list(b) for b in dict.fromkeys(tuple(v) for v in [*old,*added])]
+                if new!=old:
+                    changes.append(dict(sequence=route['id'],leg=i+1,bodies=[a,b],kind='Lambert choices',before=old,after=new))
+                    if expand:proposal['branch_options'][i]=new
+            overrides[route['id']]=proposal
+        request.update(route_overrides=overrides)
+        normalized=normalize(request,config_dir);routes_for(normalized)
+        return dict(request=request,changes=[],route_changes=changes if expand else [],
+                    available_route_changes=changes,added_sequences=[],expanded=bool(expand),
+                    summary='Search launch windows separately, match flyby speeds before extending each route, and check new solutions independently. C3, burn budgets, total flight time, altitude floors and explicit dates keep their current values.')
     if guided:
         request.update(guided_search=True,seed=(c['seed']+104729) % (2**32))
         return dict(request=request,changes=[],added_sequences=[],

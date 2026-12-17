@@ -142,3 +142,5 @@ body.system-workspace-open>.layout{display:none!important}
 .sys-planner-mode{font-size:16px;font-weight:600;border:1px solid #84514b;padding:12px}.sys-planner-mode select{font-size:15px;width:100%}#sysAutomaticPanel{padding:12px;background:#202020;border:1px solid #4d6f79}#sysAutomaticPanel h2{margin-top:0}
 
 .seed-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}.seed-actions .hint{flex:1 1 250px;margin:0}
+
+.deep-search-dialog{width:min(780px,94vw);max-height:86vh;overflow:auto}.deep-search-dialog details p{margin:6px 0}.deep-search-dialog .run-actions{position:sticky;bottom:0;background:var(--panel,#202020);padding-top:10px}

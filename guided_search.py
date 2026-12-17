@@ -574,7 +574,7 @@ def recall(output,sequences):
     return rows
 
 
-def solar_job(model, supplied, report, identifier):
+def solar_job(model, supplied, report, identifier,emit=lambda q:None,control=None):
     import time
     from community import record_variables
     start = time.monotonic()
@@ -588,10 +588,17 @@ def solar_job(model, supplied, report, identifier):
             inputs.append(dict(x=x,branches=branches))
         except (KeyError,TypeError,ValueError):
             continue
-    accepted,near = solar_candidates(model,inputs,lambda:False,report)
+    stop=(__import__('pathlib').Path(control['output'])/'stop.request') if control and control.get('output') else None
+    cancel=lambda:bool(stop and stop.exists())
+    stats={}
+    if model.config.get('deep_search'):
+        from deep_search import candidates
+        accepted,near,stats=candidates(model,inputs,cancel,report,emit,control)
+    else:
+        accepted,near = solar_candidates(model,inputs,cancel,report)
     for q in accepted+near:
         q.update(status='passes_configured_patched_conic_screen' if model.accepted(q)
                  else 'near_miss_not_accepted', discovered_unix=time.time())
     return dict(job_id=identifier,sequence=model.route['id'],branch=None,
                 random_evaluations=0,valid_random_evaluations=0,accepted=accepted,
-                near_misses=near,elapsed_seconds=time.monotonic()-start)
+                near_misses=near,deep_search_stats=stats,elapsed_seconds=time.monotonic()-start)

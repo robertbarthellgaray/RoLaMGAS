@@ -119,7 +119,7 @@ def normalize(config, config_dir=HERE):
              max_dsm_kms=1.5,max_single_dsm_kms=.7,max_powered_flyby_kms=.2,dsm_velocity_box_kms=6., minimum_altitude_km={},
              samples_per_sequence=3000, refinements_per_sequence=36, max_nfev=250,
              branch_families=16, workers=max(1,min(4,(os.cpu_count() or 2)-1)), batches=1,
-             seed=502, keep=100, cache='cache', max_ephemeris_step_days=1., sequences=[],chemical_backend='auto',guided_search=False,
+             seed=502, keep=100, cache='cache', max_ephemeris_step_days=1., sequences=[],chemical_backend='auto',guided_search=False,deep_search=False,
              route_overrides={},target_object=None,custom_leg_days=list(OTHER_DEFAULT_DAYS),search_objective='feasibility',cost_refinements=3,powered_flybys=False,
              arrival_plane_objective=None,local_refinement=None,mercury_resonant_seeds=True,earth_return_seeds=True,historical_mission_seeds=True,append_flyby=None,
              lunar_parking_altitude_km=200.,lunar_flyby_altitude_km=100.,lunar_earth_max_gap_hours=48.,lunar_refinement=None,
@@ -134,7 +134,8 @@ def normalize(config, config_dir=HERE):
         value=float(c[key])
         if not math.isfinite(value) or not lo<=value<=hi:raise ValueError(f'{key} must be between {lo:g} and {hi:g} km')
         c[key]=value
-    if not isinstance(c['guided_search'],bool):raise ValueError('guided_search must be boolean')
+    if not isinstance(c['guided_search'],bool) or not isinstance(c['deep_search'],bool):raise ValueError('guided_search and deep_search must be boolean')
+    if c['deep_search']:c['guided_search']=True
     if c['chemical_backend'] not in ('auto','cpu','gpu'):raise ValueError('Chemical backend must be auto, cpu or gpu')
     for label in ('display_name','source_reference_note'):
         if c[label] is not None and (not isinstance(c[label],str) or len(c[label])>2000):raise ValueError('Invalid preset description')
@@ -431,7 +432,11 @@ def job_search(job):
             except queue.Full:pass
     if branch is None:
         from guided_search import solar_job
-        return solar_job(model,supplied,report_stage,identifier)
+        def emit(q):
+            if _PROGRESS_QUEUE is not None:
+                _PROGRESS_QUEUE.put(dict(job_id=identifier,candidate=q))
+        return solar_job(model,supplied,report_stage,identifier,
+                         emit=emit,control=job[8] if len(job)>8 else None)
     report_stage('Preparing date samples and departure seeds on CPU')
     rng = np.random.default_rng(seed)
     dimension = model.dimension
@@ -794,7 +799,9 @@ def run(c, routes, output, resume=False, stop_file=None, managed=False, checkpoi
             bank = [q for q in sources if q['sequence']==job[0]['id']]
         else:
             bank=[q for q in reused+reused_near+retry_starters if q['sequence']==job[0]['id'] and canonical(q['branches'])==canonical(job[2])]
-        if bank:job=(*job,bank)
+        if job[2] is None:
+            job=(*job,bank,dict(output=str(output),sources=[str(checkpoint_seed)] if checkpoint_seed else []))
+        elif bank:job=(*job,bank)
         # Slot 6 is always the job ID; slot 7 optionally holds saved seeds.
         p = checkpoint/(job[6]+'.json')
         if p.exists():
