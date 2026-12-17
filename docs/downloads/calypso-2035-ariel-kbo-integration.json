@@ -1,0 +1,147 @@
+{
+  "patch": {
+    "epoch": 2466824.7061313298,
+    "peri_state": [
+      -9.964263149669028,
+      389.02500965600314,
+      952.4680914980989,
+      -3.627829640798063,
+      13.702553066141922,
+      -5.634608167954095
+    ],
+    "moon_soi_radius_km": 2207.420744373456,
+    "parent_soi_radius_km": 49893919.0949929,
+    "inbound": {
+      "date": 2466778.2447209745,
+      "heliocentric_state": [
+        -1696599135.2684376,
+        2124804272.2017934,
+        29670474.227784384,
+        -10.950101351379184,
+        6.529787787660492,
+        0.2212136802367568
+      ],
+      "moon_boundary_date": 2466824.7046491574,
+      "parent_local_state": [
+        -184883.03110918857,
+        41159.66658312427,
+        16385.513016749894,
+        -3.0491737691633913,
+        14.331071437711644,
+        -0.18085213496892294
+      ],
+      "moon_local_state": [
+        454.5756613453176,
+        -1365.7135181877304,
+        1673.5871344979005,
+        -3.627199422733143,
+        13.701780431500467,
+        -5.629200621498127
+      ],
+      "parent_periapsis_radius_km": 170360.06474722893
+    },
+    "outbound": {
+      "date": 2466871.036491445,
+      "heliocentric_state": [
+        -1766924753.593534,
+        2182093869.584126,
+        29584392.868993793,
+        -6.567222377098649,
+        7.670208878038242,
+        -0.24174551596998725
+      ],
+      "moon_boundary_date": 2466824.707613502,
+      "parent_local_state": [
+        -185658.9833579612,
+        44828.83983808568,
+        16337.525505357908,
+        -3.00944922781317,
+        14.318396868482276,
+        -0.19286466100028754
+      ],
+      "moon_local_state": [
+        -474.4962230472513,
+        2143.452583489832,
+        230.58772527997826,
+        -3.6271082420917176,
+        13.698220554630684,
+        -5.637916434219598
+      ],
+      "parent_periapsis_radius_km": 170360.68771692534
+    }
+  },
+  "burn_date": 2465499.328933385,
+  "burn_state": [
+    -395976832.7515433,
+    1260574685.2388453,
+    3761984.9914575163,
+    -12.818172640174536,
+    10.041399944739059,
+    0.24868864092640808
+  ],
+  "burn_vector_kms": [
+    -0.010963709558085455,
+    0.01902371118768187,
+    0.000515977542829199
+  ],
+  "correction_kms": 0.021962940318889245,
+  "boundary_velocity_residual_kms": [
+    -1.0380052373193394e-09,
+    5.282796422534375e-11,
+    -8.860431832680149e-10,
+    -9.39273547828634e-10,
+    4.5625103695101643e-10,
+    5.844184303160915e-10
+  ],
+  "incoming_solar_velocity": [
+    -12.829136349732622,
+    10.06042365592674,
+    0.24920461846923728
+  ],
+  "outgoing_solar_velocity": [
+    -6.567222378037923,
+    7.670208878494493,
+    -0.24174551538556882
+  ],
+  "next_arrival": 2470789.503176438,
+  "next_arrival_velocity": [
+    -4.834359010318179,
+    5.564797851304411,
+    -0.2430943560105867
+  ],
+  "next_arrival_vinf_kms": 9.093104846310315,
+  "controls": [
+    -0.29386867043287507,
+    1.596404153411446,
+    1.1829214818877467,
+    -1.3543542860551558,
+    15.248200168450843,
+    -0.4968235617811042,
+    0.2493849199558479
+  ],
+  "feasible": true,
+  "evaluations": 40,
+  "force_model": "Sun-only cruise; parent-only to/from moving moon SOI; moon-only inside its SOI. Continuous finite positions; one charged cruise correction. No free moon turnaround or hidden SOI impulses.",
+  "audit": {
+    "maximum_dop853_endpoint_error_km": 0.0006304160274715156,
+    "source_join_position_error_km": 0.0015007827269194645,
+    "maximum_boundary_velocity_gap_mps": 1.3657665207209792e-06,
+    "patched_conics_only": true,
+    "nbody_validated": false,
+    "passed": true
+  },
+  "source_candidate_id": "8e8fef11cd6e",
+  "parent_body": "Uranus",
+  "moon_body": "Ariel",
+  "next_target": "229762 G!kun||'homdima (2007 UK126)",
+  "moon_altitude_km": 450.0,
+  "target_date": "2052-09-09T00:04:34 TDB",
+  "source_onboard_dv_kms": 0,
+  "source_cruise_preserved_until_jd_tdb": 2465499.328933385,
+  "target_approach_offset_km": [
+    998.8873593611694,
+    47.159763660032894,
+    -0.0
+  ],
+  "note": "Earlier source cruise preserved to the explicit correction; inbound planet and moon geometry is re-targeted. The next target has a finite-offset approach. Use a separate capture study for orbit insertion; small-body surface clearance is not modeled."
+}
