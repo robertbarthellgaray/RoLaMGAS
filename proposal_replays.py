@@ -11,8 +11,11 @@ def references():
 
 @lru_cache(maxsize=1)
 def search_references():
-    extra=RESOURCE_ROOT/'departure_seeds/mars_assist_windows.json'
-    return references()+(json.loads(extra.read_text(encoding='utf-8')).get('missions',[]) if extra.exists() else [])
+    rows=references()
+    for filename in ('mars_assist_windows.json','mars_earth_windows.json'):
+        extra=RESOURCE_ROOT/'departure_seeds'/filename
+        if extra.exists():rows=rows+json.loads(extra.read_text(encoding='utf-8')).get('missions',[])
+    return rows
 
 def preferred_branch(config,route):
     if not config.get('historical_mission_seeds',True) or config.get('local_refinement') or config.get('append_flyby'):return None

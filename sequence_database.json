@@ -3015,16 +3015,16 @@
       "dsm_legs": [],
       "leg_days": [
         [
-          100,
-          600
+          70,
+          1100
         ],
         [
-          100,
-          700
+          60,
+          1500
         ],
         [
-          300,
-          1800
+          250,
+          2200
         ]
       ],
       "branch_options": [
@@ -3032,22 +3032,46 @@
           [
             0,
             true
+          ],
+          [
+            1,
+            true
+          ],
+          [
+            1,
+            false
           ]
         ],
         [
           [
             0,
             true
+          ],
+          [
+            1,
+            true
+          ],
+          [
+            1,
+            false
           ]
         ],
         [
           [
             0,
             true
+          ],
+          [
+            1,
+            true
+          ],
+          [
+            1,
+            false
           ]
         ]
       ],
-      "provenance": "Analyst template; future feasibility must be searched"
+      "provenance": "Earth-Mars-Earth-Jupiter windows reconstructed with JPL vectors in 2030-2049; zero and one-revolution Lambert branches. Each solution requires independent limit checks."
     },
     {
       "id": "EEVEEJ",
