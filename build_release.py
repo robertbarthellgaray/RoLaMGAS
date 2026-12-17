@@ -25,6 +25,7 @@ DOCS.append('docs/PREVIEW_TEST10.md')
 DOCS.append('docs/PREVIEW_TEST11.md')
 DOCS.append('RELEASE_NOTES_0.3.1.md')
 DOCS.append('RELEASE_NOTES_0.3.2.md')
+DOCS.append('RELEASE_NOTES_0.3.3.md')
 DOCS.append('ELECTRIC_MISSION_REBUILDS.md')
 DOCS.append('LUNAR_REPOSITORY.md')
 DATA_FILES=('chemical_kernel.cu','gpu_kernel.ptx','gpu_kernel.cu','departure_seeds','celestia_assets','community_seed_catalog.json','community_config.json','gui.html','gui.js','api_errors.js','viewer_time.js','tour_library.js','mission_budget.js','body_rotation.js','planet_preview.js','electric_gui.js','system_ops_gl.js','system_ops_view.js','system_ops_gui.js','extensive_search_gui.js','browser_lifecycle.js','mission_metrics.js','launch_energy_review.js','gui.css','gallery.html','sequence_database.json','examples','model_assets',

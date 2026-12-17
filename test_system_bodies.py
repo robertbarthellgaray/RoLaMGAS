@@ -101,7 +101,8 @@ class CaptureSystems(unittest.TestCase):
         for parent in ('Mercury','Mars','Pluto','Ceres','Eris'):
             with self.subTest(parent=parent),tempfile.TemporaryDirectory() as tmp:
                 root=Path(tmp);baseline=root/'baseline';baseline.mkdir();output=root/'tour'
-                options=s.normalize_options(dict(max_encounters=0,moon_ids=[],duration_days=1,prefer_low_inclination=False),parent)
+                # The baseline fixture starts at an already-targeted arrival.
+                options=s.normalize_options(dict(max_encounters=0,moon_ids=[],duration_days=1,prefer_low_inclination=False,retarget_arrival_plane=False),parent)
                 mu=BODIES[parent][1];rp=BODIES[parent][2]+options['capture_periapsis_altitude_km']
                 arrival=dict(body=parent,epoch_jd_tdb=2460000.,position_km=[rp,0,0],velocity_kms=[0,math.sqrt(2*mu/rp+1),0])
                 (baseline/'arrival_state.json').write_text(json.dumps(arrival))
