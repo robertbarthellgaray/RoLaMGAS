@@ -75,12 +75,13 @@ def lunar_sources(output):
     rows=staged(output)['candidates']
     saved=Path(output)/'guided_lunar_sources.json'
     if saved.is_file():rows+=json.loads(saved.read_text(encoding='utf-8'))
-    return [q['lunar_departure'] for q in rows if q.get('lunar_departure')]
+    return [dict(q['lunar_departure'],sequence=q.get('sequence','')) for q in rows if q.get('lunar_departure')]
 
 
-def lunar_controls(output,reference,dsm_legs,paired=False):
+def lunar_controls(output,reference,dsm_legs,paired=False,earth_first=False):
     guesses=[];primary=len(reference['bodies'])+4
     for old in lunar_sources(output):
+        if old['sequence'].startswith(('EdvEMo','EdVEMo'))!=earth_first:continue
         ref=old.get('reference') or {};x=old.get('controls',[]);legs=old.get('dsm_legs',[])
         if (old.get('model_kind')=='lunar_earth_pair')!=paired or ref!=reference or len(x)!=primary+4*len(legs):continue
         seed=list(x[:primary])

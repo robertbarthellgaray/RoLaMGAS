@@ -30,14 +30,15 @@ def modeled_plus_unresolved_mismatch(q):
 
 def red_reason(q,config=None):
     c=config or {}
-    if 'MoE' in str(q.get('sequence','')):
+    paired=str(q.get('sequence','')).startswith(('EMoE','EdvMoE','EdVMoE','EdvEMo','EdVEMo'))
+    if paired:
         pair=q.get('lunar_departure') or {}
         if pair.get('model_kind')!='lunar_earth_pair':
             return 'Legacy early-Moon geometry; this is not a coupled Moon–Earth return.'
         gap=(pair.get('patch') or {}).get('pair_gap_hours')
         if gap is None or not 0<float(gap)<=float(c.get('lunar_earth_max_gap_hours',48)):
             return 'Moon–Earth separation exceeds the paired encounter time limit.'
-    if 'Mo' in str(q.get('sequence','')) and 'MoE' not in q['sequence']:
+    if 'Mo' in str(q.get('sequence','')) and not paired:
         dates=q.get('dates_jd_tdb') or []
         p=(q.get('lunar_departure') or {}).get('patch') or {}
         gap=(p['epoch']-p['launch_date'])*24 if 'epoch' in p and 'launch_date' in p else ((dates[1]-dates[0])*24 if len(dates)>1 else None)

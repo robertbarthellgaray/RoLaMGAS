@@ -14,32 +14,38 @@ from moon_flyby_bridge import BridgeSystem,encounter_patch,propagate,unit
 SYSTEM=BridgeSystem(EARTH_MU,EARTH_RADIUS,MOON_MU,MOON_RADIUS)
 
 
-def paired_patch(epoch,angles,vinf,altitude,earth,moon):
+def paired_patch(epoch,angles,vinf,altitude,earth,moon,earth_first=False):
     p=encounter_patch(epoch,angles,vinf,altitude,earth,moon,SYSTEM)
-    inside=p['outbound'];y=inside['parent_local_state']
-    if y[:3]@y[3:]>=0:raise ValueError('Moon exit must head inward toward the following Earth flyby')
-    before=p['inbound']['parent_local_state']
-    if before[:3]@before[3:]>=0:raise ValueError('Moon encounter must precede the Earth periapsis')
-    radius,dt,_=perigee_time(np.r_[y[:3],-y[3:]])
-    date=inside['moon_boundary_date']+dt/DAY
-    if not epoch<date<inside['date']:raise ValueError('Earth periapsis is outside the lunar-Earth encounter')
-    p.update(earth_periapsis_jd_tdb=date,earth_periapsis_state=propagate(y,dt,EARTH_MU),
-        earth_altitude_km=radius-EARTH_RADIUS,pair_gap_hours=(date-epoch)*24)
+    # On the outbound branch the Earth periapsis is on the pre-Moon conic.
+    # Both lunar boundaries must be moving away from Earth (toward it for MoE).
+    direction=1 if earth_first else -1
+    for side in ('inbound','outbound'):
+        state=p[side]['parent_local_state']
+        if direction*(state[:3]@state[3:])<=0:
+            raise ValueError('Moon crossing is on the wrong side of Earth closest approach')
+    inside=p['inbound' if earth_first else 'outbound'];y=inside['parent_local_state']
+    radius,dt,_=perigee_time(np.r_[y[:3],direction*y[3:]])
+    date=inside['moon_boundary_date']-direction*dt/DAY
+    if not min(epoch,inside['date'])<date<max(epoch,inside['date']):
+        raise ValueError('Earth periapsis is outside the coupled encounter')
+    p.update(earth_periapsis_jd_tdb=date,earth_periapsis_state=propagate(y,-direction*dt,EARTH_MU),
+        earth_altitude_km=radius-EARTH_RADIUS,pair_gap_hours=abs(date-epoch)*24,earth_first=earth_first)
     return p
 
 
 class PairProblem:
-    def __init__(self,reference,solar,moon,altitude=100.,constraints=None,cancel=lambda:False,dsm_legs=None):
+    def __init__(self,reference,solar,moon,altitude=100.,constraints=None,cancel=lambda:False,dsm_legs=None,earth_first=False):
         if reference['bodies'][:2]!=['Earth','Earth']:raise ValueError('A MoE pair needs a returning Earth reference')
         self.reference=reference;self.solar=solar;self.moon=moon;self.altitude=altitude
         self.primary_dimension=len(reference['bodies'])+4;self.dsm_legs=list(dsm_legs or [])
         self.constraints=constraints or {};self.cancel=cancel;self.calls=0
-        self.epoch=reference['dates_jd_tdb'][1]-1.
+        self.earth_first=earth_first
+        self.epoch=reference['dates_jd_tdb'][1]+(1. if earth_first else -1.)
         self.dates=np.asarray(reference['dates_jd_tdb'][2:],float)
         self.retime=np.array([min(100.,18+25*i) for i in range(len(self.dates))])
 
     def trial(self,x):
-        p=paired_patch(self.epoch+x[0],x[1:4],math.exp(x[4]),self.altitude,lambda t:self.solar('Earth',t),self.moon)
+        p=paired_patch(self.epoch+x[0],x[1:4],math.exp(x[4]),self.altitude,lambda t:self.solar('Earth',t),self.moon,self.earth_first)
         launch=self.reference['dates_jd_tdb'][0]+x[5]
         if launch>=p['inbound']['date']-60:raise ValueError('A lunar-Earth return requires an initial solar cruise')
         origin=self.solar('Earth',launch);incoming=p['inbound'];outgoing=p['outbound']
@@ -112,11 +118,37 @@ class PairProblem:
         s=unit(incoming);axis=unit(np.cross(incoming,outgoing));base=unit(np.cross(s,[0.,0.,1.]));earth_beta=math.atan2(s@np.cross(base,axis),base@axis)
         epoch=self.epoch+offset;center=self.moon(epoch)
         earth_arc=hyperbola(incoming,earth_beta,max(EARTH_RADIUS+200,rp),np.linalg.norm(center[:3]),EARTH_MU,[0.,0.,1.])
+        if self.earth_first:
+            from lunar_resonance import return_angles
+            from lunar_dsm import initial
+            local=earth_arc['exit'][3:]-center[3:]
+            angles=return_angles(local,beta,center,self.altitude,True)
+            return np.r_[offset,angles,math.log(np.linalg.norm(local)),0.,np.zeros(len(self.dates)),initial(self)]
         local=earth_arc['entry'][3:]-center[3:]
         lunar=hyperbola(local,beta,MOON_RADIUS+self.altitude,np.linalg.norm(center[:3])*(MOON_MU/EARTH_MU)**.4,MOON_MU,np.cross(center[:3],center[3:]))
         y=lunar['peri_state'];r=unit(y[:3]);lon=math.atan2(r[1],r[0]);lat=math.asin(r[2]);east=np.array([-math.sin(lon),math.cos(lon),0.]);north=np.cross(r,east)
         from lunar_dsm import initial
         return np.r_[offset,lon,lat,math.atan2(y[3:]@north,y[3:]@east),math.log(np.linalg.norm(local)),0.,np.zeros(len(self.dates)),initial(self)]
+
+
+def encounter_arcs(p,earth):
+    """Chronological planet/moon two-body coasts for replay, preview and export."""
+    before,after=p['inbound'],p['outbound']
+    a=before['date'];b=before['moon_boundary_date'];c=after['moon_boundary_date'];d=after['date']
+    peri=p['earth_periapsis_jd_tdb']
+    entrance=before['heliocentric_state']-earth(a)
+    escape=after['heliocentric_state']-earth(d)
+    def coast(start,end,y,z,split):
+        if split:
+            if not start<peri<end:raise ValueError('Earth periapsis lies outside its coast')
+            yield 'Earth',start,peri,y,p['earth_periapsis_state']
+            yield 'Earth',peri,end,p['earth_periapsis_state'],z
+        else:
+            yield 'Earth',start,end,y,z
+    yield from coast(a,b,entrance,before['parent_local_state'],p.get('earth_first',False))
+    yield 'Moon',b,p['epoch'],before['moon_local_state'],p['peri_state']
+    yield 'Moon',p['epoch'],c,p['peri_state'],after['moon_local_state']
+    yield from coast(c,d,after['parent_local_state'],escape,not p.get('earth_first',False))
 
 
 def audit_pair(q,solar,moon,constraints):
@@ -128,17 +160,14 @@ def audit_pair(q,solar,moon,constraints):
         if not fit.success:raise ValueError(fit.message)
         checks.append(dict(arc=name,position_error_km=float(np.linalg.norm(fit.y[:3,-1]-expected[:3])),velocity_error_mps=float(np.linalg.norm(fit.y[3:,-1]-expected[3:])*1000)))
     before,after=p['inbound'],p['outbound'];earth=lambda t:solar('Earth',t)
-    check('Earth SOI to Moon',before['heliocentric_state']-earth(before['date']),(before['moon_boundary_date']-before['date'])*DAY,EARTH_MU,before['parent_local_state'])
-    check('Moon inbound',before['moon_local_state'],(p['epoch']-before['moon_boundary_date'])*DAY,MOON_MU,p['peri_state'])
-    check('Moon outbound',p['peri_state'],(after['moon_boundary_date']-p['epoch'])*DAY,MOON_MU,after['moon_local_state'])
-    check('Moon to Earth closest approach',after['parent_local_state'],(p['earth_periapsis_jd_tdb']-after['moon_boundary_date'])*DAY,EARTH_MU,p['earth_periapsis_state'])
-    check('Earth closest approach to SOI',p['earth_periapsis_state'],(after['date']-p['earth_periapsis_jd_tdb'])*DAY,EARTH_MU,after['heliocentric_state']-earth(after['date']))
+    for i,(body,a,b,y,z) in enumerate(encounter_arcs(p,earth)):
+        check(body+' coast '+str(i+1),y,(b-a)*DAY,EARTH_MU if body=='Earth' else MOON_MU,z)
     from lunar_dsm import cruise_arcs
     for i,arc in enumerate(cruise_arcs(q)):
         endpoint=np.r_[arc.get('end_position_km',before['heliocentric_state'][:3] if arc['body']=='Earth SOI entry' else solar(arc['body'],arc['end_jd'])[:3]),arc['arrival_velocity']]
         check('Solar leg '+str(i+1),np.r_[arc['r'],arc['v']],(arc['end_jd']-arc['start_jd'])*DAY,MU_SUN,endpoint)
     join=max(np.linalg.norm(a['parent_local_state']-moon(a['moon_boundary_date'])-a['moon_local_state']) for a in (before,after))
-    gap=(p['earth_periapsis_jd_tdb']-p['epoch'])*24
+    gap=abs(p['earth_periapsis_jd_tdb']-p['epoch'])*24
     okay=q['feasible'] and 0<gap<=constraints.get('lunar_earth_max_gap_hours',48.)+1e-7 and join<1e-6 and all(a['position_error_km']<1 and a['velocity_error_mps']<.1 for a in checks)
     return dict(passed=bool(okay),model_kind='lunar_earth_pair',pair_gap_hours=gap,arcs=checks,frame_join_state_error=float(join),nbody_validated=False)
 
@@ -147,10 +176,7 @@ def pair_samples(q,solar,moon):
     p=q['patch'];before,after=p['inbound'],p['outbound'];earth=lambda t:solar('Earth',t);pieces=[]
     def arc(a,b,y,mu,center,spacing):
         dates=np.unique(np.r_[a,np.arange(a,b,spacing),b]);states=np.array([propagate(y,(t-a)*DAY,mu)+center(t) for t in dates]);pieces.append(np.c_[dates,states])
-    arc(before['date'],before['moon_boundary_date'],before['heliocentric_state']-earth(before['date']),EARTH_MU,earth,.02)
-    center=lambda t:earth(t)+moon(t)
-    arc(before['moon_boundary_date'],p['epoch'],before['moon_local_state'],MOON_MU,center,60/DAY)
-    arc(p['epoch'],after['moon_boundary_date'],p['peri_state'],MOON_MU,center,60/DAY)
-    arc(after['moon_boundary_date'],p['earth_periapsis_jd_tdb'],after['parent_local_state'],EARTH_MU,earth,.005)
-    arc(p['earth_periapsis_jd_tdb'],after['date'],p['earth_periapsis_state'],EARTH_MU,earth,.005)
+    for body,a,b,y,_ in encounter_arcs(p,earth):
+        if body=='Moon':arc(a,b,y,MOON_MU,lambda t:earth(t)+moon(t),60/DAY)
+        else:arc(a,b,y,EARTH_MU,earth,.005 if p['earth_periapsis_jd_tdb'] in (a,b) else .02)
     rows=np.vstack(pieces);return rows[np.r_[True,np.diff(rows[:,0])>1e-10]]

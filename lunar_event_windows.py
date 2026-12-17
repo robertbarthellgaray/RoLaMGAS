@@ -33,7 +33,10 @@ def compile_windows(route, windows):
 
 def dates(model,q):
     p=q['patch']
-    if q.get('model_kind')=='lunar_earth_pair':return [q['launch_date'],p['epoch'],p['earth_periapsis_jd_tdb'],*q['dates']]
+    if q.get('model_kind')=='lunar_earth_pair':
+        pair=[p['epoch'],p['earth_periapsis_jd_tdb']]
+        if p.get('earth_first'):pair.reverse()
+        return [q['launch_date'],*pair,*q['dates']]
     return [p['launch_date'],p['epoch'],*q['dates']]
 
 
@@ -65,7 +68,7 @@ def fit(model,seed,low,high,max_nfev,paired=False):
     w=model.constraints.get('lunar_event_windows')
     if w:
         def interval(index,window,base):low[index]=window[0]-base;high[index]=window[1]-base
-        interval(0,w['bodies'][1],model.epoch)
+        interval(0,w['bodies'][2 if getattr(model,'earth_first',False) else 1],model.epoch)
         if paired:
             interval(5,w['bodies'][0],model.reference['dates_jd_tdb'][0])
             for i,t in enumerate(model.dates):interval(6+i,w['bodies'][3+i],t)

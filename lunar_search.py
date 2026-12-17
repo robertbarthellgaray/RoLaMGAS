@@ -192,6 +192,17 @@ def run(config,routes,output,resume=False,stop_file=None,managed=False,reference
     try:
         for route in [r for r in routes if r.get('lunar_departure')]:
             if cancel():break
+            from lunar_resonance import search as search_loops
+            connected = False
+            for q in search_loops(config,route,ep,cancel,publish):
+                connected = True
+                if not any(old['id']==q['id'] for old in saved):
+                    saved.append(q)
+                    sharing.offer(q)
+                    publish(route['id']+' · Verified the solar DSM and both Earth/Moon boundaries')
+            if connected:
+                completed+=1
+                continue
             if route.get('lunar_mode')=='paired_return':
                 from lunar_earth_pair_search import search_route
                 def accept_pair(q,old):

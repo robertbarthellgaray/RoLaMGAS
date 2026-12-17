@@ -33,6 +33,7 @@ def checked(value):
     actual=np.asarray(r.get('dates_jd_tdb',[]),float)
     if actual.shape!=(n+1,) or not np.isfinite(actual).all() or np.any(np.diff(actual)<=0) or not np.all((actual>2000000)&(actual<3000000)):raise ValueError('Invalid lunar encounter dates')
     expected=['399','301',*[str(BODIES[b][0]) for b in route['bodies'][1:]]]
+    if route.get('earth_first'):expected[1],expected[2]=expected[2],expected[1]
     if r.get('body_ids')!=expected:raise ValueError('Lunar target identities differ')
     for key,lo,hi in [('parking_altitude_km',150,2000),('moon_altitude_km',50,10000)]:
         if type(s.get(key)) not in (int,float) or not math.isfinite(s[key]) or not lo<=s[key]<=hi:raise ValueError('Invalid lunar altitude')
@@ -50,13 +51,13 @@ def materialize(record,config,route,ep):
     if s['moon_altitude_km']+1e-5<config['lunar_flyby_altitude_km']:raise ValueError('Saved Moon flyby is below the current lunar altitude floor')
     if not paired and abs(s['parking_altitude_km']-config['lunar_parking_altitude_km'])>.1:raise ValueError('Saved lunar departure uses a different parking altitude')
     register_target(dict(name='Moon',id='301',command='301',kind='natural_satellite',parent_body='Earth'))
-    epoch=(ref['dates_jd_tdb'][1]-1 if paired else ref['dates_jd_tdb'][0]+4)+s['controls'][0]
+    epoch=(ref['dates_jd_tdb'][1]+(1 if route.get('earth_first') else -1) if paired else ref['dates_jd_tdb'][0]+4)+s['controls'][0]
     relative=cached_vectors(config['cache'],'Moon',epoch-8,epoch+8,.125,lambda *a,**kw:None,lambda:False,399)
     moon=lambda t:relative.state('Moon',t)
     if paired:
         from lunar_earth_pair import PairProblem,audit_pair,pair_samples
         from lunar_earth_pair_search import candidate
-        model=PairProblem(ref,ep.state,moon,s['moon_altitude_km'],config,dsm_legs=s.get('dsm_legs',[]));result=model.trial(s['controls']);p=result['patch']
+        model=PairProblem(ref,ep.state,moon,s['moon_altitude_km'],config,dsm_legs=s.get('dsm_legs',[]),earth_first=route.get('earth_first',False));result=model.trial(s['controls']);p=result['patch']
         gap=max(np.linalg.norm(result['boundary_gaps_kms'][:3]),np.linalg.norm(result['boundary_gaps_kms'][3:]),max(abs(result['flyby_gaps_kms']),default=0))*1000
         result.update(feasible=bool(gap<.1 and max(result['turn_violations'],default=0)<1e-7 and p['earth_altitude_km']>=config['minimum_altitude_km'].get('Earth',200)-1e-5 and 0<p['pair_gap_hours']<=config['lunar_earth_max_gap_hours']))
     else:

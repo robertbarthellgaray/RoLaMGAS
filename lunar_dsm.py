@@ -19,7 +19,14 @@ def leg(start,state,end,target,branch,body,index,control=None):
     position,before=kepler(state[:3],departure,(mid-start)*DAY)
     # Preserve the unperturbed winding when the same leg spans solar revolutions.
     from integrate_export import solar_velocities
-    after,arrival,_,_=solar_velocities(mid,end,position,target[:3],base,branch[1],boundary_velocities=(before,None))
+    try:
+        after,arrival,_,_=solar_velocities(mid,end,position,target[:3],base,branch[1],boundary_velocities=(before,None))
+    except (ValueError,RuntimeError,AssertionError):
+        # The unsplit reference can make multiple revolutions while the
+        # post-apoapsis transfer has less than one left. Connect the actual
+        # DSM position and charge the complete velocity change below.
+        if not branch[0]:raise
+        after,arrival=lambert(position,target[:3],end-mid,(0,True,*branch[2:]))
     delta=after-before
     a=dict(base,end_jd=mid,v=departure,arrival_velocity=before,end_position_km=position)
     b=dict(base,start_jd=mid,r=position,v=after,arrival_velocity=arrival)

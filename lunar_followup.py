@@ -47,11 +47,10 @@ def export_prefix(candidate,ep,config,status):
             pieces.append(solar_piece(start,mid,y[:3],point,cruise[0],q['branches'][0][1],boundary_velocities=(y[3:],None)))
             pieces.append(solar_piece(mid,before['date'],point,target[:3],cruise[1],True,boundary_velocities=(None,target[3:])))
         else:pieces.append(solar_piece(start,before['date'],y[:3],target[:3],incoming_leg,q['branches'][0][1],boundary_velocities=(y[3:],target[3:])))
-        arc(before['date'],before['moon_boundary_date'],target-earth(before['date']),EARTH_MU,earth,'Earth')
-        arc(before['moon_boundary_date'],p['epoch'],before['moon_local_state'],MOON_MU,moon,'Moon')
-        arc(p['epoch'],after['moon_boundary_date'],p['peri_state'],MOON_MU,moon,'Moon')
-        arc(after['moon_boundary_date'],p['earth_periapsis_jd_tdb'],after['parent_local_state'],EARTH_MU,earth,'Earth')
-        arc(p['earth_periapsis_jd_tdb'],after['date'],p['earth_periapsis_state'],EARTH_MU,earth,'Earth')
+        from lunar_earth_pair import encounter_arcs
+        for body,a,b,y,_ in encounter_arcs(p,earth):
+            if body=='Earth':arc(a,b,y,EARTH_MU,earth,body)
+            else:arc(a,b,y,MOON_MU,moon,body)
         first['pieces']=pieces;removed=2;arcs=result['arcs'][1:];branches=q['branches'][1:]
     else:
         initial=np.asarray(p['launch_state']);radius=float(np.linalg.norm(initial[:3]))

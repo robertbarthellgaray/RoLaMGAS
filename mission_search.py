@@ -54,15 +54,16 @@ def default_branch_options(a,b,maximum_days,target_object=None):
 
 def resolve_route(sequence, db, target_object=None, custom_leg_days=None):
     if 'Mo' in sequence:
-        if sequence.count('Mo')!=1 or not (sequence.startswith('EMo') or sequence.startswith(('EdvMoE','EdVMoE'))) or len(sequence)<4:
-            raise ValueError('Use EMo… for lunar departure/return, or EdvMoE… for a solar DSM before the paired Moon–Earth return.')
-        if sequence.startswith(('EModvE','EModVE')):
-            raise ValueError('The Mo–Earth pair is one geocentric encounter. Use EdvMoE… for a DSM before the pair, or EMoEdv… after it.')
+        # Mo belongs to the launch, the inbound Earth return or the outbound
+        # Earth return. A solar DSM separates otherwise adjacent encounters.
+        outbound=sequence.startswith(('EdvEMo','EdVEMo'))
+        if sequence.count('Mo')!=1 or not (outbound or sequence.startswith(('EMo','EdvMoE','EdVMoE'))) or sequence.endswith('Mo'):
+            raise ValueError('Use EMo... at launch, EdvMoE... before Earth return or EdvEMo... after Earth return.')
         base=resolve_route(sequence.replace('Mo',''),db,target_object,custom_leg_days)
         if target_object:raise ValueError('Moon-departure search currently supports major-planet destinations.')
-        paired='MoE' in sequence
-        return dict(base,id=sequence,lunar_departure=True,lunar_mode='paired_return' if paired else 'early_departure',base_sequence=base['id'].replace('dv','').replace('dV',''),
-            provenance='Solar cruise followed by one coupled Moon–Earth return' if paired else 'Finite Earth/Moon departure followed by planetary assists')
+        paired=outbound or sequence.startswith(('EMoE','EdvMoE','EdVMoE'))
+        return dict(base,id=sequence,lunar_departure=True,earth_first=outbound,lunar_mode='paired_return' if paired else 'early_departure',base_sequence=base['id'].replace('dv','').replace('dV',''),
+            provenance='Solar cruise followed by one coupled Earth-Moon return' if outbound else 'Solar cruise followed by one coupled Moon-Earth return' if paired else 'Finite Earth/Moon departure followed by planetary assists')
     if sequence.endswith('X'):
         if not target_object:
             raise ValueError('Resolve a Horizons target before using X routes')

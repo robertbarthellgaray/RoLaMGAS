@@ -98,7 +98,7 @@ function renderEnergyDetail(q){
 function lunarPairFailure(q){
  if(!String(q.sequence||'').includes('Mo'))return '';
  if(q.lunar_pair_failure)return q.lunar_pair_failure;
- const paired=String(q.sequence).includes('MoE'),dates=q.dates_jd_tdb||[],i=paired?1:0;const gap=(dates[i+1]-dates[i])*24;
+ const paired=/^E(?:MoE|d[vV](?:MoE|EMo))/.test(q.sequence),dates=q.dates_jd_tdb||[],i=paired?1:0;const gap=(dates[i+1]-dates[i])*24;
  if(paired&&q.lunar_departure&&q.lunar_departure.model_kind!=='lunar_earth_pair')return 'Legacy early-Moon geometry; rerun as a coupled Moon–Earth return.';
  return Number.isFinite(gap)&&!(gap>0&&gap<=(state.limits?.lunar_earth_max_gap_hours??48))?'Moon–Earth separation exceeds the paired encounter time limit.':'';
 }
