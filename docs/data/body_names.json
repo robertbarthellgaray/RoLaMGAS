@@ -766,7 +766,7 @@
       "designation": "21P",
       "object_type": "comet (integrated barycenter)",
       "lookup_url": "https://ssd.jpl.nasa.gov/api/horizons_lookup.api?sstr=1000032",
-      "resolved_at": "2026-11-19T07:29:20Z"
+      "resolved_at": "2026-12-19T12:14:53Z"
     },
     "1000034": {
       "name": "26P/Grigg-Skjellerup",
@@ -774,7 +774,7 @@
       "designation": "26P",
       "object_type": "comet (integrated barycenter)",
       "lookup_url": "https://ssd.jpl.nasa.gov/api/horizons_lookup.api?sstr=1000034",
-      "resolved_at": "2026-11-19T07:29:20Z"
+      "resolved_at": "2026-12-19T12:14:53Z"
     },
     "20000646": {
       "name": "646 Kastalia",
@@ -786,7 +786,7 @@
       "orbit_class": "Main-belt Asteroid",
       "orbit_class_code": "MBA",
       "classification_source": "https://ssd-api.jpl.nasa.gov/sbdb.api?spk=20000646",
-      "resolved_at": "2026-11-19T07:29:20Z"
+      "resolved_at": "2026-12-19T12:14:53Z"
     },
     "20005535": {
       "name": "5535 Annefrank",
@@ -798,7 +798,7 @@
       "orbit_class": "Main-belt Asteroid",
       "orbit_class_code": "MBA",
       "classification_source": "https://ssd-api.jpl.nasa.gov/sbdb.api?spk=20005535",
-      "resolved_at": "2026-11-19T07:29:20Z"
+      "resolved_at": "2026-12-19T12:14:53Z"
     },
     "20006443": {
       "name": "6443 Harpalion",
@@ -810,7 +810,7 @@
       "orbit_class": "Jupiter Trojan",
       "orbit_class_code": "TJN",
       "classification_source": "https://ssd-api.jpl.nasa.gov/sbdb.api?spk=20006443",
-      "resolved_at": "2026-11-19T07:29:20Z"
+      "resolved_at": "2026-12-19T12:14:53Z"
     },
     "20090482": {
       "name": "90482 Orcus",
