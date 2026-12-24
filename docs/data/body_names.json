@@ -882,7 +882,7 @@
       "orbit_class": "Amor",
       "orbit_class_code": "AMO",
       "classification_source": "https://ssd-api.jpl.nasa.gov/sbdb.api?spk=20003122",
-      "resolved_at": "2026-11-23T23:56:17Z"
+      "resolved_at": "2026-12-24T06:10:44Z"
     },
     "20152830": {
       "name": "152830 Dinkinesh",
@@ -894,7 +894,7 @@
       "orbit_class": "Main-belt Asteroid",
       "orbit_class_code": "MBA",
       "classification_source": "https://ssd-api.jpl.nasa.gov/sbdb.api?spk=20152830",
-      "resolved_at": "2026-11-23T23:56:17Z"
+      "resolved_at": "2026-12-24T06:10:44Z"
     },
     "20153591": {
       "name": "153591 (2001 SN263)",
@@ -906,7 +906,7 @@
       "orbit_class": "Amor",
       "orbit_class_code": "AMO",
       "classification_source": "https://ssd-api.jpl.nasa.gov/sbdb.api?spk=20153591",
-      "resolved_at": "2026-11-23T23:56:17Z"
+      "resolved_at": "2026-12-24T06:10:44Z"
     },
     "1000012": {
       "name": "67P/Churyumov-Gerasimenko",
