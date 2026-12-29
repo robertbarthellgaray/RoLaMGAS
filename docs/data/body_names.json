@@ -1046,7 +1046,7 @@
       "orbit_class": "Centaur",
       "orbit_class_code": "CEN",
       "classification_source": "https://ssd-api.jpl.nasa.gov/sbdb.api?spk=20015504",
-      "resolved_at": "2026-11-29T07:31:53Z"
+      "resolved_at": "2026-12-29T20:00:40Z"
     },
     "20015788": {
       "name": "15788 (1993 SB)",
@@ -1058,7 +1058,7 @@
       "orbit_class": "TransNeptunian Object",
       "orbit_class_code": "TNO",
       "classification_source": "https://ssd-api.jpl.nasa.gov/sbdb.api?spk=20015788",
-      "resolved_at": "2026-11-29T07:31:53Z"
+      "resolved_at": "2026-12-29T20:00:40Z"
     },
     "20015789": {
       "name": "15789 (1993 SC)",
@@ -1070,7 +1070,7 @@
       "orbit_class": "TransNeptunian Object",
       "orbit_class_code": "TNO",
       "classification_source": "https://ssd-api.jpl.nasa.gov/sbdb.api?spk=20015789",
-      "resolved_at": "2026-11-29T07:31:53Z"
+      "resolved_at": "2026-12-29T20:00:40Z"
     },
     "20157807": {
       "name": "157807 (1995 UY14)",
@@ -1082,7 +1082,7 @@
       "orbit_class": "Main-belt Asteroid",
       "orbit_class_code": "MBA",
       "classification_source": "https://ssd-api.jpl.nasa.gov/sbdb.api?spk=20157807",
-      "resolved_at": "2026-11-29T07:31:53Z"
+      "resolved_at": "2026-12-29T20:00:40Z"
     },
     "20050000": {
       "name": "50000 Quaoar",
